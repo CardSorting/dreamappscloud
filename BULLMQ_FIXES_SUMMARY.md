@@ -25,10 +25,20 @@ config.ignoreWarnings = [
 - Aggressive worker concurrency settings
 - Insufficient retry configuration
 
+### 3. Redis Connection Issues ✅
+**Problem**: "Stream isn't writeable and enableOfflineQueue options is false" error
+
+**Root Cause**: 
+- `enableOfflineQueue: false` prevented command queuing when Redis wasn't ready
+- `lazyConnect: true` caused timing issues during startup
+- No retry logic for Redis connection attempts
+
 **Solutions Applied**:
 
 #### Redis Configuration (`lib/redis.ts`)
 - Increased `commandTimeout` from 5s to 30s
+- Changed `enableOfflineQueue` from false to true (allows command queuing)
+- Changed `lazyConnect` from true to false (immediate connection)
 - Added better retry configuration
 - Improved connection pooling settings
 
@@ -36,6 +46,8 @@ config.ignoreWarnings = [
 - Reduced concurrency from 3 to 2 workers (prevents resource contention)
 - Increased `stalledInterval` from 30s to 60s
 - Increased `maxStalledCount` from 1 to 3
+- Added `waitForRedisConnection()` method with 10 retry attempts
+- Better error messages and troubleshooting guidance
 
 #### Queue Manager Settings (`lib/queue/index.ts`)
 - Increased `maxRetries` from 3 to 5
@@ -51,11 +63,19 @@ Created `scripts/start-with-redis.js` that:
 - Waits for Redis to be ready before starting Next.js
 - Handles graceful shutdown
 
-### 2. New NPM Scripts 🚀
+### 2. Redis Diagnostic Script 🔍
+Created `scripts/check-redis.js` that:
+- Checks if Redis is running and responding
+- Provides clear troubleshooting steps
+- Shows Redis version and status information
+- Guides users to proper startup commands
+
+### 3. New NPM Scripts 🚀
 Added convenient startup commands:
 ```bash
 npm run dev:redis    # Start development with Redis auto-start
 npm run start:redis  # Start production with Redis auto-start
+npm run check:redis  # Diagnose Redis connection issues
 ```
 
 ## Usage Instructions

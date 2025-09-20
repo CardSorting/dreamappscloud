@@ -101,8 +101,8 @@ export class BullMQQueueManager extends EventEmitter {
     console.log('🚀 Starting BullMQ Queue Manager...')
 
     try {
-      // Test Redis connection
-      await this.redisConnection.ping()
+      // Wait for Redis connection with retries
+      await this.waitForRedisConnection()
       console.log('✅ Redis connection established')
 
       // Start processing
@@ -114,6 +114,24 @@ export class BullMQQueueManager extends EventEmitter {
       console.error('❌ Failed to start BullMQ Queue Manager:', error)
       this.isRunning = false
       throw error
+    }
+  }
+
+  /**
+   * Wait for Redis connection with retries
+   */
+  private async waitForRedisConnection(maxRetries: number = 10, delay: number = 2000): Promise<void> {
+    for (let i = 0; i < maxRetries; i++) {
+      try {
+        await this.redisConnection.ping()
+        return // Connection successful
+      } catch (error) {
+        console.log(`⏳ Waiting for Redis connection... (attempt ${i + 1}/${maxRetries})`)
+        if (i === maxRetries - 1) {
+          throw new Error(`Failed to connect to Redis after ${maxRetries} attempts: ${error}`)
+        }
+        await new Promise(resolve => setTimeout(resolve, delay))
+      }
     }
   }
 

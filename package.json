@@ -10,6 +10,7 @@
     "start": "next start",
     "start:clean": "node scripts/prod-with-cleanup.js",
     "start:redis": "node scripts/start-with-redis.js",
+    "check:redis": "node scripts/check-redis.js",
     "lint": "next lint",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",

@@ -27,9 +27,10 @@ export function getQueueManager(): BullMQQueueManager {
       persistJobs: true // Always true for Redis-based queue
     })
 
-    // Auto-start the queue manager
+    // Auto-start the queue manager with better error handling
     queueManagerInstance.start().catch(error => {
       console.error('Failed to start BullMQ queue manager:', error)
+      console.log('💡 Make sure Redis is running. Try: npm run dev:redis')
     })
 
     // Note: Graceful shutdown is now handled by the centralized shutdown manager
