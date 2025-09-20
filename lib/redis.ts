@@ -4,7 +4,7 @@ import { Redis, RedisOptions } from 'ioredis'
 function getRedisConfig(): string | RedisOptions {
   const baseConfig: RedisOptions = {
     enableReadyCheck: true,
-    maxRetriesPerRequest: 3,
+    maxRetriesPerRequest: null, // BullMQ requires this to be null
     lazyConnect: true,
     keepAlive: 30000,
     connectTimeout: 10000,

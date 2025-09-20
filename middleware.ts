@@ -1,6 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { initializeServer, isServerInitialized } from '@/lib/serverInit'
 
-export default function middleware(req: NextRequest) {
+export default async function middleware(req: NextRequest) {
+  // Initialize server services on first request
+  if (!isServerInitialized()) {
+    try {
+      await initializeServer()
+    } catch (error) {
+      console.error('Failed to initialize server in middleware:', error)
+      // Continue with request even if initialization fails
+    }
+  }
   const { pathname } = req.nextUrl
   
   // Skip middleware for static files and API routes that don't need sessions

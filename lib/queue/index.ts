@@ -32,22 +32,8 @@ export function getQueueManager(): BullMQQueueManager {
       console.error('Failed to start BullMQ queue manager:', error)
     })
 
-    // Graceful shutdown
-    process.on('SIGINT', async () => {
-      console.log('Received SIGINT, shutting down BullMQ queue manager...')
-      if (queueManagerInstance) {
-        await queueManagerInstance.stop()
-        process.exit(0)
-      }
-    })
-
-    process.on('SIGTERM', async () => {
-      console.log('Received SIGTERM, shutting down BullMQ queue manager...')
-      if (queueManagerInstance) {
-        await queueManagerInstance.stop()
-        process.exit(0)
-      }
-    })
+    // Note: Graceful shutdown is now handled by the centralized shutdown manager
+    // See lib/gracefulShutdown.ts for signal handling
   }
 
   return queueManagerInstance
