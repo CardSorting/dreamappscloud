@@ -17,7 +17,6 @@ const isVideoUrl = (url?: string) => {
   return videoExtensions.some(ext => lowercaseUrl.includes(ext))
 }
 import { getApp } from '@/lib/api'
-// Removed CivitAI dependency
 import AppCard from '@/components/AppCard'
 import AppScreenshots from '@/components/AppScreenshots'
 import AppBackgroundSlider from '@/components/AppBackgroundSlider'
@@ -37,7 +36,7 @@ export default async function AppDetailPage({ params }: AppDetailPageProps) {
     const { id } = await params
     const { app, reviews: appReviews, relatedApps } = await getApp(id)
     
-    // Use description directly (no CivitAI metadata extraction needed)
+    // Use description directly
     const cleanDescription = app.longDescription.replace(/<!-- AI_METADATA:.+? -->/, '').trim()
 
     const formatRating = (rating: number) => {

@@ -8,8 +8,8 @@ This document outlines the removal of incompatible AI model types from the Dream
 - ✅ Removed `TextualInversion` from MODEL_TYPES array in `AIModelsClient.tsx`
 - ✅ Removed Textual Inversion category mapping from `getCategoryFromType()`
 - ✅ Removed Textual Inversion color styling from `AIModelCard.tsx`
-- ✅ Updated CivitAI type definitions in `lib/civitai.ts`
-- ✅ Removed Textual Inversion from model fetching in `seedCivitAI.ts`
+- ✅ Updated type definitions for built-in models
+- ✅ Removed Textual Inversion from model fetching in seeding scripts
 - ✅ Updated database schema comments
 - ✅ Updated page metadata keywords
 

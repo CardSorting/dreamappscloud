@@ -58,7 +58,7 @@ export function isValidImageUrl(url: string): boolean {
     const hasImageExtension = imageExtensions.some(ext => lowerUrl.includes(ext))
     
     // Check for known image hosting domains
-    const imageHosts = ['image.civitai.com', 'images.unsplash.com', 'via.placeholder.com']
+    const imageHosts = ['images.unsplash.com', 'via.placeholder.com']
     const isImageHost = imageHosts.some(host => lowerUrl.includes(host))
     
     return hasImageExtension || isImageHost

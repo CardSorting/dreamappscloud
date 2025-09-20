@@ -88,7 +88,7 @@ A modern, responsive AI art generation platform built with Next.js, React, and T
 │   ├── TextToImageGenerator.tsx # Main art generation interface
 │   └── HeroSection.tsx    # Homepage hero
 ├── lib/                   # Utilities and data
-│   ├── civitai.ts         # CivitAI API integration
+│   ├── dreamfastBridge.ts # DreamFast pipeline integration
 │   └── imageCache.ts      # Image caching utilities
 └── public/                # Static assets and cached images
 ```
@@ -105,10 +105,10 @@ A modern, responsive AI art generation platform built with Next.js, React, and T
 
 ### Adding New AI Models
 
-The platform integrates with CivitAI to fetch AI models automatically. You can also seed the database with custom models using the seeding scripts:
+The platform uses built-in AI models and integrates with the DreamFast pipeline. You can seed the database with built-in models using:
 
 ```bash
-npm run db:seed-civitai
+npm run db:seed-builtin
 ```
 
 ### Styling

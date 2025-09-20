@@ -17,7 +17,6 @@ export default async function middleware(req: NextRequest) {
   if (
     pathname.startsWith('/_next/') ||
     pathname.startsWith('/api/cache-') ||
-    pathname.startsWith('/api/civitai') ||
     pathname.startsWith('/api/search') ||
     pathname.startsWith('/api/rankings') ||
     pathname.startsWith('/api/auth') || // NextAuth routes

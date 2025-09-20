@@ -14,8 +14,7 @@ const isVideoUrl = (url?: string) => {
   const videoExtensions = ['.mp4', '.webm', '.mov', '.avi', '.mkv']
   const lowercaseUrl = url.toLowerCase()
   
-  return videoExtensions.some(ext => lowercaseUrl.includes(ext)) || 
-         (url.includes('civitai.com') && url.includes('.mp4'))
+  return videoExtensions.some(ext => lowercaseUrl.includes(ext))
 }
 
 interface ScreenshotCarouselProps {

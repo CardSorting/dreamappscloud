@@ -2,7 +2,6 @@
 
 import Link from 'next/link'
 import { Download, Tag, Eye, Play } from 'lucide-react'
-// Removed CivitAI dependency
 import { ensureArray, getSafeImageUrl } from '@/lib/jsonUtils'
 import CachedImage from '@/components/CachedImage'
 import VideoPlayer from './VideoPlayer'
@@ -34,7 +33,7 @@ export default function AIModelCard({ model, variant = 'default' }: AIModelCardP
   const isCompact = variant === 'compact'
   const isFeatured = variant === 'featured'
 
-  // Use model data directly (no CivitAI metadata extraction needed)
+  // Use model data directly
   const modelType = model.modelType
   const trainedWords = model.trainedWords || []
 
@@ -61,8 +60,7 @@ export default function AIModelCard({ model, variant = 'default' }: AIModelCardP
     const videoExtensions = ['.mp4', '.webm', '.mov', '.avi', '.mkv']
     const lowercaseUrl = url.toLowerCase()
     
-    return videoExtensions.some(ext => lowercaseUrl.includes(ext)) || 
-           (url.includes('civitai.com') && url.includes('.mp4'))
+    return videoExtensions.some(ext => lowercaseUrl.includes(ext))
   }
 
 
