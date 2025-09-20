@@ -27,6 +27,16 @@ const nextConfig = {
         crypto: false,
       }
     }
+
+    // Suppress BullMQ critical dependency warnings
+    config.ignoreWarnings = [
+      ...(config.ignoreWarnings || []),
+      {
+        module: /node_modules\/bullmq\/dist\/esm\/classes\/child-processor\.js/,
+        message: /Critical dependency: the request of a dependency is an expression/,
+      },
+    ]
+
     return config
   },
 }

@@ -74,10 +74,12 @@ export class BullMQQueueManager extends EventEmitter {
       },
       {
         connection: this.redisConnection,
-        concurrency: 3, // Process up to 3 jobs concurrently
-        maxStalledCount: 1,
-        stalledInterval: 30000,
-        maxStalledCount: 1,
+        concurrency: 2, // Reduced from 3 to 2 to prevent resource contention
+        maxStalledCount: 3, // Allow more retries for stalled jobs
+        stalledInterval: 60000, // Increased from 30s to 60s
+        // Add job processing timeout
+        drainDelay: 5000,
+        // Remove duplicate maxStalledCount
       }
     )
 

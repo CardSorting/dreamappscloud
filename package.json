@@ -5,9 +5,11 @@
   "scripts": {
     "dev": "next dev",
     "dev:clean": "node scripts/dev-with-cleanup.js",
+    "dev:redis": "node scripts/start-with-redis.js --dev",
     "build": "next build",
     "start": "next start",
     "start:clean": "node scripts/prod-with-cleanup.js",
+    "start:redis": "node scripts/start-with-redis.js",
     "lint": "next lint",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",

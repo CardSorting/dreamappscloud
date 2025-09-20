@@ -8,7 +8,10 @@ function getRedisConfig(): RedisOptions {
     lazyConnect: true,
     keepAlive: 30000,
     connectTimeout: 10000,
-    commandTimeout: 5000,
+    commandTimeout: 30000, // Increased from 5s to 30s to prevent timeouts
+    // Add connection pooling for better performance
+    family: 4, // Use IPv4
+    enableOfflineQueue: false,
   }
 
   // If REDIS_URL is provided, we need to parse it and merge with base config

@@ -20,9 +20,9 @@ export function getQueueManager(): BullMQQueueManager {
     queueManagerInstance = new BullMQQueueManager({
       maxQueueSize: 500,
       defaultPriority: JobPriority.NORMAL,
-      maxRetries: 3,
-      retryDelay: 5000,
-      jobTimeout: 300000, // 5 minutes
+      maxRetries: 5, // Increased from 3 to 5 for better reliability
+      retryDelay: 10000, // Increased from 5s to 10s
+      jobTimeout: 600000, // Increased from 5 minutes to 10 minutes
       cleanupInterval: 300000, // 5 minutes
       persistJobs: true // Always true for Redis-based queue
     })
