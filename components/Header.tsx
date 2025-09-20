@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useSession } from '@/lib/useSession'
+import { useSession, signOut } from 'next-auth/react'
 import { 
   Search, 
   Menu, 
@@ -83,7 +83,7 @@ export default function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isScrolled, setIsScrolled] = useState(false)
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false)
-  const { session } = useSession()
+  const { data: session } = useSession()
   const pathname = usePathname()
   const userMenuRef = useRef<HTMLDivElement>(null)
 
@@ -209,10 +209,10 @@ export default function Header() {
                     aria-expanded={isUserMenuOpen}
                   >
                     <div className="relative">
-                      {session.user?.avatar ? (
-                        <img 
-                          src={session.user.avatar} 
-                          alt={session.user.name || 'User'} 
+                      {session.user?.image ? (
+                        <img
+                          src={session.user.image}
+                          alt={session.user.name || 'User'}
                           className="w-8 h-8 rounded-full border-2 border-gray-200 group-hover:border-purple-300 transition-colors duration-200"
                         />
                       ) : (
@@ -236,10 +236,10 @@ export default function Header() {
                     <div className="absolute right-0 mt-2 w-64 bg-white rounded-xl shadow-lg border border-gray-200 py-2 z-50 animate-in fade-in-0 zoom-in-95 duration-200">
                       <div className="px-4 py-3 border-b border-gray-100">
                         <div className="flex items-center space-x-3">
-                          {session.user?.avatar ? (
-                            <img 
-                              src={session.user.avatar} 
-                              alt={session.user.name || 'User'} 
+                          {session.user?.image ? (
+                            <img
+                              src={session.user.image}
+                              alt={session.user.name || 'User'}
                               className="w-10 h-10 rounded-full"
                             />
                           ) : (
@@ -270,11 +270,8 @@ export default function Header() {
                       
                       <div className="border-t border-gray-100 py-2">
                         <button
-                          onClick={() => {
-                            // Handle sign out
-                          }}
+                          onClick={() => signOut({ callbackUrl: '/' })}
                           className="flex items-center space-x-3 px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors duration-200 w-full"
-                          disabled
                         >
                           <LogOut className="w-4 h-4" />
                           <span>Sign Out</span>
@@ -352,10 +349,10 @@ export default function Header() {
             {session && (
               <div className="pt-6 border-t border-gray-200">
                 <div className="flex items-center space-x-3 px-4 py-3 bg-gradient-to-r from-purple-50 to-pink-50 rounded-lg">
-                  {session.user?.avatar ? (
-                    <img 
-                      src={session.user.avatar} 
-                      alt={session.user.name || 'User'} 
+                  {session.user?.image ? (
+                    <img
+                      src={session.user.image}
+                      alt={session.user.name || 'User'}
                       className="w-10 h-10 rounded-full border-2 border-white shadow-sm"
                     />
                   ) : (

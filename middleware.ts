@@ -1,7 +1,30 @@
+import { auth } from "@/lib/auth"
 import { NextRequest, NextResponse } from 'next/server'
 import { initializeServer, isServerInitialized } from '@/lib/serverInit'
 
-export default async function middleware(req: NextRequest) {
+// Define public routes that don't require authentication
+const publicRoutes = [
+  '/',
+  '/search',
+  '/categories',
+  '/featured',
+  '/rankings',
+  '/apps',
+  '/auth/signin',
+  '/auth/error',
+  '/auth/signup',
+]
+
+// Define protected routes that require authentication
+const protectedRoutes = [
+  '/profile',
+  '/analytics',
+  '/downloads',
+  '/generate',
+  '/user',
+]
+
+export default auth(async function middleware(req: NextRequest) {
   // Initialize server services on first request
   if (!isServerInitialized()) {
     try {
@@ -11,8 +34,10 @@ export default async function middleware(req: NextRequest) {
       // Continue with request even if initialization fails
     }
   }
+
   const { pathname } = req.nextUrl
-  
+  const session = req.auth
+
   // Skip middleware for static files and API routes that don't need sessions
   if (
     pathname.startsWith('/_next/') ||
@@ -24,11 +49,44 @@ export default async function middleware(req: NextRequest) {
   ) {
     return NextResponse.next()
   }
-  
-  // For local deployment, let API routes handle session creation
-  // This middleware just passes through requests without database calls
+
+  // Check if the current path is a protected route
+  const isProtectedRoute = protectedRoutes.some(route =>
+    pathname.startsWith(route)
+  )
+
+  // Check if the current path is a public route
+  const isPublicRoute = publicRoutes.some(route =>
+    pathname === route || pathname.startsWith(`${route}/`)
+  )
+
+  // If it's a protected route and user is not authenticated, redirect to sign-in
+  if (isProtectedRoute && !session) {
+    const signInUrl = new URL('/auth/signin', req.url)
+    signInUrl.searchParams.set('callbackUrl', pathname)
+    return NextResponse.redirect(signInUrl)
+  }
+
+  // If user is authenticated and trying to access auth pages, redirect to home
+  if (session && (pathname.startsWith('/auth/signin') || pathname.startsWith('/auth/signup'))) {
+    return NextResponse.redirect(new URL('/', req.url))
+  }
+
+  // For API routes that need authentication
+  if (pathname.startsWith('/api/') && !pathname.startsWith('/api/auth')) {
+    // Check if it's a protected API route
+    const protectedApiRoutes = ['/api/user', '/api/generate', '/api/profile']
+    const isProtectedApiRoute = protectedApiRoutes.some(route =>
+      pathname.startsWith(route)
+    )
+
+    if (isProtectedApiRoute && !session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+  }
+
   return NextResponse.next()
-}
+})
 
 // Explicitly set runtime to nodejs to avoid Edge Runtime limitations
 export const runtime = 'nodejs'
