@@ -16,7 +16,8 @@ export async function GET() {
     // Get health status from various services
     const redisHealth = await getRedisHealth()
     const queueManager = getQueueManager()
-    const queueStatus = await queueManager.getStatus()
+    const queueHealth = await queueManager.getHealth()
+    const queueStats = await queueManager.getStats()
 
     const healthData = {
       status: 'healthy',
@@ -28,11 +29,18 @@ export async function GET() {
           error: redisHealth.error
         },
         queue: {
-          healthy: queueStatus.healthy,
-          activeJobs: queueStatus.activeJobs,
-          waitingJobs: queueStatus.waitingJobs,
-          completedJobs: queueStatus.completedJobs,
-          failedJobs: queueStatus.failedJobs
+          healthy: queueHealth.healthy,
+          issues: queueHealth.issues,
+          stats: {
+            totalJobs: queueStats.totalJobs,
+            pendingJobs: queueStats.pendingJobs,
+            processingJobs: queueStats.processingJobs,
+            completedJobs: queueStats.completedJobs,
+            failedJobs: queueStats.failedJobs,
+            cancelledJobs: queueStats.cancelledJobs,
+            activeWorkers: queueStats.activeWorkers,
+            totalWorkers: queueStats.totalWorkers
+          }
         }
       },
       uptime: process.uptime(),
@@ -41,7 +49,7 @@ export async function GET() {
     }
 
     // Determine overall health
-    const isHealthy = redisHealth.healthy && queueStatus.healthy
+    const isHealthy = redisHealth.healthy && queueHealth.healthy
     const statusCode = isHealthy ? 200 : 503
 
     return NextResponse.json(healthData, { status: statusCode })

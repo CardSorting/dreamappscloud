@@ -1,7 +1,7 @@
 import { Redis, RedisOptions } from 'ioredis'
 
 // Redis connection configuration
-function getRedisConfig(): string | RedisOptions {
+function getRedisConfig(): RedisOptions {
   const baseConfig: RedisOptions = {
     enableReadyCheck: true,
     maxRetriesPerRequest: null, // BullMQ requires this to be null
@@ -11,9 +11,28 @@ function getRedisConfig(): string | RedisOptions {
     commandTimeout: 5000,
   }
 
-  // If REDIS_URL is provided, use it directly
+  // If REDIS_URL is provided, we need to parse it and merge with base config
   if (process.env.REDIS_URL) {
-    return process.env.REDIS_URL
+    // Parse Redis URL to extract connection details
+    const url = new URL(process.env.REDIS_URL)
+    
+    const config: RedisOptions = {
+      ...baseConfig,
+      host: url.hostname,
+      port: parseInt(url.port) || 6379,
+    }
+    
+    // Add password if present in URL
+    if (url.password) {
+      config.password = url.password
+    }
+    
+    // Add username if present in URL  
+    if (url.username) {
+      config.username = url.username
+    }
+    
+    return config
   }
   
   // Fallback to individual environment variables
@@ -43,13 +62,8 @@ let redisPublisher: Redis | null = null
  */
 export function getRedisClient(): Redis {
   if (!redisClient) {
-    // If redisConfig is a string (URL), pass it directly
-    if (typeof redisConfig === 'string') {
-      redisClient = new Redis(redisConfig)
-    } else {
-      // If redisConfig is an object, use it directly
-      redisClient = new Redis(redisConfig)
-    }
+    // redisConfig is now always a RedisOptions object
+    redisClient = new Redis(redisConfig)
     
     redisClient.on('connect', () => {
       console.log('✅ Redis client connected')
@@ -72,13 +86,8 @@ export function getRedisClient(): Redis {
  */
 export function getRedisSubscriber(): Redis {
   if (!redisSubscriber) {
-    // If redisConfig is a string (URL), pass it directly
-    if (typeof redisConfig === 'string') {
-      redisSubscriber = new Redis(redisConfig)
-    } else {
-      // If redisConfig is an object, use it directly
-      redisSubscriber = new Redis(redisConfig)
-    }
+    // redisConfig is now always a RedisOptions object
+    redisSubscriber = new Redis(redisConfig)
     
     redisSubscriber.on('connect', () => {
       console.log('✅ Redis subscriber connected')
@@ -97,13 +106,8 @@ export function getRedisSubscriber(): Redis {
  */
 export function getRedisPublisher(): Redis {
   if (!redisPublisher) {
-    // If redisConfig is a string (URL), pass it directly
-    if (typeof redisConfig === 'string') {
-      redisPublisher = new Redis(redisConfig)
-    } else {
-      // If redisConfig is an object, use it directly
-      redisPublisher = new Redis(redisConfig)
-    }
+    // redisConfig is now always a RedisOptions object
+    redisPublisher = new Redis(redisConfig)
     
     redisPublisher.on('connect', () => {
       console.log('✅ Redis publisher connected')
