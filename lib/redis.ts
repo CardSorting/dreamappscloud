@@ -10,7 +10,6 @@ function getRedisConfig(): RedisOptions {
     connectTimeout: 5000, // Reduced for faster failure detection
     commandTimeout: 10000, // Reduced to prevent long hangs
     retryDelayOnFailover: 100,
-    maxRetriesPerRequest: 3,
     family: 4, // Use IPv4
     enableOfflineQueue: false, // Disable to fail fast when Redis is unavailable
     // Connection pooling and reliability
