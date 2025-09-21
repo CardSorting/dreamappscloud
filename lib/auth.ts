@@ -41,6 +41,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           }
 
           const foundUser = user[0]
+          
+          if (!foundUser) {
+            throw new Error("User not found")
+          }
 
           // For now, we'll use a simple password check
           // In production, you should hash passwords and store them securely
@@ -86,12 +90,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         session.user.id = user.id
       }
       return session
-    },
-    async jwt({ token, user }) {
-      if (user) {
-        token.id = user.id
-      }
-      return token
     },
   },
   events: {

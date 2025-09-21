@@ -17,26 +17,26 @@ export const aiModels = pgTable('ai_models', {
   category: text('category').notNull(),
   modelType: text('model_type').notNull(), // Checkpoint, LORA
   baseModel: text('base_model').notNull(), // Stable Diffusion, SDXL, etc.
-  
+
   // Model details
   description: text('description').notNull(),
   longDescription: text('long_description').notNull(),
   version: text('version').notNull(),
   size: text('size').notNull(),
   modelPath: text('model_path'), // Local path to the model file
-  
+
   // AI Model specific
   trainedWords: text('trained_words'),
   tags: text('tags').notNull(),
   images: text('images').notNull(),
-  
+
   // Ratings and stats
   rating: real('rating').notNull().default(0),
   ratingCount: integer('rating_count').notNull().default(0),
   downloadCount: integer('download_count').notNull().default(0),
   favoriteCount: integer('favorite_count').notNull().default(0),
   commentCount: integer('comment_count').notNull().default(0),
-  
+
   // Status flags
   nsfw: boolean('nsfw').notNull().default(false),
   isFeatured: boolean('is_featured').notNull().default(false),
@@ -44,7 +44,7 @@ export const aiModels = pgTable('ai_models', {
   isTrending: boolean('is_trending').notNull().default(false),
   isNewRelease: boolean('is_new_release').notNull().default(false),
   isBuiltIn: boolean('is_built_in').notNull().default(false),
-  
+
   // Timestamps
   releaseDate: timestamp('release_date').notNull().defaultNow(),
   lastUpdated: timestamp('last_updated').notNull().defaultNow(),
@@ -66,48 +66,43 @@ export const reviews = pgTable('reviews', {
   updatedAt: timestamp('updated_at').notNull().defaultNow()
 })
 
-// Local session management tables
-export const users = pgTable('users', {
-  id: text('id').primaryKey(),
-  name: text('name'),
-  email: text('email').unique(),
-  emailVerified: timestamp('emailVerified'),
-  image: text('image'),
-  // Legacy fields for compatibility
-  avatar: text('avatar'),
-  createdAt: timestamp('created_at').notNull().defaultNow(),
-  updatedAt: timestamp('updated_at').notNull().defaultNow()
+// NextAuth.js compatible tables
+export const users = pgTable("users", {
+  id: text("id").primaryKey(),
+  name: text("name"),
+  email: text("email").unique(),
+  emailVerified: timestamp("emailVerified", { mode: "date" }),
+  image: text("image"),
 })
 
-// NextAuth.js required tables
-export const accounts = pgTable('accounts', {
-  userId: text('userId').notNull().references(() => users.id, { onDelete: 'cascade' }),
-  type: text('type').notNull(),
-  provider: text('provider').notNull(),
-  providerAccountId: text('providerAccountId').notNull(),
-  refresh_token: text('refresh_token'),
-  access_token: text('access_token'),
-  expires_at: timestamp('expires_at'),
-  token_type: text('token_type'),
-  scope: text('scope'),
-  id_token: text('id_token'),
-  session_state: text('session_state'),
+export const accounts = pgTable("accounts", {
+  userId: text("userId").notNull().references(() => users.id, { onDelete: "cascade" }),
+  type: text("type").notNull(),
+  provider: text("provider").notNull(),
+  providerAccountId: text("providerAccountId").notNull(),
+  refresh_token: text("refresh_token"),
+  access_token: text("access_token"),
+  expires_at: integer("expires_at"),
+  token_type: text("token_type"),
+  scope: text("scope"),
+  id_token: text("id_token"),
+  session_state: text("session_state"),
 }, (account) => ({
   compoundKey: primaryKey({
     columns: [account.provider, account.providerAccountId],
   }),
 }))
 
-export const sessions = pgTable('sessions', {
-  sessionToken: text('sessionToken').primaryKey(),
-  userId: text('userId').notNull().references(() => users.id, { onDelete: 'cascade' }),
-  expires: timestamp('expires').notNull(),
+export const sessions = pgTable("sessions", {
+  sessionToken: text("sessionToken").primaryKey(),
+  userId: text("userId").notNull().references(() => users.id, { onDelete: "cascade" }),
+  expires: timestamp("expires", { mode: "date" }).notNull(),
 })
 
-export const verificationTokens = pgTable('verificationTokens', {
-  identifier: text('identifier').notNull(),
-  token: text('token').notNull(),
-  expires: timestamp('expires').notNull(),
+export const verificationTokens = pgTable("verificationTokens", {
+  identifier: text("identifier").notNull(),
+  token: text("token").notNull(),
+  expires: timestamp("expires", { mode: "date" }).notNull(),
 }, (vt) => ({
   compoundKey: primaryKey({ columns: [vt.identifier, vt.token] }),
 }))
