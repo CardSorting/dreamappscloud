@@ -546,7 +546,7 @@ export class QueueManager extends EventEmitter {
           negativePrompt: job.params.negativePrompt,
           imagePath: publicPath,
           filename,
-          model: job.params.model || 'GalMix SD1.5',
+          model: job.params.model || 'GALFreak', // Use actual fallback model
           width: job.params.width || 512,
           height: job.params.height || 512,
           samplingMethod: job.params.samplingMethod || 'Euler a',

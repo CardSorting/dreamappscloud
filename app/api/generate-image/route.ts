@@ -240,10 +240,16 @@ export async function GET() {
         }
       })
     } else {
+      // Even when unavailable, show the fallback model that would be used
+      const fallbackModel = Object.values(availableModels.available_models)
+        .find((model: any) => model.is_fallback)?.name || 
+        Object.keys(availableModels.available_models)[0] || 
+        'No models available'
+
       return NextResponse.json({
         status: 'unavailable',
         pipeline: 'dreamfast',
-        model: 'GalMix SD1.5',
+        model: fallbackModel,
         available: false,
         error: availability.error,
         fallback: 'Using mock generation',

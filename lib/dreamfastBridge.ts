@@ -71,7 +71,7 @@ export class DreamFastBridge {
     // Path to the dreamfast directory
     this.pythonPath = '/Users/bozoegg/.pyenv/versions/3.10.12/bin/python3' // Use pyenv Python with installed packages
     this.scriptPath = '/Users/bozoegg/Desktop/dreamfast/production_pipeline.py'
-    this.modelPath = '/Users/bozoegg/Desktop/dreamfast/model/sd15/galmix.safetensors' // Default model (fallback)
+    this.modelPath = '/Users/bozoegg/Desktop/dreamfast/model/sd15/GALFreak.safetensors' // Default model (fallback)
     this.modelDirectory = '/Users/bozoegg/Desktop/dreamfast/model' // Base model directory
   }
 

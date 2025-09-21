@@ -541,7 +541,7 @@ export class BullMQQueueManager extends EventEmitter {
         negativePrompt: job.data.params.negativePrompt,
         imagePath: publicPath,
         filename,
-        model: job.data.params.model || 'GalMix SD1.5',
+        model: job.data.params.model || 'GALFreak', // Use actual fallback model
         width: job.data.params.width || 512,
         height: job.data.params.height || 512,
         samplingMethod: job.data.params.samplingMethod || 'Euler a',
