@@ -40,21 +40,25 @@ function getFileSize(filePath: string): string {
 }
 
 // Function to create model data from .safetensors file
-function createModelFromFile(filename: string, index: number): any {
-  const modelPath = path.join(DREAMFAST_MODEL_DIR, filename)
-  const baseName = path.basename(filename, '.safetensors')
-  const fileSize = getFileSize(modelPath)
+function createModelFromFile(filePath: string, index: number): any {
+  const baseName = path.basename(filePath, '.safetensors')
+  const fileSize = getFileSize(filePath)
   
   // Create model name from filename
   const modelName = baseName.charAt(0).toUpperCase() + baseName.slice(1).replace(/([A-Z])/g, ' $1').trim()
   
+  // Determine model type based on directory structure
+  const isLoRA = filePath.includes('/LoRA/')
+  const modelType = isLoRA ? 'LORA' : 'Checkpoint'
+  const baseModelName = isLoRA ? 'SDXL' : 'Stable Diffusion 1.5'
+  
   const baseModel = {
     id: `${baseName.toLowerCase()}-sd15`,
-    name: `${modelName} SD1.5`,
+    name: `${modelName} ${isLoRA ? 'LoRA' : 'SD1.5'}`,
     creator: 'DreamFast',
     category: 'AI Models',
-    modelType: 'Checkpoint',
-    baseModel: 'Stable Diffusion 1.5',
+    modelType: modelType,
+    baseModel: baseModelName,
     description: `High-quality Stable Diffusion 1.5 model optimized for fast streaming and generation`,
     longDescription: `${modelName} SD1.5 is a high-performance Stable Diffusion 1.5 model optimized for fast streaming and generation.
 
@@ -68,7 +72,7 @@ Features:
 This model is specifically optimized for the DreamFast streaming pipeline, providing excellent image generation quality with minimal loading times and memory usage.`,
     version: '1.0',
     size: fileSize,
-    modelPath: modelPath,
+    modelPath: filePath,
     trainedWords: JSON.stringify(['masterpiece', 'best quality', 'high resolution']),
     tags: JSON.stringify(['anime', 'illustration', 'high-quality', 'fast-generation', 'stable-diffusion']),
     images: JSON.stringify([
@@ -136,10 +140,28 @@ async function populateModels() {
       console.log(`✅ Created category: ${category.name}`)
     }
 
-    // Read model files from dreamfast directory
+    // Read model files from dreamfast directory recursively
     console.log('📁 Reading models from dreamfast directory...')
-    const modelFiles = fs.readdirSync(DREAMFAST_MODEL_DIR)
-      .filter(file => file.endsWith('.safetensors'))
+    
+    function findModelFiles(dir: string): string[] {
+      const files: string[] = []
+      const items = fs.readdirSync(dir)
+      
+      for (const item of items) {
+        const fullPath = path.join(dir, item)
+        const stat = fs.statSync(fullPath)
+        
+        if (stat.isDirectory()) {
+          files.push(...findModelFiles(fullPath))
+        } else if (item.endsWith('.safetensors')) {
+          files.push(fullPath)
+        }
+      }
+      
+      return files
+    }
+    
+    const modelFiles = findModelFiles(DREAMFAST_MODEL_DIR)
       .sort() // Sort alphabetically for consistent ordering
 
     console.log(`Found ${modelFiles.length} model files:`, modelFiles)
@@ -149,9 +171,9 @@ async function populateModels() {
     const createdModels = []
     
     for (let i = 0; i < modelFiles.length; i++) {
-      const filename = modelFiles[i]
-      if (!filename) continue
-      const modelData = createModelFromFile(filename, i)
+      const filePath = modelFiles[i]
+      if (!filePath) continue
+      const modelData = createModelFromFile(filePath, i)
       
       await db.insert(aiModels).values(modelData)
       createdModels.push(modelData)
@@ -222,7 +244,7 @@ async function main() {
 }
 
 // Run if this file is executed directly
-if (require.main === module) {
+if (import.meta.url === `file://${process.argv[1]}`) {
   main()
 }
 

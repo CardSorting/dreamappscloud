@@ -84,16 +84,35 @@ export default function AIModelsClient() {
       setDataSource('database')
       
       if (data && Array.isArray(data)) {
-        // Data is already in the correct format from database
-        const convertedModels = data
+        // Parse JSON strings to arrays for proper frontend handling
+        const convertedModels = data.map(model => {
+          try {
+            return {
+              ...model,
+              images: typeof model.images === 'string' ? JSON.parse(model.images) : model.images,
+              tags: typeof model.tags === 'string' ? JSON.parse(model.tags) : model.tags,
+              trainedWords: typeof model.trainedWords === 'string' ? JSON.parse(model.trainedWords) : model.trainedWords,
+            }
+          } catch (error) {
+            console.error('Error parsing model data:', error, model)
+            return {
+              ...model,
+              images: [],
+              tags: [],
+              trainedWords: [],
+            }
+          }
+        })
 
         if (reset) {
           setModels(convertedModels)
         } else {
           // Filter out any models that already exist to prevent duplicates
-          const existingIds = new Set(models.map(m => m.id))
-          const newModels = convertedModels.filter(model => !existingIds.has(model.id))
-          setModels(prev => [...prev, ...newModels])
+          setModels(prev => {
+            const existingIds = new Set(prev.map(m => m.id))
+            const newModels = convertedModels.filter(model => !existingIds.has(model.id))
+            return [...prev, ...newModels]
+          })
         }
 
         // Simple pagination: if we got fewer models than requested, no more pages
@@ -109,7 +128,7 @@ export default function AIModelsClient() {
       setLoading(false)
       setLoadingMore(false)
     }
-  }, [page, sortBy, searchQuery, selectedType, models])
+  }, [page, sortBy, searchQuery, selectedType])
 
 
   useEffect(() => {
