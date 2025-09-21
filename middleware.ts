@@ -36,7 +36,14 @@ export async function middleware(req: NextRequest) {
   }
 
   const { pathname } = req.nextUrl
-  const session = await auth()
+  let session = null
+
+  try {
+    session = await auth()
+  } catch (error) {
+    console.error('Auth error in middleware:', error)
+    // Continue without session
+  }
 
   // Skip middleware for static files and API routes that don't need sessions
   if (
@@ -87,9 +94,6 @@ export async function middleware(req: NextRequest) {
 
   return NextResponse.next()
 }
-
-// Explicitly set runtime to nodejs to avoid Edge Runtime limitations
-export const runtime = 'nodejs'
 
 export const config = {
   matcher: [
