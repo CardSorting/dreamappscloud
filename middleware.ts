@@ -24,7 +24,7 @@ const protectedRoutes = [
   '/user',
 ]
 
-export default auth(async function middleware(req: NextRequest) {
+export async function middleware(req: NextRequest) {
   // Initialize server services on first request
   if (!isServerInitialized()) {
     try {
@@ -36,7 +36,7 @@ export default auth(async function middleware(req: NextRequest) {
   }
 
   const { pathname } = req.nextUrl
-  const session = req.auth
+  const session = await auth()
 
   // Skip middleware for static files and API routes that don't need sessions
   if (
@@ -86,7 +86,7 @@ export default auth(async function middleware(req: NextRequest) {
   }
 
   return NextResponse.next()
-})
+}
 
 // Explicitly set runtime to nodejs to avoid Edge Runtime limitations
 export const runtime = 'nodejs'

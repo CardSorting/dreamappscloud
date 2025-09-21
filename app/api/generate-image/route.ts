@@ -24,6 +24,13 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
+    // Get available models to determine default
+    const availableModels = await dreamfastBridge.listAvailableModels()
+    const fallbackModelName = Object.values(availableModels.available_models)
+      .find((model: any) => model.is_fallback)?.name || 
+      Object.keys(availableModels.available_models)[0] || 
+      'GALFreak' // Ultimate fallback
+
     let {
       prompt,
       negativePrompt,
@@ -33,7 +40,7 @@ export async function POST(request: NextRequest) {
       samplingSteps = 20,
       cfgScale = 7,
       seed,
-      model = 'GalMix SD1.5',
+      model = fallbackModelName,
       isPublic = true,
       priority = JobPriority.NORMAL,
       useQueue = true
@@ -42,6 +49,18 @@ export async function POST(request: NextRequest) {
     if (!prompt) {
       return NextResponse.json(
         { error: 'Missing required field: prompt' },
+        { status: 400 }
+      )
+    }
+
+    // Validate that the requested model exists
+    if (model && !availableModels.available_models[model]) {
+      const availableModelNames = Object.keys(availableModels.available_models)
+      return NextResponse.json(
+        { 
+          error: `Model '${model}' not found. Available models: ${availableModelNames.join(', ')}`,
+          availableModels: availableModelNames
+        },
         { status: 400 }
       )
     }
@@ -123,7 +142,8 @@ export async function POST(request: NextRequest) {
           samplingMethod,
           samplingSteps,
           cfgScale,
-          seed
+          seed,
+          modelName: model
         })
 
         if (!result.success) {

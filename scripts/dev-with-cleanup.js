@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 
-const { spawn } = require('child_process')
-const { exec } = require('child_process')
-const path = require('path')
+import { spawn, exec } from 'child_process'
+import path from 'path'
+import net from 'net'
 
 // Colors for console output
 const colors = {
@@ -63,7 +63,6 @@ function checkPortsAvailable(ports) {
   return new Promise((resolve) => {
     const promises = ports.map(port => {
       return new Promise((resolvePort) => {
-        const net = require('net')
         const server = net.createServer()
         
         server.listen(port, () => {
