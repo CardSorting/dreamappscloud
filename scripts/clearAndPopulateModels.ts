@@ -59,15 +59,15 @@ function createModelFromFile(filePath: string, index: number): any {
     category: 'AI Models',
     modelType: modelType,
     baseModel: baseModelName,
-    description: `High-quality Stable Diffusion 1.5 model optimized for fast streaming and generation`,
-    longDescription: `${modelName} SD1.5 is a high-performance Stable Diffusion 1.5 model optimized for fast streaming and generation.
+    description: `High-quality Stable Diffusion model optimized for fast streaming and generation`,
+    longDescription: `${modelName} is a high-performance Stable Diffusion model optimized for fast streaming and generation.
 
 Features:
 • Optimized streaming pipeline with high-quality output
 • Fast loading times with quality preservation  
 • Reduced memory usage
-• Built-in model with no external dependencies
-• Full compatibility with SD1.5 ecosystem
+• Full compatibility with Stable Diffusion ecosystem
+• Excellent for various generation tasks
 
 This model is specifically optimized for the DreamFast streaming pipeline, providing excellent image generation quality with minimal loading times and memory usage.`,
     version: '1.0',
@@ -89,7 +89,6 @@ This model is specifically optimized for the DreamFast streaming pipeline, provi
     isEditorChoice: index === 0, // First model is editor's choice
     isTrending: index < 3, // First 3 models are trending
     isNewRelease: false,
-    isBuiltIn: true,
     releaseDate: new Date('2024-01-15'),
     lastUpdated: new Date(),
     createdAt: new Date(),

@@ -21,7 +21,6 @@ interface AIModel {
   trainedWords: string[]
   baseModel: string
   modelPath?: string
-  isBuiltIn: boolean
   nsfw: boolean
 }
 

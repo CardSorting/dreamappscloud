@@ -42,7 +42,6 @@ export const aiModels = pgTable('ai_models', {
   isEditorChoice: boolean('is_editor_choice').notNull().default(false),
   isTrending: boolean('is_trending').notNull().default(false),
   isNewRelease: boolean('is_new_release').notNull().default(false),
-  isBuiltIn: boolean('is_built_in').notNull().default(false),
 
   // Timestamps
   releaseDate: timestamp('release_date').notNull().defaultNow(),
