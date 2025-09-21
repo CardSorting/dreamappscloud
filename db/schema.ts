@@ -104,6 +104,43 @@ export const verificationTokens = pgTable("verificationTokens", {
   compoundKey: primaryKey({ columns: [vt.identifier, vt.token] }),
 }))
 
+// RBAC Tables
+export const roles = pgTable('roles', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull().unique(),
+  description: text('description'),
+  isSystem: boolean('is_system').notNull().default(false), // System roles cannot be deleted
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow()
+})
+
+export const permissions = pgTable('permissions', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull().unique(),
+  resource: text('resource').notNull(), // e.g., 'users', 'roles', 'models', 'system'
+  action: text('action').notNull(), // e.g., 'create', 'read', 'update', 'delete', 'manage'
+  description: text('description'),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow()
+})
+
+export const rolePermissions = pgTable('role_permissions', {
+  id: text('id').primaryKey(),
+  roleId: text('role_id').notNull().references(() => roles.id, { onDelete: 'cascade' }),
+  permissionId: text('permission_id').notNull().references(() => permissions.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at').notNull().defaultNow()
+})
+
+export const userRoles = pgTable('user_roles', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  roleId: text('role_id').notNull().references(() => roles.id, { onDelete: 'cascade' }),
+  assignedBy: text('assigned_by').references(() => users.id),
+  assignedAt: timestamp('assigned_at').notNull().defaultNow(),
+  expiresAt: timestamp('expires_at'), // Optional role expiration
+  createdAt: timestamp('created_at').notNull().defaultNow()
+})
+
 // User preferences and data tables
 export const userPreferences = pgTable('user_preferences', {
   id: text('id').primaryKey(),
@@ -159,6 +196,16 @@ export type User = typeof users.$inferSelect
 export type NewUser = typeof users.$inferInsert
 export type Session = typeof sessions.$inferSelect
 export type NewSession = typeof sessions.$inferInsert
+
+// RBAC types
+export type Role = typeof roles.$inferSelect
+export type NewRole = typeof roles.$inferInsert
+export type Permission = typeof permissions.$inferSelect
+export type NewPermission = typeof permissions.$inferInsert
+export type RolePermission = typeof rolePermissions.$inferSelect
+export type NewRolePermission = typeof rolePermissions.$inferInsert
+export type UserRole = typeof userRoles.$inferSelect
+export type NewUserRole = typeof userRoles.$inferInsert
 
 // User data types
 export type UserPreference = typeof userPreferences.$inferSelect

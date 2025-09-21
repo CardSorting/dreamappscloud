@@ -7,6 +7,38 @@ import { db } from "@/db"
 import { users, accounts, sessions, verificationTokens } from "@/db/schema"
 import { eq } from "drizzle-orm"
 import bcrypt from "bcryptjs"
+import { getUserPermissions, getUserRoles, assignRole, DEFAULT_ROLES } from "./rbac"
+
+// Extend NextAuth types
+declare module "next-auth" {
+  interface Session {
+    user: {
+      id: string
+      name?: string | null
+      email?: string | null
+      image?: string | null
+      roles?: string[]
+      permissions?: string[]
+    }
+  }
+
+  interface User {
+    id: string
+    name?: string | null
+    email?: string | null
+    image?: string | null
+    roles?: string[]
+    permissions?: string[]
+  }
+}
+
+declare module "@auth/core/jwt" {
+  interface JWT {
+    id?: string
+    roles?: string[]
+    permissions?: string[]
+  }
+}
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: DrizzleAdapter(db, {
@@ -88,12 +120,30 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id
+        // Load user roles and permissions when creating token
+        try {
+          if (user.id) {
+            const userRoles = await getUserRoles(user.id)
+            const userPermissions = await getUserPermissions(user.id)
+            token.roles = userRoles.map(role => role.name)
+            token.permissions = userPermissions
+          } else {
+            token.roles = []
+            token.permissions = []
+          }
+        } catch (error) {
+          console.error('Failed to load user roles and permissions:', error)
+          token.roles = []
+          token.permissions = []
+        }
       }
       return token
     },
     async session({ session, token }) {
       if (session?.user && token?.id) {
         session.user.id = token.id as string
+        session.user.roles = (token.roles as string[]) || []
+        session.user.permissions = (token.permissions as string[]) || []
       }
       return session
     },
@@ -101,6 +151,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   events: {
     async createUser({ user }) {
       console.log("New user created:", user.email)
+      // Assign default user role to new users
+      try {
+        if (user.id) {
+          await assignRole(user.id, DEFAULT_ROLES.USER)
+        }
+      } catch (error) {
+        console.error('Failed to assign default role to new user:', error)
+      }
     },
   },
 })
@@ -113,6 +171,8 @@ export interface User {
   image?: string | null
   avatar?: string | null
   createdAt?: Date
+  roles?: string[]
+  permissions?: string[]
 }
 
 export interface Session {
@@ -128,6 +188,21 @@ export async function getCurrentSession(): Promise<Session | null> {
     return null
   }
 
+  // Load fresh roles and permissions if not in session
+  let roles = session.user.roles || []
+  let permissions = session.user.permissions || []
+  
+  if (session.user.id && (!roles.length && !permissions.length)) {
+    try {
+      const userRoles = await getUserRoles(session.user.id)
+      const userPermissions = await getUserPermissions(session.user.id)
+      roles = userRoles.map(role => role.name)
+      permissions = userPermissions
+    } catch (error) {
+      console.error('Failed to load user roles and permissions:', error)
+    }
+  }
+
   return {
     user: {
       id: session.user.id || '',
@@ -135,6 +210,8 @@ export async function getCurrentSession(): Promise<Session | null> {
       email: session.user.email || null,
       image: session.user.image || null,
       avatar: session.user.image || null, // Map image to avatar for compatibility
+      roles,
+      permissions,
     },
     expires: session.expires || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
   }

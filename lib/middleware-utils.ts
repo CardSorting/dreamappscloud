@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
+import { hasPermission, PERMISSIONS } from '@/lib/rbac'
 
 // Route configuration
 export const ROUTE_CONFIG = {
@@ -23,6 +24,16 @@ export const ROUTE_CONFIG = {
     '/downloads',
     '/generate',
     '/user',
+  ],
+
+  // Admin routes that require admin access
+  admin: [
+    '/admin',
+  ],
+
+  // Admin API routes that require admin access
+  adminApi: [
+    '/api/admin/',
   ],
 
   // Protected API routes that require authentication
@@ -77,6 +88,14 @@ export function isPublicApiRoute(pathname: string): boolean {
   return matchesPatterns(pathname, ROUTE_CONFIG.publicApi)
 }
 
+export function isAdminRoute(pathname: string): boolean {
+  return matchesPatterns(pathname, ROUTE_CONFIG.admin)
+}
+
+export function isAdminApiRoute(pathname: string): boolean {
+  return matchesPatterns(pathname, ROUTE_CONFIG.adminApi)
+}
+
 // Authentication helpers
 export async function authenticateRequest(req: NextRequest): Promise<{
   session: any | null
@@ -125,4 +144,28 @@ export function handleAuthError(
   }
 
   return NextResponse.redirect(new URL('/auth/error', req.url))
+}
+
+export function handleForbiddenRequest(
+  req: NextRequest,
+  isApiRoute: boolean
+): NextResponse {
+  if (isApiRoute) {
+    return NextResponse.json(
+      { error: 'Forbidden - Insufficient permissions' },
+      { status: 403 }
+    )
+  }
+
+  // Redirect to home or show access denied page
+  return NextResponse.redirect(new URL('/?error=access-denied', req.url))
+}
+
+export async function checkAdminAccess(userId: string): Promise<boolean> {
+  try {
+    return await hasPermission(userId, PERMISSIONS.ADMIN_ACCESS)
+  } catch (error) {
+    console.error('Failed to check admin access:', error)
+    return false
+  }
 }

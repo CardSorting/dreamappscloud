@@ -5,9 +5,13 @@ import {
   isProtectedRoute,
   isProtectedApiRoute,
   isPublicApiRoute,
+  isAdminRoute,
+  isAdminApiRoute,
   authenticateRequest,
   handleUnauthorizedRequest,
   handleAuthError,
+  handleForbiddenRequest,
+  checkAdminAccess,
 } from '@/lib/middleware-utils'
 
 export async function middleware(req: NextRequest) {
@@ -36,16 +40,26 @@ export async function middleware(req: NextRequest) {
   // Check if route requires authentication
   const isRouteProtected = isProtectedRoute(pathname)
   const isApiProtected = isProtectedApiRoute(pathname)
+  const isRouteAdmin = isAdminRoute(pathname)
+  const isApiAdmin = isAdminApiRoute(pathname)
 
-  if (isRouteProtected || isApiProtected) {
+  if (isRouteProtected || isApiProtected || isRouteAdmin || isApiAdmin) {
     const { session, error } = await authenticateRequest(req)
     
     if (error) {
-      return handleAuthError(req, isApiProtected, error)
+      return handleAuthError(req, isApiProtected || isApiAdmin, error)
     }
     
     if (!session?.user) {
-      return handleUnauthorizedRequest(req, pathname, isApiProtected)
+      return handleUnauthorizedRequest(req, pathname, isApiProtected || isApiAdmin)
+    }
+
+    // Check admin access for admin routes
+    if ((isRouteAdmin || isApiAdmin) && session.user.id) {
+      const hasAdminAccess = await checkAdminAccess(session.user.id)
+      if (!hasAdminAccess) {
+        return handleForbiddenRequest(req, isApiAdmin)
+      }
     }
   }
 
