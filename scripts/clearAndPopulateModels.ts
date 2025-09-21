@@ -157,9 +157,14 @@ async function populateModels() {
     }
     
     const modelFiles = findModelFiles(DREAMFAST_MODEL_DIR)
+      .filter(filePath => {
+        // Exclude the add-detail-xl LoRA file as it's automatically included
+        const fileName = path.basename(filePath)
+        return fileName !== 'add-detail-xl.safetensors'
+      })
       .sort() // Sort alphabetically for consistent ordering
 
-    console.log(`Found ${modelFiles.length} model files:`, modelFiles)
+    console.log(`Found ${modelFiles.length} model files (excluding auto-included LoRA):`, modelFiles)
 
     // Create and insert models
     console.log('🤖 Creating models...')
