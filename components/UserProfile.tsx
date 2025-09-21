@@ -76,10 +76,12 @@ export default function UserProfile() {
       }
     }
 
-    if (session) {
+    if (status === 'authenticated' && session?.user?.id) {
       fetchData()
+    } else if (status === 'unauthenticated') {
+      setLoading(false)
     }
-  }, [session])
+  }, [status, session?.user?.id])
 
 
   const handlePreferenceChange = async (key: 'notifications' | 'emailUpdates', value: boolean) => {
