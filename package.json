@@ -2,6 +2,7 @@
   "name": "dreambeesart",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
     "dev:clean": "node scripts/dev-with-cleanup.js",

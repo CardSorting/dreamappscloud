@@ -3,7 +3,7 @@ import { getCurrentSession } from '@/lib/session'
 import { getQueueManager } from '@/lib/queue'
 
 // GET /api/queue/status - Get queue statistics and health
-export async function GET(request: NextRequest) {
+export async function GET(_request: NextRequest) {
   try {
     const session = await getCurrentSession()
     

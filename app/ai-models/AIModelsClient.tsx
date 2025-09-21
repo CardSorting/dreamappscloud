@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { Search, Filter, Grid3X3, List, ChevronDown, Loader2 } from 'lucide-react'
+import { useState, useEffect, useCallback } from 'react'
+import { Search, Grid3X3, List, ChevronDown, Loader2 } from 'lucide-react'
 import LazyAIModelCard from '@/components/LazyAIModelCard'
 
 interface AIModel {
@@ -51,7 +51,7 @@ export default function AIModelsClient() {
   const [loadingMore, setLoadingMore] = useState(false)
   const [dataSource, setDataSource] = useState<'database' | 'builtin'>('database')
 
-  const fetchModels = async (reset = false, forceRefresh = false) => {
+  const fetchModels = useCallback(async (reset = false, _forceRefresh = false) => {
     try {
       if (reset) {
         setLoading(true)
@@ -109,12 +109,12 @@ export default function AIModelsClient() {
       setLoading(false)
       setLoadingMore(false)
     }
-  }
+  }, [page, sortBy, searchQuery, selectedType, models])
 
 
   useEffect(() => {
     fetchModels(true)
-  }, [selectedType, sortBy, searchQuery])
+  }, [selectedType, sortBy, searchQuery, fetchModels])
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault()

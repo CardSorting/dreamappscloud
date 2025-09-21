@@ -1,14 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { signIn, getProviders } from 'next-auth/react'
+import { signIn } from 'next-auth/react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Label } from '@/components/ui/label'
-import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Separator } from '@/components/ui/separator'
 import { Github, Mail } from 'lucide-react'
 import Link from 'next/link'
 
@@ -38,7 +32,7 @@ export default function SignInPage() {
       } else {
         router.push(callbackUrl)
       }
-    } catch (error) {
+    } catch (_error) {
       setError('An error occurred. Please try again.')
     } finally {
       setIsLoading(false)
@@ -51,50 +45,52 @@ export default function SignInPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <Card className="w-full max-w-md">
-        <CardHeader className="space-y-1">
-          <CardTitle className="text-2xl font-bold text-center">Welcome back</CardTitle>
-          <CardDescription className="text-center">
+      <div className="bg-white rounded-xl shadow-lg w-full max-w-md">
+        <div className="space-y-1 p-6 pb-4">
+          <h1 className="text-2xl font-bold text-center">Welcome back</h1>
+          <p className="text-center text-gray-600">
             Sign in to your DreamBees Art account
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
+          </p>
+        </div>
+        <div className="space-y-4 p-6 pt-4">
           {error && (
-            <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
+            <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded relative">
+              <span className="block sm:inline">{error}</span>
+            </div>
           )}
 
           <form onSubmit={handleCredentialsSignIn} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
+              <label htmlFor="email" className="block text-sm font-medium text-gray-700">Email</label>
+              <input
                 id="email"
                 type="email"
                 placeholder="demo@example.com"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)}
                 required
+                className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <Input
+              <label htmlFor="password" className="block text-sm font-medium text-gray-700">Password</label>
+              <input
                 id="password"
                 type="password"
                 placeholder="demo123"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
                 required
+                className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
               />
             </div>
-            <Button
+            <button
               type="submit"
-              className="w-full"
+              className="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
               disabled={isLoading}
             >
               {isLoading ? 'Signing in...' : 'Sign in with Email'}
-            </Button>
+            </button>
           </form>
 
           <div className="text-sm text-gray-600 bg-blue-50 p-3 rounded-md">
@@ -105,7 +101,7 @@ export default function SignInPage() {
 
           <div className="relative">
             <div className="absolute inset-0 flex items-center">
-              <Separator className="w-full" />
+              <div className="w-full border-t border-gray-300" />
             </div>
             <div className="relative flex justify-center text-xs uppercase">
               <span className="bg-white px-2 text-gray-500">Or continue with</span>
@@ -114,29 +110,27 @@ export default function SignInPage() {
 
           <div className="grid gap-2">
             {process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID && (
-              <Button
-                variant="outline"
+              <button
                 onClick={() => handleOAuthSignIn('google')}
-                className="w-full"
+                className="w-full border border-gray-300 text-gray-700 py-2 px-4 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 flex items-center justify-center"
               >
                 <Mail className="mr-2 h-4 w-4" />
                 Google
-              </Button>
+              </button>
             )}
             {process.env.NEXT_PUBLIC_GITHUB_CLIENT_ID && (
-              <Button
-                variant="outline"
+              <button
                 onClick={() => handleOAuthSignIn('github')}
-                className="w-full"
+                className="w-full border border-gray-300 text-gray-700 py-2 px-4 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 flex items-center justify-center"
               >
                 <Github className="mr-2 h-4 w-4" />
                 GitHub
-              </Button>
+              </button>
             )}
           </div>
 
           <div className="text-center text-sm">
-            <span className="text-gray-600">Don't have an account? </span>
+            <span className="text-gray-600">Don&apos;t have an account? </span>
             <Link
               href="/auth/signup"
               className="font-medium text-blue-600 hover:text-blue-500"
@@ -144,8 +138,8 @@ export default function SignInPage() {
               Sign up
             </Link>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   )
 }

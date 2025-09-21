@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/db'
 import { categories, aiModels } from '@/db/schema'
-import { eq, inArray, and, or, like, gte, lt, desc, asc, count } from 'drizzle-orm'
+import { eq, inArray, and, or, like, gte, desc, asc, count } from 'drizzle-orm'
 import { ensureArray } from '@/lib/jsonUtils'
 
 export async function GET(

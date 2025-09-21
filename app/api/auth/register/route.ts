@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
 
     // Hash password
     const saltRounds = 12
-    const hashedPassword = await bcrypt.hash(password, saltRounds)
+    const _hashedPassword = await bcrypt.hash(password, saltRounds)
 
     // Create user
     const userId = nanoid()

@@ -2,10 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/db'
 import { generatedImages } from '@/db/schema'
 import { getCurrentSession } from '@/lib/auth'
-import { desc, eq, and } from 'drizzle-orm'
+import { desc, eq } from 'drizzle-orm'
 
 // GET /api/generated-images - Get user's generated images
-export async function GET(request: NextRequest) {
+export async function GET(_request: NextRequest) {
   try {
     console.log('Fetching generated images...')
     const session = await getCurrentSession()
