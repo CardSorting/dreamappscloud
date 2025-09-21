@@ -24,7 +24,7 @@ export async function PATCH(request: NextRequest) {
     const body = await request.json()
 
     // Validate the request body
-    const allowedFields = ['notifications', 'emailUpdates', 'darkMode']
+    const allowedFields = ['emailUpdates', 'darkMode']
     const updateData: any = {}
     
     for (const [key, value] of Object.entries(body)) {
@@ -45,7 +45,6 @@ export async function PATCH(request: NextRequest) {
       await db.insert(userPreferences).values({
         id: randomUUID(),
         userId,
-        notifications: updateData.notifications ?? true,
         emailUpdates: updateData.emailUpdates ?? true,
         darkMode: updateData.darkMode ?? false
       })
@@ -64,7 +63,7 @@ export async function PATCH(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      preferences: updatedPreferences[0] || { notifications: true, emailUpdates: true, darkMode: false }
+      preferences: updatedPreferences[0] || { emailUpdates: true, darkMode: false }
     })
   } catch (error) {
     console.error('Error updating user preferences:', error)

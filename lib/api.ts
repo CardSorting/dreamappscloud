@@ -396,18 +396,12 @@ export async function searchApps(params: {
 
 export async function getUserData(): Promise<{
   user: any
-  downloads: any[]
-  purchases: any[]
-  notifications: any[]
 }> {
   // Use mock data directly when running on server-side
   if (isServerSide) {
-    const { currentUser, userDownloads, userPurchases, userNotifications } = await import('./userData')
+    const { currentUser } = await import('./userData')
     return {
-      user: currentUser,
-      downloads: userDownloads,
-      purchases: userPurchases,
-      notifications: userNotifications
+      user: currentUser
     }
   }
 

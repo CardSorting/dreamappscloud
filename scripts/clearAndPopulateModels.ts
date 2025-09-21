@@ -1,5 +1,5 @@
 import { db } from '../db/index'
-import { aiModels, categories, reviews, users, sessions, userPreferences, userDownloads, userPurchases, userWishlist, userNotifications, generatedImages } from '../db/schema'
+import { aiModels, categories, reviews, users, sessions, userPreferences, userWishlist, generatedImages } from '../db/schema'
 import { eq } from 'drizzle-orm'
 import * as fs from 'fs'
 import * as path from 'path'
@@ -106,10 +106,7 @@ async function clearDatabase() {
   try {
     // Clear all tables in the correct order (respecting foreign key constraints)
     await db.delete(generatedImages)
-    await db.delete(userNotifications)
     await db.delete(userWishlist)
-    await db.delete(userPurchases)
-    await db.delete(userDownloads)
     await db.delete(userPreferences)
     await db.delete(sessions)
     await db.delete(users)

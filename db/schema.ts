@@ -111,34 +111,8 @@ export const verificationTokens = pgTable("verificationTokens", {
 export const userPreferences = pgTable('user_preferences', {
   id: text('id').primaryKey(),
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-  notifications: boolean('notifications').notNull().default(true),
   emailUpdates: boolean('email_updates').notNull().default(true),
   darkMode: boolean('dark_mode').notNull().default(false),
-  createdAt: timestamp('created_at').notNull().defaultNow(),
-  updatedAt: timestamp('updated_at').notNull().defaultNow()
-})
-
-export const userDownloads = pgTable('user_downloads', {
-  id: text('id').primaryKey(),
-  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-  modelId: text('model_id').notNull().references(() => aiModels.id, { onDelete: 'cascade' }),
-  downloadDate: timestamp('download_date').notNull().defaultNow(),
-  installDate: timestamp('install_date'),
-  isInstalled: boolean('is_installed').notNull().default(true),
-  version: text('version').notNull(),
-  size: text('size').notNull(),
-  createdAt: timestamp('created_at').notNull().defaultNow(),
-  updatedAt: timestamp('updated_at').notNull().defaultNow()
-})
-
-export const userPurchases = pgTable('user_purchases', {
-  id: text('id').primaryKey(),
-  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-  modelId: text('model_id').notNull().references(() => aiModels.id, { onDelete: 'cascade' }),
-  purchaseDate: timestamp('purchase_date').notNull().defaultNow(),
-  price: real('price').notNull(),
-  paymentMethod: text('payment_method').notNull(),
-  transactionId: text('transaction_id').notNull(),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow()
 })
@@ -148,18 +122,6 @@ export const userWishlist = pgTable('user_wishlist', {
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   modelId: text('model_id').notNull().references(() => aiModels.id, { onDelete: 'cascade' }),
   createdAt: timestamp('created_at').notNull().defaultNow()
-})
-
-export const userNotifications = pgTable('user_notifications', {
-  id: text('id').primaryKey(),
-  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-  type: text('type').notNull().$type<'model_update' | 'new_release' | 'featured' | 'review_response' | 'wishlist_featured'>(),
-  title: text('title').notNull(),
-  message: text('message').notNull(),
-  modelId: text('model_id').references(() => aiModels.id, { onDelete: 'cascade' }),
-  isRead: boolean('is_read').notNull().default(false),
-  createdAt: timestamp('created_at').notNull().defaultNow(),
-  updatedAt: timestamp('updated_at').notNull().defaultNow()
 })
 
 export const generatedImages = pgTable('generated_images', {
@@ -204,13 +166,7 @@ export type NewSession = typeof sessions.$inferInsert
 // User data types
 export type UserPreference = typeof userPreferences.$inferSelect
 export type NewUserPreference = typeof userPreferences.$inferInsert
-export type UserDownload = typeof userDownloads.$inferSelect
-export type NewUserDownload = typeof userDownloads.$inferInsert
-export type UserPurchase = typeof userPurchases.$inferSelect
-export type NewUserPurchase = typeof userPurchases.$inferInsert
 export type UserWishlistItem = typeof userWishlist.$inferSelect
 export type NewUserWishlistItem = typeof userWishlist.$inferInsert
-export type UserNotification = typeof userNotifications.$inferSelect
-export type NewUserNotification = typeof userNotifications.$inferInsert
 export type GeneratedImage = typeof generatedImages.$inferSelect
 export type NewGeneratedImage = typeof generatedImages.$inferInsert

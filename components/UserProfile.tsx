@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
 import { useSession } from '@/lib/useSession'
 import {
   User,
@@ -50,7 +51,6 @@ export default function UserProfile() {
   const [loading, setLoading] = useState(true)
   const [userData, setUserData] = useState<any>(null)
   const [preferences, setPreferences] = useState({
-    notifications: false,
     emailUpdates: false
   })
 
@@ -65,7 +65,6 @@ export default function UserProfile() {
           const userData = await userResponse.json()
           setUserData(userData.user)
           setPreferences({
-            notifications: userData.user?.preferences?.notifications || false,
             emailUpdates: userData.user?.preferences?.emailUpdates || false
           })
         }
@@ -84,7 +83,7 @@ export default function UserProfile() {
   }, [status, session?.user?.id])
 
 
-  const handlePreferenceChange = async (key: 'notifications' | 'emailUpdates', value: boolean) => {
+  const handlePreferenceChange = async (key: 'emailUpdates', value: boolean) => {
     // Update local state immediately
     setPreferences(prev => ({
       ...prev,
@@ -213,21 +212,6 @@ export default function UserProfile() {
               <div className="card p-6">
                 <h3 className="text-lg font-bold text-gray-900 mb-4">Preferences</h3>
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <div className="font-medium text-gray-900">Push Notifications</div>
-                      <div className="text-sm text-gray-600">Receive notifications about application updates</div>
-                    </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={preferences.notifications}
-                        onChange={(e) => handlePreferenceChange('notifications', e.target.checked)}
-                        className="sr-only peer"
-                      />
-                      <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-600"></div>
-                    </label>
-                  </div>
                   <div className="flex items-center justify-between">
                     <div>
                       <div className="font-medium text-gray-900">Email Updates</div>

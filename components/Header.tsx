@@ -52,7 +52,6 @@ const BeeIcon = ({ className = "w-4 h-4" }: { className?: string }) => (
   </svg>
 )
 import SearchBar from './SearchBar'
-import NotificationBell from './NotificationBell'
 
 // Navigation items with enhanced structure
 const navigationItems = [
@@ -198,8 +197,6 @@ export default function Header() {
           <div className="hidden lg:flex items-center space-x-3">
             {session ? (
               <>
-                <NotificationBell />
-                
                 {/* Enhanced User Menu */}
                 <div className="relative" ref={userMenuRef}>
                   <button

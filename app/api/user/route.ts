@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getCurrentSession } from '@/lib/auth'
 import { db } from '@/db'
-import { users, userPreferences, userDownloads, userPurchases, userNotifications } from '@/db/schema'
+import { users, userPreferences } from '@/db/schema'
 import { eq } from 'drizzle-orm'
 
 export async function GET() {
@@ -24,27 +24,13 @@ export async function GET() {
     // Get user preferences
     const preferences = await db.select().from(userPreferences).where(eq(userPreferences.userId, userId)).limit(1)
     
-    // Get user downloads
-    const downloads = await db.select().from(userDownloads).where(eq(userDownloads.userId, userId))
-    
-    // Get user purchases
-    const purchases = await db.select().from(userPurchases).where(eq(userPurchases.userId, userId))
-    
-    // Get user notifications
-    const notifications = await db.select().from(userNotifications).where(eq(userNotifications.userId, userId))
 
     return NextResponse.json({
       user: {
         ...user[0]!,
-        preferences: preferences[0] || { notifications: true, emailUpdates: true, darkMode: false },
-        totalDownloads: downloads.length,
-        purchases: purchases,
-        downloads: downloads,
+        preferences: preferences[0] || { emailUpdates: true, darkMode: false },
         wishlist: [] // TODO: Implement wishlist
-      },
-      downloads: downloads,
-      purchases: purchases,
-      notifications: notifications
+      }
     })
   } catch (error) {
     console.error('Error fetching user data:', error)
