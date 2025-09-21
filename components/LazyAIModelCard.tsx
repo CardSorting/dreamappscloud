@@ -16,7 +16,6 @@ interface LazyAIModelCardProps {
     images: string[]
     description: string
     version: string
-    size: string
     tags: string[]
     modelType: string
     trainedWords: string[]

@@ -25,24 +25,10 @@ const AI_CATEGORIES = [
 // Path to the dreamfast model directory
 const DREAMFAST_MODEL_DIR = '/Users/bozoegg/Desktop/dreamfast/model'
 
-// Function to get file size in a human-readable format
-function getFileSize(filePath: string): string {
-  try {
-    const stats = fs.statSync(filePath)
-    const bytes = stats.size
-    const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB']
-    if (bytes === 0) return '0 Bytes'
-    const i = Math.floor(Math.log(bytes) / Math.log(1024))
-    return Math.round(bytes / Math.pow(1024, i) * 100) / 100 + ' ' + sizes[i]
-  } catch (error) {
-    return 'Unknown'
-  }
-}
 
 // Function to create model data from .safetensors file
 function createModelFromFile(filePath: string, index: number): any {
   const baseName = path.basename(filePath, '.safetensors')
-  const fileSize = getFileSize(filePath)
   
   // Create model name from filename
   const modelName = baseName.charAt(0).toUpperCase() + baseName.slice(1).replace(/([A-Z])/g, ' $1').trim()
@@ -71,7 +57,6 @@ Features:
 
 This model is specifically optimized for the DreamFast streaming pipeline, providing excellent image generation quality with minimal loading times and memory usage.`,
     version: '1.0',
-    size: fileSize,
     modelPath: filePath,
     trainedWords: JSON.stringify(['masterpiece', 'best quality', 'high resolution']),
     tags: JSON.stringify(['anime', 'illustration', 'high-quality', 'fast-generation', 'stable-diffusion']),
@@ -177,7 +162,7 @@ async function populateModels() {
       
       await db.insert(aiModels).values(modelData)
       createdModels.push(modelData)
-      console.log(`✅ Created model: ${modelData.name} (${modelData.size})`)
+      console.log(`✅ Created model: ${modelData.name}`)
     }
 
     // Update category counts
@@ -215,7 +200,7 @@ async function populateModels() {
     // List all created models
     console.log('\n📋 Created models:')
     createdModels.forEach((model, index) => {
-      console.log(`   ${index + 1}. ${model.name} (${model.size}) - ${model.modelPath}`)
+      console.log(`   ${index + 1}. ${model.name} - ${model.modelPath}`)
     })
 
   } catch (error) {

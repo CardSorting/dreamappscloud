@@ -22,7 +22,6 @@ export const aiModels = pgTable('ai_models', {
   description: text('description').notNull(),
   longDescription: text('long_description').notNull(),
   version: text('version').notNull(),
-  size: text('size').notNull(),
   modelPath: text('model_path'), // Local path to the model file
 
   // AI Model specific
