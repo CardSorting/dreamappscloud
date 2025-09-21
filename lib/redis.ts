@@ -3,42 +3,59 @@ import { Redis, RedisOptions } from 'ioredis'
 // Redis connection configuration
 function getRedisConfig(): RedisOptions {
   const baseConfig: RedisOptions = {
-    enableReadyCheck: true,
     maxRetriesPerRequest: null, // BullMQ requires this to be null
     lazyConnect: true, // Use lazy connect to avoid blocking server startup
     keepAlive: 30000,
-    connectTimeout: 5000, // Reduced for faster failure detection
-    commandTimeout: 10000, // Reduced to prevent long hangs
+    connectTimeout: 10000, // 10 seconds for initial connection
+    commandTimeout: 5000, // 5 seconds for commands
     retryDelayOnFailover: 100,
     family: 4, // Use IPv4
-    enableOfflineQueue: false, // Disable to fail fast when Redis is unavailable
+    enableOfflineQueue: true, // Enable offline queue for better resilience
     // Connection pooling and reliability
     db: 0,
     showFriendlyErrorStack: true,
+    // Retry strategy
+    retryDelayOnClusterDown: 300,
+    retryDelayOnFailover: 100,
+    enableReadyCheck: false, // Disable to prevent connection issues
+    // Add retry strategy function
+    retryStrategy: (times: number) => {
+      const delay = Math.min(times * 50, 2000); // Max 2 second delay
+      console.log(`🔄 Redis retry ${times}, waiting ${delay}ms`);
+      return delay;
+    },
   }
 
   // If REDIS_URL is provided, we need to parse it and merge with base config
   if (process.env.REDIS_URL) {
-    // Parse Redis URL to extract connection details
-    const url = new URL(process.env.REDIS_URL)
-    
-    const config: RedisOptions = {
-      ...baseConfig,
-      host: url.hostname,
-      port: parseInt(url.port) || 6379,
+    try {
+      // Parse Redis URL to extract connection details
+      const url = new URL(process.env.REDIS_URL)
+
+      const config: RedisOptions = {
+        ...baseConfig,
+        host: url.hostname,
+        port: parseInt(url.port) || 6379,
+      }
+
+      // Add password if present in URL
+      if (url.password) {
+        config.password = url.password
+        console.log(`🔧 Redis password configured from URL`)
+      }
+
+      // Add username if present in URL
+      if (url.username && url.username !== 'default') {
+        config.username = url.username
+        console.log(`🔧 Redis username configured: ${url.username}`)
+      }
+
+      console.log(`🔧 Redis configured from URL: ${url.hostname}:${url.port}`)
+      return config
+    } catch (error) {
+      console.error('❌ Failed to parse REDIS_URL:', error)
+      console.log('📋 Falling back to environment variables')
     }
-    
-    // Add password if present in URL
-    if (url.password) {
-      config.password = url.password
-    }
-    
-    // Add username if present in URL  
-    if (url.username) {
-      config.username = url.username
-    }
-    
-    return config
   }
   
   // Fallback to individual environment variables
@@ -57,6 +74,9 @@ function getRedisConfig(): RedisOptions {
 }
 
 const redisConfig = getRedisConfig()
+
+// Export the config for BullMQ
+export { redisConfig }
 
 // Redis connection state
 interface RedisConnectionState {

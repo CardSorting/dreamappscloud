@@ -11,6 +11,7 @@ import { BullMQQueueManager } from './BullMQQueueManager'
 import { JobPriority } from './types'
 
 let queueManagerInstance: BullMQQueueManager | null = null
+let isStarting = false
 
 /**
  * Get or create the singleton BullMQ queue manager instance
@@ -27,11 +28,17 @@ export function getQueueManager(): BullMQQueueManager {
       persistJobs: true // Always true for Redis-based queue
     })
 
-    // Auto-start the queue manager with better error handling
-    queueManagerInstance.start().catch(error => {
-      console.error('Failed to start BullMQ queue manager:', error)
-      console.log('💡 Make sure Redis is running. Try: npm run dev:redis')
-    })
+    // Auto-start the queue manager with better error handling - only once
+    if (!isStarting) {
+      isStarting = true
+      queueManagerInstance.start().catch(error => {
+        console.error('Failed to start BullMQ queue manager:', error)
+        console.log('💡 Make sure Redis is running. Try: npm run dev:redis')
+        isStarting = false
+      }).then(() => {
+        isStarting = false
+      })
+    }
 
     // Note: Graceful shutdown is now handled by the centralized shutdown manager
     // See lib/gracefulShutdown.ts for signal handling

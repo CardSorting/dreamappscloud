@@ -1,6 +1,6 @@
 import { EventEmitter } from 'events'
 import { Queue, Worker, Job, QueueEvents } from 'bullmq'
-import { getRedisClient } from '@/lib/redis'
+import { getRedisClient, redisConfig } from '@/lib/redis'
 import { 
   GenerationJob, 
   JobStatus, 
@@ -52,9 +52,9 @@ export class BullMQQueueManager extends EventEmitter {
     // Get Redis connection
     this.redisConnection = getRedisClient()
 
-    // Initialize BullMQ queue
+    // Initialize BullMQ queue with proper Redis configuration
     this.queue = new Queue<BullMQJobData>('image-generation', {
-      connection: this.redisConnection,
+      connection: redisConfig,
       defaultJobOptions: {
         removeOnComplete: 100, // Keep last 100 completed jobs
         removeOnFail: 50, // Keep last 50 failed jobs
@@ -73,7 +73,7 @@ export class BullMQQueueManager extends EventEmitter {
         return await this.processJob(job)
       },
       {
-        connection: this.redisConnection,
+        connection: redisConfig,
         concurrency: 2, // Reduced from 3 to 2 to prevent resource contention
         maxStalledCount: 3, // Allow more retries for stalled jobs
         stalledInterval: 60000, // Increased from 30s to 60s
@@ -85,7 +85,7 @@ export class BullMQQueueManager extends EventEmitter {
 
     // Initialize queue events
     this.queueEvents = new QueueEvents('image-generation', {
-      connection: this.redisConnection,
+      connection: redisConfig,
     })
 
     this.setupEventListeners()
@@ -95,7 +95,10 @@ export class BullMQQueueManager extends EventEmitter {
    * Start the queue manager
    */
   async start(): Promise<void> {
-    if (this.isRunning) return
+    if (this.isRunning) {
+      console.log('📋 BullMQ Queue Manager already running')
+      return
+    }
 
     this.isRunning = true
     console.log('🚀 Starting BullMQ Queue Manager...')
@@ -118,18 +121,28 @@ export class BullMQQueueManager extends EventEmitter {
   }
 
   /**
-   * Wait for Redis connection with retries
+   * Wait for Redis connection with retries and exponential backoff
    */
-  private async waitForRedisConnection(maxRetries: number = 10, delay: number = 2000): Promise<void> {
+  private async waitForRedisConnection(maxRetries: number = 5, baseDelay: number = 1000): Promise<void> {
     for (let i = 0; i < maxRetries; i++) {
       try {
+        // Try to connect first if not connected
+        if (this.redisConnection.status !== 'ready' && this.redisConnection.status !== 'connecting') {
+          await this.redisConnection.connect()
+        }
+
+        // Test the connection
         await this.redisConnection.ping()
         return // Connection successful
       } catch (error) {
-        console.log(`⏳ Waiting for Redis connection... (attempt ${i + 1}/${maxRetries})`)
+        const delay = baseDelay * Math.pow(2, i) // Exponential backoff
+        console.log(`⏳ Waiting for Redis connection... (attempt ${i + 1}/${maxRetries}) - retrying in ${delay}ms`)
+
         if (i === maxRetries - 1) {
+          console.error(`❌ Failed to connect to Redis after ${maxRetries} attempts:`, error)
           throw new Error(`Failed to connect to Redis after ${maxRetries} attempts: ${error}`)
         }
+
         await new Promise(resolve => setTimeout(resolve, delay))
       }
     }

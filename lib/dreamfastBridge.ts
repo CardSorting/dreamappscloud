@@ -75,6 +75,8 @@ export class DreamFastBridge {
   private modelPath: string
   private modelDirectory: string
   private modelCache: ModelCache
+  private activeProcesses: Map<string, any> = new Map() // Track active Python processes
+  private static instance: DreamFastBridge | null = null
   private static readonly CACHE_TTL = 5 * 60 * 1000 // 5 minutes
   private static readonly FALLBACK_MODELS = {
     available_models: {
@@ -95,7 +97,7 @@ export class DreamFastBridge {
     model_directory: '/Users/bozoegg/Desktop/dreamfast/model'
   }
 
-  constructor() {
+  private constructor() {
     // Path to the dreamfast directory
     this.pythonPath = '/Users/bozoegg/.pyenv/versions/3.10.12/bin/python3' // Use pyenv Python with installed packages
     this.scriptPath = '/Users/bozoegg/Desktop/dreamfast/production_pipeline.py'
@@ -110,8 +112,18 @@ export class DreamFastBridge {
       isRefreshing: false
     }
 
-    // Start background refresh
+    // Start background refresh (with proper singleton protection)
     this.startBackgroundRefresh()
+  }
+
+  /**
+   * Get singleton instance
+   */
+  public static getInstance(): DreamFastBridge {
+    if (!DreamFastBridge.instance) {
+      DreamFastBridge.instance = new DreamFastBridge()
+    }
+    return DreamFastBridge.instance
   }
 
   async checkAvailability(): Promise<{ available: boolean; error?: string }> {
@@ -200,21 +212,31 @@ export class DreamFastBridge {
    * Start periodic background refresh
    */
   private startBackgroundRefresh(): void {
-    // Initial refresh after 5 seconds
+    // Initial refresh after 30 seconds (less aggressive)
     setTimeout(() => {
+      console.log('🔄 Starting initial background model refresh...')
       this.refreshModelsInBackground()
-    }, 5000)
+    }, 30000)
 
-    // Periodic refresh every 10 minutes
+    // Periodic refresh every 15 minutes (less frequent)
     setInterval(() => {
+      console.log('🔄 Starting periodic background model refresh...')
       this.refreshModelsInBackground()
-    }, 10 * 60 * 1000)
+    }, 15 * 60 * 1000)
   }
 
   /**
-   * Actually fetch models from Python (with timeout)
+   * Actually fetch models from Python (with timeout and process management)
    */
   private async fetchModelsFromPython(): Promise<{ available_models: Record<string, any>; model_count: number; model_directory: string } | null> {
+    const processId = 'list-models'
+
+    // Check if a list-models process is already running
+    if (this.activeProcesses.has(processId)) {
+      console.log('📋 Model listing already in progress, skipping...')
+      return null
+    }
+
     return new Promise((resolve) => {
       const args = [
         this.scriptPath,
@@ -223,10 +245,14 @@ export class DreamFastBridge {
 
       const pythonProcess = spawn(this.pythonPath, args)
 
+      // Track this process
+      this.activeProcesses.set(processId, pythonProcess)
+
       // Timeout protection (10 seconds)
       const timeout = setTimeout(() => {
         console.warn('⚠️ Python model fetch timeout, killing process')
         pythonProcess.kill('SIGTERM')
+        this.cleanupProcess(processId)
         resolve(null)
       }, 10000)
 
@@ -243,6 +269,8 @@ export class DreamFastBridge {
 
       pythonProcess.on('close', (code) => {
         clearTimeout(timeout)
+        this.cleanupProcess(processId)
+
         if (code === 0) {
           try {
             const resultMatch = stdout.match(/RESULT: (.+)/)
@@ -262,10 +290,34 @@ export class DreamFastBridge {
 
       pythonProcess.on('error', (error) => {
         clearTimeout(timeout)
-        console.warn('Python model fetch error:', error)
+        this.cleanupProcess(processId)
+        console.warn('Python model fetch error:', error.message)
         resolve(null)
       })
     })
+  }
+
+  /**
+   * Clean up finished process
+   */
+  private cleanupProcess(processId: string): void {
+    this.activeProcesses.delete(processId)
+  }
+
+  /**
+   * Clean up all active processes (called on shutdown)
+   */
+  public cleanup(): void {
+    console.log('🧹 Cleaning up DreamFastBridge processes...')
+    for (const [processId, process] of this.activeProcesses) {
+      try {
+        console.log(`🚫 Killing process: ${processId}`)
+        process.kill('SIGTERM')
+      } catch (error) {
+        console.warn(`Failed to kill process ${processId}:`, error)
+      }
+    }
+    this.activeProcesses.clear()
   }
 
   async generateImage(params: GenerationParams): Promise<GenerationResult> {
@@ -438,4 +490,4 @@ export class DreamFastBridge {
 }
 
 // Export singleton instance
-export const dreamfastBridge = new DreamFastBridge()
+export const dreamfastBridge = DreamFastBridge.getInstance()

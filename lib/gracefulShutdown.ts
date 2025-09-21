@@ -1,5 +1,6 @@
 import { closeRedisConnections } from './redis'
 import { shutdownQueue } from './queue'
+import { dreamfastBridge } from './dreamfastBridge'
 import { db } from '@/db'
 
 interface ShutdownHandler {
@@ -139,6 +140,11 @@ const shutdownManager = new GracefulShutdownManager()
  */
 export function initializeGracefulShutdown(): void {
   console.log('🔧 Initializing graceful shutdown handlers...')
+
+  // Register DreamFast cleanup (first, to stop Python processes)
+  shutdownManager.register('DreamFast Python Processes', async () => {
+    dreamfastBridge.cleanup()
+  }, 5000)
 
   // Register Redis cleanup
   shutdownManager.register('Redis Connections', async () => {
