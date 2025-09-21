@@ -78,18 +78,24 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             throw new Error("User not found")
           }
 
-          // For now, we'll use a simple password check
-          // In production, you should hash passwords and store them securely
-          if (credentials.password === "demo123" && credentials.email === "demo@example.com") {
-            return {
-              id: foundUser.id,
-              email: foundUser.email,
-              name: foundUser.name,
-              image: foundUser.image,
-            }
+          // Check if user has a password set
+          if (!foundUser.password) {
+            throw new Error("Password not set for this user")
           }
 
-          throw new Error("Invalid credentials")
+          // Verify password using bcrypt
+          const isValidPassword = await bcrypt.compare(credentials.password as string, foundUser.password)
+          
+          if (!isValidPassword) {
+            throw new Error("Invalid credentials")
+          }
+
+          return {
+            id: foundUser.id,
+            email: foundUser.email,
+            name: foundUser.name,
+            image: foundUser.image,
+          }
         } catch (error) {
           console.error("Authentication error:", error)
           return null

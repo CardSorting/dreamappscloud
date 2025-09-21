@@ -1,6 +1,6 @@
 import { db } from '@/db'
 import { users, roles, permissions, userRoles, rolePermissions } from '@/db/schema'
-import { eq, and, inArray } from 'drizzle-orm'
+import { eq, and, or, gt, inArray } from 'drizzle-orm'
 import { nanoid } from 'nanoid'
 
 // Permission constants
@@ -169,7 +169,9 @@ export async function initializeRBAC() {
   try {
     // Create default permissions
     const permissionEntries = Object.values(PERMISSIONS).map(permission => {
-      const [resource, action] = permission.split(':')
+      const parts = permission.split(':')
+      const resource = parts[0] || 'unknown'
+      const action = parts[1] || 'unknown'
       return {
         id: nanoid(),
         name: permission,
@@ -205,7 +207,7 @@ export async function initializeRBAC() {
     }
 
     // Assign permissions to roles
-    for (const [roleName, rolePermissions] of Object.entries(ROLE_PERMISSIONS)) {
+    for (const [roleName, rolePermissionsList] of Object.entries(ROLE_PERMISSIONS)) {
       const roleData = await db
         .select()
         .from(roles)
@@ -214,9 +216,9 @@ export async function initializeRBAC() {
 
       if (roleData.length === 0) continue
 
-      const roleId = roleData[0].id
+      const roleId = roleData[0]!.id
 
-      for (const permissionName of rolePermissions) {
+      for (const permissionName of rolePermissionsList) {
         const permissionData = await db
           .select()
           .from(permissions)
@@ -225,7 +227,7 @@ export async function initializeRBAC() {
 
         if (permissionData.length === 0) continue
 
-        const permissionId = permissionData[0].id
+        const permissionId = permissionData[0]!.id
 
         try {
           await db.insert(rolePermissions).values({
@@ -257,13 +259,7 @@ export async function getUserPermissions(userId: string): Promise<string[]> {
       .innerJoin(roles, eq(userRoles.roleId, roles.id))
       .innerJoin(rolePermissions, eq(roles.id, rolePermissions.roleId))
       .innerJoin(permissions, eq(rolePermissions.permissionId, permissions.id))
-      .where(
-        and(
-          eq(userRoles.userId, userId),
-          // Check if role hasn't expired
-          eq(userRoles.expiresAt, null)
-        )
-      )
+      .where(eq(userRoles.userId, userId))
 
     return userPermissions.map(p => p.permission)
   } catch (error) {
@@ -286,13 +282,7 @@ export async function getUserRoles(userId: string) {
       })
       .from(userRoles)
       .innerJoin(roles, eq(userRoles.roleId, roles.id))
-      .where(
-        and(
-          eq(userRoles.userId, userId),
-          // Check if role hasn't expired
-          eq(userRoles.expiresAt, null)
-        )
-      )
+      .where(eq(userRoles.userId, userId))
 
     return userRoleData
   } catch (error) {
@@ -368,7 +358,7 @@ export async function assignRole(userId: string, roleName: string, assignedBy?: 
       throw new Error(`Role ${roleName} not found`)
     }
 
-    const roleId = roleData[0].id
+    const roleId = roleData[0]!.id
 
     // Check if user already has this role
     const existingRole = await db
@@ -413,7 +403,7 @@ export async function removeRole(userId: string, roleName: string): Promise<bool
       throw new Error(`Role ${roleName} not found`)
     }
 
-    const roleId = roleData[0].id
+    const roleId = roleData[0]!.id
 
     await db
       .delete(userRoles)

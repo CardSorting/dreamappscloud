@@ -70,6 +70,7 @@ export const users = pgTable("users", {
   email: text("email").unique(),
   emailVerified: timestamp("emailVerified", { mode: "date" }),
   image: text("image"),
+  password: text("password"), // For credentials authentication
 })
 
 export const accounts = pgTable("accounts", {
