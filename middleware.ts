@@ -1,31 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { initializeServer, isServerInitialized } from '@/lib/serverInit'
-
-// Define public routes that don't require authentication
-const publicRoutes = [
-  '/',
-  '/search',
-  '/categories',
-  '/featured',
-  '/rankings',
-  '/apps',
-  '/auth/signin',
-  '/auth/error',
-  '/auth/signup',
-]
-
-// Define protected routes that require authentication
-const protectedRoutes = [
-  '/profile',
-  '/analytics',
-  '/downloads',
-  '/generate',
-  '/user',
-]
+import {
+  shouldSkipMiddleware,
+  isProtectedRoute,
+  isProtectedApiRoute,
+  isPublicApiRoute,
+  authenticateRequest,
+  handleUnauthorizedRequest,
+  handleAuthError,
+} from '@/lib/middleware-utils'
 
 export async function middleware(req: NextRequest) {
-  // Initialize server services on first request
-  if (!isServerInitialized()) {
+  const { pathname } = req.nextUrl
+
+  // Initialize server services on first request (only for API routes)
+  if (pathname.startsWith('/api/') && !isServerInitialized()) {
     try {
       await initializeServer()
     } catch (error) {
@@ -34,26 +23,31 @@ export async function middleware(req: NextRequest) {
     }
   }
 
-  const { pathname } = req.nextUrl
-  let session = null
-
-  // Skip auth for now in middleware due to compatibility issues
-  // Auth will be handled in individual API routes and pages
-
-  // Skip middleware for static files and API routes that don't need sessions
-  if (
-    pathname.startsWith('/_next/') ||
-    pathname.startsWith('/api/cache-') ||
-    pathname.startsWith('/api/search') ||
-    pathname.startsWith('/api/rankings') ||
-    pathname.startsWith('/api/auth') || // NextAuth routes
-    pathname.includes('.') // static files
-  ) {
+  // Skip middleware for static files and NextAuth routes
+  if (shouldSkipMiddleware(pathname)) {
     return NextResponse.next()
   }
 
-  // For now, let all requests through
-  // Auth protection will be handled at the page/API level
+  // Skip middleware for public API routes that don't need sessions
+  if (isPublicApiRoute(pathname)) {
+    return NextResponse.next()
+  }
+
+  // Check if route requires authentication
+  const isRouteProtected = isProtectedRoute(pathname)
+  const isApiProtected = isProtectedApiRoute(pathname)
+
+  if (isRouteProtected || isApiProtected) {
+    const { session, error } = await authenticateRequest(req)
+    
+    if (error) {
+      return handleAuthError(req, isApiProtected, error)
+    }
+    
+    if (!session?.user) {
+      return handleUnauthorizedRequest(req, pathname, isApiProtected)
+    }
+  }
 
   return NextResponse.next()
 }
@@ -69,7 +63,9 @@ export const config = {
      * - _next/image (image optimization files)
      * - favicon.ico (favicon file)
      * - public folder
+     * - api/auth (NextAuth routes)
+     * - static files
      */
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|api/auth|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js)$).*)',
   ],
 }
