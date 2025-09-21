@@ -24,11 +24,11 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
-    // Get available models to determine default
+    // Get available models to determine default (non-blocking with cache)
     const availableModels = await dreamfastBridge.listAvailableModels()
     const fallbackModelName = Object.values(availableModels.available_models)
-      .find((model: any) => model.is_fallback)?.name || 
-      Object.keys(availableModels.available_models)[0] || 
+      .find((model: any) => model.is_fallback)?.name ||
+      Object.keys(availableModels.available_models)[0] ||
       'GALFreak' // Ultimate fallback
 
     let {
@@ -209,9 +209,9 @@ export async function GET() {
     const queueManager = getQueueManager()
     const queueStats = await queueManager.getStats()
     const queueHealth = await queueManager.getHealth()
-    
-    // Get available models
-    const availableModels = await dreamfastBridge.listAvailableModels()
+
+    // Get available models from cache (non-blocking)
+    const availableModels = dreamfastBridge.getCachedModels()
 
     if (availability.available) {
       return NextResponse.json({
@@ -242,8 +242,8 @@ export async function GET() {
     } else {
       // Even when unavailable, show the fallback model that would be used
       const fallbackModel = Object.values(availableModels.available_models)
-        .find((model: any) => model.is_fallback)?.name || 
-        Object.keys(availableModels.available_models)[0] || 
+        .find((model: any) => model.is_fallback)?.name ||
+        Object.keys(availableModels.available_models)[0] ||
         'No models available'
 
       return NextResponse.json({

@@ -61,11 +61,39 @@ interface GenerationResult {
   } | undefined
 }
 
+// Model cache interface
+interface ModelCache {
+  models: { available_models: Record<string, any>; model_count: number; model_directory: string }
+  lastUpdated: number
+  ttl: number
+  isRefreshing: boolean
+}
+
 export class DreamFastBridge {
   private pythonPath: string
   private scriptPath: string
   private modelPath: string
   private modelDirectory: string
+  private modelCache: ModelCache
+  private static readonly CACHE_TTL = 5 * 60 * 1000 // 5 minutes
+  private static readonly FALLBACK_MODELS = {
+    available_models: {
+      'GALFreak': {
+        name: 'GALFreak',
+        path: 'sd15/GALFreak.safetensors',
+        type: 'sd15',
+        is_fallback: true
+      },
+      'DreamFur': {
+        name: 'DreamFur',
+        path: 'sd15/DreamFur.safetensors',
+        type: 'sd15',
+        is_fallback: false
+      }
+    },
+    model_count: 2,
+    model_directory: '/Users/bozoegg/Desktop/dreamfast/model'
+  }
 
   constructor() {
     // Path to the dreamfast directory
@@ -73,6 +101,17 @@ export class DreamFastBridge {
     this.scriptPath = '/Users/bozoegg/Desktop/dreamfast/production_pipeline.py'
     this.modelPath = '/Users/bozoegg/Desktop/dreamfast/model/sd15/GALFreak.safetensors' // Default model (fallback)
     this.modelDirectory = '/Users/bozoegg/Desktop/dreamfast/model' // Base model directory
+
+    // Initialize cache with fallback models
+    this.modelCache = {
+      models: DreamFastBridge.FALLBACK_MODELS,
+      lastUpdated: 0,
+      ttl: DreamFastBridge.CACHE_TTL,
+      isRefreshing: false
+    }
+
+    // Start background refresh
+    this.startBackgroundRefresh()
   }
 
   async checkAvailability(): Promise<{ available: boolean; error?: string }> {
@@ -104,15 +143,92 @@ export class DreamFastBridge {
     }
   }
 
+  /**
+   * Get available models with caching and graceful fallbacks
+   */
   async listAvailableModels(): Promise<{ available_models: Record<string, any>; model_count: number; model_directory: string }> {
+    // Return cached models if still valid
+    const now = Date.now()
+    if (now - this.modelCache.lastUpdated < this.modelCache.ttl) {
+      console.log('📋 Returning cached models')
+      return this.modelCache.models
+    }
+
+    // If cache is stale but not currently refreshing, trigger background refresh
+    if (!this.modelCache.isRefreshing) {
+      console.log('🔄 Cache stale, triggering background refresh')
+      this.refreshModelsInBackground()
+    }
+
+    // Always return current cache (fallback models if never refreshed successfully)
+    return this.modelCache.models
+  }
+
+  /**
+   * Get cached models immediately without any async operations
+   */
+  getCachedModels(): { available_models: Record<string, any>; model_count: number; model_directory: string } {
+    return this.modelCache.models
+  }
+
+  /**
+   * Refresh models in background without blocking
+   */
+  private async refreshModelsInBackground(): Promise<void> {
+    if (this.modelCache.isRefreshing) {
+      return // Already refreshing
+    }
+
+    this.modelCache.isRefreshing = true
+    console.log('🔄 Starting background model refresh...')
+
+    try {
+      const models = await this.fetchModelsFromPython()
+      if (models) {
+        this.modelCache.models = models
+        this.modelCache.lastUpdated = Date.now()
+        console.log('✅ Background model refresh completed')
+      }
+    } catch (error) {
+      console.warn('⚠️ Background model refresh failed, keeping cached models:', error)
+    } finally {
+      this.modelCache.isRefreshing = false
+    }
+  }
+
+  /**
+   * Start periodic background refresh
+   */
+  private startBackgroundRefresh(): void {
+    // Initial refresh after 5 seconds
+    setTimeout(() => {
+      this.refreshModelsInBackground()
+    }, 5000)
+
+    // Periodic refresh every 10 minutes
+    setInterval(() => {
+      this.refreshModelsInBackground()
+    }, 10 * 60 * 1000)
+  }
+
+  /**
+   * Actually fetch models from Python (with timeout)
+   */
+  private async fetchModelsFromPython(): Promise<{ available_models: Record<string, any>; model_count: number; model_directory: string } | null> {
     return new Promise((resolve) => {
       const args = [
         this.scriptPath,
         '--list-models'
       ]
 
-      console.log('🔍 Listing available models...')
       const pythonProcess = spawn(this.pythonPath, args)
+
+      // Timeout protection (10 seconds)
+      const timeout = setTimeout(() => {
+        console.warn('⚠️ Python model fetch timeout, killing process')
+        pythonProcess.kill('SIGTERM')
+        resolve(null)
+      }, 10000)
 
       let stdout = ''
       let stderr = ''
@@ -126,6 +242,7 @@ export class DreamFastBridge {
       })
 
       pythonProcess.on('close', (code) => {
+        clearTimeout(timeout)
         if (code === 0) {
           try {
             const resultMatch = stdout.match(/RESULT: (.+)/)
@@ -133,23 +250,20 @@ export class DreamFastBridge {
               const result = JSON.parse(resultMatch[1])
               if (result.success && result.models) {
                 resolve(result.models)
-              } else {
-                resolve({ available_models: {}, model_count: 0, model_directory: this.modelDirectory })
+                return
               }
-            } else {
-              resolve({ available_models: {}, model_count: 0, model_directory: this.modelDirectory })
             }
           } catch (parseError) {
-            resolve({ available_models: {}, model_count: 0, model_directory: this.modelDirectory })
+            console.warn('Failed to parse Python model output:', parseError)
           }
-        } else {
-          resolve({ available_models: {}, model_count: 0, model_directory: this.modelDirectory })
         }
+        resolve(null)
       })
 
       pythonProcess.on('error', (error) => {
-        console.error('Error listing models:', error)
-        resolve({ available_models: {}, model_count: 0, model_directory: this.modelDirectory })
+        clearTimeout(timeout)
+        console.warn('Python model fetch error:', error)
+        resolve(null)
       })
     })
   }
