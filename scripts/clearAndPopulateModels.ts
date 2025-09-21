@@ -82,7 +82,6 @@ This model is specifically optimized for the DreamFast streaming pipeline, provi
     ]),
     rating: 4.5 + (Math.random() * 0.5), // Random rating between 4.5-5.0
     ratingCount: Math.floor(Math.random() * 100) + 50, // Random rating count 50-150
-    downloadCount: Math.floor(Math.random() * 2000) + 1000, // Random download count 1000-3000
     favoriteCount: Math.floor(Math.random() * 100) + 20, // Random favorite count 20-120
     commentCount: Math.floor(Math.random() * 30) + 5, // Random comment count 5-35
     nsfw: false,

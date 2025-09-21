@@ -33,7 +33,6 @@ export const aiModels = pgTable('ai_models', {
   // Ratings and stats
   rating: real('rating').notNull().default(0),
   ratingCount: integer('rating_count').notNull().default(0),
-  downloadCount: integer('download_count').notNull().default(0),
   favoriteCount: integer('favorite_count').notNull().default(0),
   commentCount: integer('comment_count').notNull().default(0),
 

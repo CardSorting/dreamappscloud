@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { App } from '@/db/schema'
-import { TrendingUp, Star, Download, Award, Sparkles, Clock, DollarSign } from 'lucide-react'
+import { TrendingUp, Star, Heart, Award, Sparkles, Clock, DollarSign } from 'lucide-react'
 import Link from 'next/link'
 
 interface RankingChartProps {
@@ -20,10 +20,10 @@ export default function RankingChart({ topCharts, featuredApps, newReleases, def
   const getRankingData = () => {
     switch (activeTab) {
       case 'popular':
-        // Most popular based on popularity score and download count
+        // Most popular based on favorites and rating
         return [...topCharts].sort((a, b) => {
-          const aScore = (a.downloadCount || 0) + (a.downloadCount || 0) / 1000000
-          const bScore = (b.downloadCount || 0) + (b.downloadCount || 0) / 1000000
+          const aScore = (a.favoriteCount || 0) + (a.rating || 0) * 100
+          const bScore = (b.favoriteCount || 0) + (b.rating || 0) * 100
           return bScore - aScore
         }).slice(0, 10)
       case 'rated':
@@ -38,7 +38,7 @@ export default function RankingChart({ topCharts, featuredApps, newReleases, def
         }).slice(0, 10)
       case 'featured':
         // Featured apps
-        return [...topCharts].filter(app => app.isFeatured).sort((a, b) => (b.downloadCount || 0) - (a.downloadCount || 0)).slice(0, 10)
+        return [...topCharts].filter(app => app.isFeatured).sort((a, b) => (b.favoriteCount || 0) - (a.favoriteCount || 0)).slice(0, 10)
       case 'new':
         // New releases
         return [...topCharts].filter(app => app.isNewRelease).sort((a, b) => {
@@ -227,8 +227,8 @@ export default function RankingChart({ topCharts, featuredApps, newReleases, def
                       <span className="text-sm font-medium text-gray-700">{(app.rating || app.rating).toFixed(1)}</span>
                     </div>
                     <div className="flex items-center space-x-1">
-                      <Download className="w-4 h-4 text-gray-400" />
-                      <span className="text-sm text-gray-500">{app.downloadCount?.toLocaleString() || app.ratingCount.toLocaleString()} downloads</span>
+                      <Heart className="w-4 h-4 text-gray-400" />
+                      <span className="text-sm text-gray-500">{app.favoriteCount?.toLocaleString() || 0} favorites</span>
                     </div>
                     <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded-full font-medium">
                       Free
@@ -267,9 +267,9 @@ export default function RankingChart({ topCharts, featuredApps, newReleases, def
             </div>
             <div>
               <div className="text-2xl font-bold text-gray-900">
-                {currentApps.length > 0 ? (currentApps[0]?.downloadCount?.toLocaleString() || currentApps[0]?.ratingCount?.toLocaleString() || '0') : '0'}
+                {currentApps.length > 0 ? (currentApps[0]?.favoriteCount?.toLocaleString() || '0') : '0'}
               </div>
-              <div className="text-xs text-gray-600">Most Downloads</div>
+              <div className="text-xs text-gray-600">Most Favorites</div>
             </div>
             <div>
               <div className="text-2xl font-bold text-gray-900">
@@ -279,9 +279,9 @@ export default function RankingChart({ topCharts, featuredApps, newReleases, def
             </div>
             <div>
               <div className="text-2xl font-bold text-gray-900">
-                {currentApps.reduce((sum, app) => sum + (app.downloadCount || 0), 0).toLocaleString()}
+                {currentApps.reduce((sum, app) => sum + (app.favoriteCount || 0), 0).toLocaleString()}
               </div>
-              <div className="text-xs text-gray-600">Total Downloads</div>
+              <div className="text-xs text-gray-600">Total Favorites</div>
             </div>
           </div>
         </div>

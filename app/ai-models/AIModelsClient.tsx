@@ -11,7 +11,6 @@ interface AIModel {
   category: string
   rating: number
   ratingCount: number
-  downloadCount: number
   favoriteCount: number
   images: string[]
   description: string
@@ -33,7 +32,7 @@ const MODEL_TYPES = [
 ]
 
 const SORT_OPTIONS = [
-  { value: 'Most Downloaded', label: 'Most Downloaded' },
+  { value: 'Most Popular', label: 'Most Popular' },
   { value: 'Highest Rated', label: 'Highest Rated' },
   { value: 'Newest', label: 'Newest' }
 ]
@@ -44,7 +43,7 @@ export default function AIModelsClient() {
   const [error, setError] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedType, setSelectedType] = useState('all')
-  const [sortBy, setSortBy] = useState('Most Downloaded')
+  const [sortBy, setSortBy] = useState('Most Popular')
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(true)

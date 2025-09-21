@@ -70,13 +70,13 @@ export async function GET(
         query = query.orderBy(asc(aiModels.name)) as any
         break
       case 'trending':
-        query = query.orderBy(desc(aiModels.downloadCount)) as any
+        query = query.orderBy(desc(aiModels.favoriteCount)) as any
         break
       case 'downloads':
-        query = query.orderBy(desc(aiModels.downloadCount)) as any
+        query = query.orderBy(desc(aiModels.favoriteCount)) as any
         break
       default: // popularity
-        query = query.orderBy(desc(aiModels.downloadCount), desc(aiModels.downloadCount)) as any
+        query = query.orderBy(desc(aiModels.favoriteCount), desc(aiModels.rating)) as any
     }
 
     // Get total count for pagination

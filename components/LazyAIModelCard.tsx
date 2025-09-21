@@ -12,7 +12,6 @@ interface LazyAIModelCardProps {
     category: string
     rating: number
     ratingCount: number
-    downloadCount: number
     favoriteCount: number
     images: string[]
     description: string

@@ -138,7 +138,7 @@ export default function CategoriesClient({ popularCategories, otherCategories }:
                     Popular Categories
                   </h2>
                   <p className="text-gray-600">
-                    Most downloaded and highly-rated app categories
+                    Most popular and highly-rated app categories
                   </p>
                 </div>
                 <div className="hidden md:flex items-center space-x-2 text-sm text-gray-500">

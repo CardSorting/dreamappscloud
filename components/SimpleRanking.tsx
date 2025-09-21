@@ -1,7 +1,7 @@
 'use client'
 
 import { App } from '@/db/schema'
-import { TrendingUp, Star, Download } from 'lucide-react'
+import { TrendingUp, Star, Heart } from 'lucide-react'
 import Link from 'next/link'
 
 interface SimpleRankingProps {
@@ -104,9 +104,9 @@ export default function SimpleRanking({ topCharts, featuredApps, newReleases }: 
                       </span>
                     </div>
                     <div className="flex items-center space-x-1">
-                      <Download className="w-3 h-3 text-gray-400" />
+                      <Heart className="w-3 h-3 text-gray-400" />
                       <span className="text-xs text-gray-500">
-                        {formatCount(app.downloadCount)}
+                        {formatCount(app.favoriteCount)}
                       </span>
                     </div>
                   </div>

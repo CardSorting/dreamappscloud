@@ -23,11 +23,11 @@ export async function getApps(params?: {
         case 'featured':
           return await db.select().from(aiModels)
             .where(eq(aiModels.isFeatured, true))
-            .orderBy(desc(aiModels.downloadCount))
+            .orderBy(desc(aiModels.favoriteCount))
             .limit(6)
         case 'top-charts':
           return await db.select().from(aiModels)
-            .orderBy(desc(aiModels.downloadCount))
+            .orderBy(desc(aiModels.favoriteCount))
             .limit(10)
         case 'new-releases':
           return await db.select().from(aiModels)
@@ -234,10 +234,10 @@ export async function getCategory(id: string, params?: {
           query = query.orderBy(desc(aiModels.favoriteCount)) as any
           break
         case 'downloads':
-          query = query.orderBy(desc(aiModels.downloadCount)) as any
+          query = query.orderBy(desc(aiModels.favoriteCount)) as any
           break
         default: // popularity
-          query = query.orderBy(desc(aiModels.downloadCount), desc(aiModels.favoriteCount)) as any
+          query = query.orderBy(desc(aiModels.favoriteCount), desc(aiModels.rating)) as any
       }
 
       // Get total count for pagination
@@ -354,7 +354,7 @@ export async function searchApps(params: {
           query = query.orderBy(asc(aiModels.name)) as any
           break
         default: // popularity
-          query = query.orderBy(desc(aiModels.downloadCount)) as any
+          query = query.orderBy(desc(aiModels.favoriteCount)) as any
       }
 
       const results = await query

@@ -14,7 +14,6 @@ interface AIModelCardProps {
     category: string
     rating: number
     ratingCount: number
-    downloadCount: number
     favoriteCount: number
     images: string[]
     description: string
@@ -36,12 +35,6 @@ export default function AIModelCard({ model, variant = 'default' }: AIModelCardP
   // Use model data directly
   const modelType = model.modelType
   const trainedWords = model.trainedWords || []
-
-  const formatDownloadCount = (count: number) => {
-    if (count >= 1000000) return `${(count / 1000000).toFixed(1)}M`
-    if (count >= 1000) return `${(count / 1000).toFixed(1)}K`
-    return count.toString()
-  }
 
   const getModelTypeColor = (type?: string) => {
     const colors: Record<string, string> = {
@@ -102,10 +95,6 @@ export default function AIModelCard({ model, variant = 'default' }: AIModelCardP
                     {modelType}
                   </span>
                 )}
-                <div className="flex items-center text-xs text-gray-500">
-                  <Download className="w-3 h-3 mr-1" />
-                  {formatDownloadCount(model.downloadCount)}
-                </div>
               </div>
             </div>
           </div>
@@ -149,11 +138,6 @@ export default function AIModelCard({ model, variant = 'default' }: AIModelCardP
             </div>
           )}
 
-          {/* Stats Overlay */}
-          <div className="absolute bottom-2 right-2 flex items-center space-x-1 bg-black bg-opacity-60 text-white px-2 py-1 rounded text-xs">
-            <Download className="w-3 h-3" />
-            <span>{formatDownloadCount(model.downloadCount)}</span>
-          </div>
 
           {isFeatured && (
             <div className="absolute top-2 right-2">

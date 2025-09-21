@@ -18,13 +18,13 @@ export async function GET(request: Request) {
       case 'featured':
         const featuredApps = await db.select().from(aiModels)
           .where(eq(aiModels.isFeatured, true))
-          .orderBy(desc(aiModels.downloadCount))
+          .orderBy(desc(aiModels.favoriteCount))
           .limit(6)
         return NextResponse.json(featuredApps)
       
       case 'top-charts':
         const topCharts = await db.select().from(aiModels)
-          .orderBy(desc(aiModels.downloadCount))
+          .orderBy(desc(aiModels.favoriteCount))
           .limit(10)
         return NextResponse.json(topCharts)
       
@@ -44,7 +44,7 @@ export async function GET(request: Request) {
 
         // Filter by category
         if (category) {
-          query = query.where(eq(aiModels.category, category))
+          query = query.where(eq(aiModels.category, category)) as any
         }
 
         // Search functionality
@@ -56,26 +56,26 @@ export async function GET(request: Request) {
               like(aiModels.creator, searchLower),
               like(aiModels.category, searchLower)
             )
-          )
+          ) as any
         }
 
         // Apply sorting
         if (sort) {
           switch (sort) {
-            case 'Most Downloaded':
-              query = query.orderBy(desc(aiModels.downloadCount))
+            case 'Most Popular':
+              query = query.orderBy(desc(aiModels.favoriteCount)) as any
               break
             case 'Highest Rated':
-              query = query.orderBy(desc(aiModels.rating))
+              query = query.orderBy(desc(aiModels.rating)) as any
               break
             case 'Newest':
-              query = query.orderBy(desc(aiModels.releaseDate))
+              query = query.orderBy(desc(aiModels.releaseDate)) as any
               break
             default:
-              query = query.orderBy(desc(aiModels.downloadCount))
+              query = query.orderBy(desc(aiModels.favoriteCount)) as any
           }
         } else {
-          query = query.orderBy(desc(aiModels.downloadCount))
+          query = query.orderBy(desc(aiModels.favoriteCount)) as any
         }
 
         // Apply pagination
@@ -83,7 +83,7 @@ export async function GET(request: Request) {
         const pageNum = page ? parseInt(page) : 1
         const offset = (pageNum - 1) * limitNum
         
-        query = query.limit(limitNum).offset(offset)
+        query = query.limit(limitNum).offset(offset) as any
 
         const data = await query
         return NextResponse.json(data)

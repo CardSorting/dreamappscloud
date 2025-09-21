@@ -51,7 +51,6 @@ This model is specifically optimized for the DreamFast streaming pipeline, provi
   ]),
   rating: 4.8,
   ratingCount: 127,
-  downloadCount: 2450,
   favoriteCount: 89,
   commentCount: 23,
   nsfw: false,
