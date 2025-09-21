@@ -25,8 +25,13 @@ const nextConfig = {
         net: false,
         tls: false,
         crypto: false,
+        'pg-native': false,
       }
     }
+
+    // Exclude pg-native from being bundled
+    config.externals = config.externals || []
+    config.externals.push('pg-native')
 
     // Suppress BullMQ critical dependency warnings
     config.ignoreWarnings = [

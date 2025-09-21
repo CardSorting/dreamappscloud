@@ -17,9 +17,18 @@ export async function initializeServer(): Promise<void> {
   console.log('🚀 Initializing server services...')
 
   try {
-    // Test Redis connection first
+    // Test Redis connection with timeout
     console.log('🔍 Testing Redis connection...')
-    const redisTest = await testRedisConnection()
+    const redisTest = await Promise.race([
+      testRedisConnection(),
+      new Promise<{ connected: boolean; error: string }>((_, reject) =>
+        setTimeout(() => reject(new Error('Redis connection timeout')), 5000)
+      )
+    ]).catch(error => ({
+      connected: false,
+      error: error.message || 'Connection timeout'
+    }))
+
     if (!redisTest.connected) {
       console.warn('⚠️ Redis connection failed:', redisTest.error)
       console.log('📝 Continuing without Redis - some features may be limited')
@@ -27,9 +36,17 @@ export async function initializeServer(): Promise<void> {
       console.log('✅ Redis connection successful')
     }
 
-    // Initialize queue system
+    // Initialize queue system with timeout
     console.log('🔧 Initializing queue system...')
-    await initializeQueue()
+    await Promise.race([
+      initializeQueue(),
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Queue initialization timeout')), 10000)
+      )
+    ]).catch(error => {
+      console.warn('⚠️ Queue initialization failed:', error.message)
+      console.log('📝 Continuing without queue system - some features may be limited')
+    })
     console.log('✅ Queue system initialized')
 
     // Initialize graceful shutdown handlers
@@ -42,7 +59,8 @@ export async function initializeServer(): Promise<void> {
 
   } catch (error) {
     console.error('❌ Server initialization failed:', error)
-    throw error
+    // Don't throw the error - let the server continue without these services
+    isInitialized = true // Mark as initialized to prevent retries
   }
 }
 

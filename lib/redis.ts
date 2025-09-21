@@ -5,13 +5,17 @@ function getRedisConfig(): RedisOptions {
   const baseConfig: RedisOptions = {
     enableReadyCheck: true,
     maxRetriesPerRequest: null, // BullMQ requires this to be null
-    lazyConnect: false, // Changed to false to ensure immediate connection
+    lazyConnect: true, // Use lazy connect to avoid blocking server startup
     keepAlive: 30000,
-    connectTimeout: 10000,
-    commandTimeout: 30000, // Increased from 5s to 30s to prevent timeouts
-    // Add connection pooling for better performance
+    connectTimeout: 5000, // Reduced for faster failure detection
+    commandTimeout: 10000, // Reduced to prevent long hangs
+    retryDelayOnFailover: 100,
+    maxRetriesPerRequest: 3,
     family: 4, // Use IPv4
-    enableOfflineQueue: true, // Changed to true to allow command queuing
+    enableOfflineQueue: false, // Disable to fail fast when Redis is unavailable
+    // Connection pooling and reliability
+    db: 0,
+    showFriendlyErrorStack: true,
   }
 
   // If REDIS_URL is provided, we need to parse it and merge with base config
@@ -55,84 +59,112 @@ function getRedisConfig(): RedisOptions {
 
 const redisConfig = getRedisConfig()
 
-// Create Redis instances for different purposes
-let redisClient: Redis | null = null
-let redisSubscriber: Redis | null = null
-let redisPublisher: Redis | null = null
+// Redis connection state
+interface RedisConnectionState {
+  client: Redis | null
+  subscriber: Redis | null
+  publisher: Redis | null
+  isHealthy: boolean
+  lastHealthCheck: number
+}
+
+const connectionState: RedisConnectionState = {
+  client: null,
+  subscriber: null,
+  publisher: null,
+  isHealthy: false,
+  lastHealthCheck: 0
+}
 
 /**
- * Get or create the main Redis client
+ * Create a new Redis connection with proper error handling
+ */
+function createRedisConnection(name: string): Redis {
+  const redis = new Redis(redisConfig)
+
+  redis.on('connect', () => {
+    console.log(`✅ Redis ${name} connected`)
+    connectionState.isHealthy = true
+  })
+
+  redis.on('ready', () => {
+    console.log(`✅ Redis ${name} ready`)
+    connectionState.isHealthy = true
+  })
+
+  redis.on('error', (error) => {
+    console.error(`❌ Redis ${name} error:`, error.message)
+    connectionState.isHealthy = false
+  })
+
+  redis.on('close', () => {
+    console.log(`🔌 Redis ${name} connection closed`)
+    connectionState.isHealthy = false
+  })
+
+  redis.on('reconnecting', () => {
+    console.log(`🔄 Redis ${name} reconnecting...`)
+  })
+
+  return redis
+}
+
+/**
+ * Get or create the main Redis client with health checking
  */
 export function getRedisClient(): Redis {
-  if (!redisClient) {
-    // redisConfig is now always a RedisOptions object
-    redisClient = new Redis(redisConfig)
-    
-    redisClient.on('connect', () => {
-      console.log('✅ Redis client connected')
-    })
-    
-    redisClient.on('error', (error) => {
-      console.error('❌ Redis client error:', error)
-    })
-    
-    redisClient.on('close', () => {
-      console.log('🔌 Redis client connection closed')
-    })
+  if (!connectionState.client) {
+    connectionState.client = createRedisConnection('client')
   }
-  
-  return redisClient
+
+  return connectionState.client
 }
 
 /**
  * Get or create Redis subscriber client
  */
 export function getRedisSubscriber(): Redis {
-  if (!redisSubscriber) {
-    // redisConfig is now always a RedisOptions object
-    redisSubscriber = new Redis(redisConfig)
-    
-    redisSubscriber.on('connect', () => {
-      console.log('✅ Redis subscriber connected')
-    })
-    
-    redisSubscriber.on('error', (error) => {
-      console.error('❌ Redis subscriber error:', error)
-    })
+  if (!connectionState.subscriber) {
+    connectionState.subscriber = createRedisConnection('subscriber')
   }
-  
-  return redisSubscriber
+
+  return connectionState.subscriber
 }
 
 /**
  * Get or create Redis publisher client
  */
 export function getRedisPublisher(): Redis {
-  if (!redisPublisher) {
-    // redisConfig is now always a RedisOptions object
-    redisPublisher = new Redis(redisConfig)
-    
-    redisPublisher.on('connect', () => {
-      console.log('✅ Redis publisher connected')
-    })
-    
-    redisPublisher.on('error', (error) => {
-      console.error('❌ Redis publisher error:', error)
-    })
+  if (!connectionState.publisher) {
+    connectionState.publisher = createRedisConnection('publisher')
   }
-  
-  return redisPublisher
+
+  return connectionState.publisher
 }
 
 /**
- * Test Redis connection
+ * Test Redis connection with timeout and proper error handling
  */
 export async function testRedisConnection(): Promise<{ connected: boolean; error?: string }> {
   try {
     const client = getRedisClient()
-    await client.ping()
+
+    // Use a timeout to prevent hanging
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      setTimeout(() => reject(new Error('Connection timeout')), 5000)
+    })
+
+    // Try to connect and ping
+    await Promise.race([
+      client.ping(),
+      timeoutPromise
+    ])
+
+    connectionState.isHealthy = true
+    connectionState.lastHealthCheck = Date.now()
     return { connected: true }
   } catch (error) {
+    connectionState.isHealthy = false
     return {
       connected: false,
       error: error instanceof Error ? error.message : 'Unknown error'
@@ -141,52 +173,100 @@ export async function testRedisConnection(): Promise<{ connected: boolean; error
 }
 
 /**
- * Close all Redis connections
+ * Close all Redis connections gracefully
  */
 export async function closeRedisConnections(): Promise<void> {
-  const promises: Promise<any>[] = []
-  
-  if (redisClient) {
-    promises.push(redisClient.quit())
-    redisClient = null
+  const promises: Promise<void>[] = []
+
+  if (connectionState.client) {
+    promises.push(connectionState.client.quit().catch(() => {}))
+    connectionState.client = null
   }
-  
-  if (redisSubscriber) {
-    promises.push(redisSubscriber.quit())
-    redisSubscriber = null
+
+  if (connectionState.subscriber) {
+    promises.push(connectionState.subscriber.quit().catch(() => {}))
+    connectionState.subscriber = null
   }
-  
-  if (redisPublisher) {
-    promises.push(redisPublisher.quit())
-    redisPublisher = null
+
+  if (connectionState.publisher) {
+    promises.push(connectionState.publisher.quit().catch(() => {}))
+    connectionState.publisher = null
   }
-  
-  await Promise.all(promises)
+
+  await Promise.allSettled(promises)
+  connectionState.isHealthy = false
   console.log('🔌 All Redis connections closed')
 }
 
 /**
- * Health check for Redis
+ * Health check for Redis with caching
  */
 export async function getRedisHealth(): Promise<{
   healthy: boolean
   latency?: number
   error?: string
 }> {
+  // Use cached health status if recent
+  const now = Date.now()
+  if (now - connectionState.lastHealthCheck < 30000) { // 30 seconds cache
+    return {
+      healthy: connectionState.isHealthy,
+      latency: connectionState.isHealthy ? 0 : undefined,
+      error: connectionState.isHealthy ? undefined : 'Cached unhealthy status'
+    }
+  }
+
   try {
     const client = getRedisClient()
     const start = Date.now()
-    await client.ping()
+
+    // Add timeout to prevent hanging
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      setTimeout(() => reject(new Error('Health check timeout')), 3000)
+    })
+
+    await Promise.race([client.ping(), timeoutPromise])
+
     const latency = Date.now() - start
-    
-    return {
-      healthy: true,
-      latency
-    }
+    connectionState.isHealthy = true
+    connectionState.lastHealthCheck = now
+
+    return { healthy: true, latency }
   } catch (error) {
+    connectionState.isHealthy = false
+    connectionState.lastHealthCheck = now
+
     return {
       healthy: false,
       error: error instanceof Error ? error.message : 'Unknown error'
     }
+  }
+}
+
+/**
+ * Check if Redis is available (cached result)
+ */
+export function isRedisAvailable(): boolean {
+  return connectionState.isHealthy
+}
+
+/**
+ * Safe Redis operation wrapper
+ */
+export async function safeRedisOperation<T>(
+  operation: (client: Redis) => Promise<T>,
+  fallback?: T
+): Promise<T | undefined> {
+  try {
+    if (!connectionState.isHealthy) {
+      return fallback
+    }
+
+    const client = getRedisClient()
+    return await operation(client)
+  } catch (error) {
+    console.warn('Redis operation failed:', error instanceof Error ? error.message : error)
+    connectionState.isHealthy = false
+    return fallback
   }
 }
