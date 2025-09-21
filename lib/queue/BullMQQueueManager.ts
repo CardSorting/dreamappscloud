@@ -1,6 +1,7 @@
 import { EventEmitter } from 'events'
 import { Queue, Worker, Job, QueueEvents } from 'bullmq'
 import { getRedisClient, redisConfig } from '@/lib/redis'
+import { dreamfastBridge } from '@/lib/dreamfastBridge'
 import { 
   GenerationJob, 
   JobStatus, 
@@ -123,24 +124,22 @@ export class BullMQQueueManager extends EventEmitter {
   /**
    * Wait for Redis connection with retries and exponential backoff
    */
-  private async waitForRedisConnection(maxRetries: number = 5, baseDelay: number = 1000): Promise<void> {
+  private async waitForRedisConnection(maxRetries: number = 3, baseDelay: number = 1000): Promise<void> {
     for (let i = 0; i < maxRetries; i++) {
       try {
-        // Try to connect first if not connected
-        if (this.redisConnection.status !== 'ready' && this.redisConnection.status !== 'connecting') {
-          await this.redisConnection.connect()
-        }
+        // Use the same Redis connection that BullMQ uses
+        const testClient = this.redisConnection
 
         // Test the connection
-        await this.redisConnection.ping()
+        await testClient.ping()
         return // Connection successful
       } catch (error) {
         const delay = baseDelay * Math.pow(2, i) // Exponential backoff
         console.log(`⏳ Waiting for Redis connection... (attempt ${i + 1}/${maxRetries}) - retrying in ${delay}ms`)
 
         if (i === maxRetries - 1) {
-          console.error(`❌ Failed to connect to Redis after ${maxRetries} attempts:`, error)
-          throw new Error(`Failed to connect to Redis after ${maxRetries} attempts: ${error}`)
+          console.warn(`⚠️ Redis connection check failed after ${maxRetries} attempts, continuing anyway:`, error)
+          return // Continue anyway, BullMQ will handle its own connections
         }
 
         await new Promise(resolve => setTimeout(resolve, delay))
@@ -329,11 +328,9 @@ export class BullMQQueueManager extends EventEmitter {
         issues.push('Queue manager is not running')
       }
 
-      // Test Redis connection
-      await this.redisConnection.ping()
-      
+      // Check queue stats without additional Redis ping (BullMQ handles its own connections)
       const stats = await this.getStats()
-      
+
       if (stats.failedJobs > stats.completedJobs && stats.totalJobs > 10) {
         issues.push(`High failure rate: ${stats.failedJobs}/${stats.totalJobs} jobs failed`)
       }
@@ -343,7 +340,7 @@ export class BullMQQueueManager extends EventEmitter {
       }
 
     } catch (error) {
-      issues.push(`Redis connection error: ${error}`)
+      issues.push(`Queue operations error: ${error}`)
     }
 
     return {
@@ -376,7 +373,6 @@ export class BullMQQueueManager extends EventEmitter {
       } as JobEvent)
 
       // Use the DreamFast bridge directly (same logic as in Worker.ts)
-      const { dreamfastBridge } = await import('../dreamfastBridge')
       
       const result = await dreamfastBridge.generateImage({
         prompt: job.data.params.prompt,

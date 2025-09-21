@@ -69,6 +69,18 @@ interface ModelCache {
   isRefreshing: boolean
 }
 
+// Global symbols to ensure true singleton across module instances
+const GLOBAL_INSTANCE_KEY = Symbol.for('dreamfast.bridge.instance')
+const GLOBAL_REFRESH_KEY = Symbol.for('dreamfast.bridge.refreshStarted')
+const GLOBAL_INTERVAL_KEY = Symbol.for('dreamfast.bridge.refreshInterval')
+
+// Use global object to store singleton state
+declare global {
+  var [GLOBAL_INSTANCE_KEY]: DreamFastBridge | undefined
+  var [GLOBAL_REFRESH_KEY]: boolean | undefined
+  var [GLOBAL_INTERVAL_KEY]: NodeJS.Timeout | undefined
+}
+
 export class DreamFastBridge {
   private pythonPath: string
   private scriptPath: string
@@ -76,7 +88,6 @@ export class DreamFastBridge {
   private modelDirectory: string
   private modelCache: ModelCache
   private activeProcesses: Map<string, any> = new Map() // Track active Python processes
-  private static instance: DreamFastBridge | null = null
   private static readonly CACHE_TTL = 5 * 60 * 1000 // 5 minutes
   private static readonly FALLBACK_MODELS = {
     available_models: {
@@ -117,13 +128,14 @@ export class DreamFastBridge {
   }
 
   /**
-   * Get singleton instance
+   * Get singleton instance using global storage
    */
   public static getInstance(): DreamFastBridge {
-    if (!DreamFastBridge.instance) {
-      DreamFastBridge.instance = new DreamFastBridge()
+    if (!global[GLOBAL_INSTANCE_KEY]) {
+      console.log('🔧 Creating new DreamFastBridge singleton instance')
+      global[GLOBAL_INSTANCE_KEY] = new DreamFastBridge()
     }
-    return DreamFastBridge.instance
+    return global[GLOBAL_INSTANCE_KEY]
   }
 
   async checkAvailability(): Promise<{ available: boolean; error?: string }> {
@@ -188,7 +200,16 @@ export class DreamFastBridge {
    */
   private async refreshModelsInBackground(): Promise<void> {
     if (this.modelCache.isRefreshing) {
+      console.log('📋 Model refresh already in progress, skipping...')
       return // Already refreshing
+    }
+
+    // Don't refresh if cache was updated very recently (within 2 minutes)
+    const now = Date.now()
+    const timeSinceLastUpdate = now - this.modelCache.lastUpdated
+    if (timeSinceLastUpdate < 2 * 60 * 1000) {
+      console.log('📋 Model cache recently updated, skipping refresh...')
+      return
     }
 
     this.modelCache.isRefreshing = true
@@ -200,6 +221,8 @@ export class DreamFastBridge {
         this.modelCache.models = models
         this.modelCache.lastUpdated = Date.now()
         console.log('✅ Background model refresh completed')
+      } else {
+        console.log('⚠️ Background model refresh returned no data, keeping cached models')
       }
     } catch (error) {
       console.warn('⚠️ Background model refresh failed, keeping cached models:', error)
@@ -209,20 +232,28 @@ export class DreamFastBridge {
   }
 
   /**
-   * Start periodic background refresh
+   * Start periodic background refresh (only once globally)
    */
   private startBackgroundRefresh(): void {
-    // Initial refresh after 30 seconds (less aggressive)
+    if (global[GLOBAL_REFRESH_KEY]) {
+      console.log('📋 Background refresh already started globally, skipping...')
+      return
+    }
+
+    global[GLOBAL_REFRESH_KEY] = true
+    console.log('🔄 Starting background refresh scheduler...')
+
+    // Initial refresh after 1 minute (give server time to fully start)
     setTimeout(() => {
       console.log('🔄 Starting initial background model refresh...')
       this.refreshModelsInBackground()
-    }, 30000)
+    }, 60000)
 
-    // Periodic refresh every 15 minutes (less frequent)
-    setInterval(() => {
+    // Periodic refresh every 30 minutes (much less frequent to avoid spam)
+    global[GLOBAL_INTERVAL_KEY] = setInterval(() => {
       console.log('🔄 Starting periodic background model refresh...')
       this.refreshModelsInBackground()
-    }, 15 * 60 * 1000)
+    }, 30 * 60 * 1000)
   }
 
   /**
@@ -248,13 +279,13 @@ export class DreamFastBridge {
       // Track this process
       this.activeProcesses.set(processId, pythonProcess)
 
-      // Timeout protection (10 seconds)
+      // Timeout protection (30 seconds - more reasonable for model loading)
       const timeout = setTimeout(() => {
         console.warn('⚠️ Python model fetch timeout, killing process')
         pythonProcess.kill('SIGTERM')
         this.cleanupProcess(processId)
         resolve(null)
-      }, 10000)
+      }, 30000)
 
       let stdout = ''
       let stderr = ''
@@ -309,6 +340,14 @@ export class DreamFastBridge {
    */
   public cleanup(): void {
     console.log('🧹 Cleaning up DreamFastBridge processes...')
+
+    // Stop background refresh interval
+    if (global[GLOBAL_INTERVAL_KEY]) {
+      clearInterval(global[GLOBAL_INTERVAL_KEY])
+      global[GLOBAL_INTERVAL_KEY] = undefined
+      console.log('🚫 Stopped background refresh interval')
+    }
+
     for (const [processId, process] of this.activeProcesses) {
       try {
         console.log(`🚫 Killing process: ${processId}`)
@@ -318,6 +357,10 @@ export class DreamFastBridge {
       }
     }
     this.activeProcesses.clear()
+
+    // Reset global flags to allow restart if needed
+    global[GLOBAL_REFRESH_KEY] = false
+    global[GLOBAL_INSTANCE_KEY] = undefined
   }
 
   async generateImage(params: GenerationParams): Promise<GenerationResult> {

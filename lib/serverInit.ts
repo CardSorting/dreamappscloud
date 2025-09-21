@@ -2,17 +2,32 @@ import { initializeGracefulShutdown } from './gracefulShutdown'
 import { initializeQueue } from './queue'
 import { testRedisConnection } from './redis'
 
-let isInitialized = false
+// Global symbols to ensure true singleton across module instances
+const GLOBAL_INITIALIZED_KEY = Symbol.for('server.init.initialized')
+const GLOBAL_INITIALIZING_KEY = Symbol.for('server.init.initializing')
+
+// Use global object to store singleton state
+declare global {
+  var [GLOBAL_INITIALIZED_KEY]: boolean | undefined
+  var [GLOBAL_INITIALIZING_KEY]: boolean | undefined
+}
 
 /**
  * Initialize server-side services and graceful shutdown
  * This should be called once when the server starts
  */
 export async function initializeServer(): Promise<void> {
-  if (isInitialized) {
-    console.log('⚠️ Server already initialized, skipping...')
+  if (global[GLOBAL_INITIALIZED_KEY]) {
+    console.log('⚠️ Server already initialized globally, skipping...')
     return
   }
+
+  if (global[GLOBAL_INITIALIZING_KEY]) {
+    console.log('⚠️ Server initialization already in progress globally, skipping...')
+    return
+  }
+
+  global[GLOBAL_INITIALIZING_KEY] = true
 
   console.log('🚀 Initializing server services...')
 
@@ -54,13 +69,15 @@ export async function initializeServer(): Promise<void> {
     initializeGracefulShutdown()
     console.log('✅ Graceful shutdown handlers initialized')
 
-    isInitialized = true
+    global[GLOBAL_INITIALIZED_KEY] = true
     console.log('🎉 Server initialization complete!')
 
   } catch (error) {
     console.error('❌ Server initialization failed:', error)
     // Don't throw the error - let the server continue without these services
-    isInitialized = true // Mark as initialized to prevent retries
+    global[GLOBAL_INITIALIZED_KEY] = true // Mark as initialized to prevent retries
+  } finally {
+    global[GLOBAL_INITIALIZING_KEY] = false
   }
 }
 
@@ -68,12 +85,13 @@ export async function initializeServer(): Promise<void> {
  * Check if server is initialized
  */
 export function isServerInitialized(): boolean {
-  return isInitialized
+  return global[GLOBAL_INITIALIZED_KEY] ?? false
 }
 
 /**
  * Force server initialization (useful for testing)
  */
 export function resetInitialization(): void {
-  isInitialized = false
+  global[GLOBAL_INITIALIZED_KEY] = false
+  global[GLOBAL_INITIALIZING_KEY] = false
 }

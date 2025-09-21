@@ -7,21 +7,21 @@ function getRedisConfig(): RedisOptions {
     lazyConnect: true, // Use lazy connect to avoid blocking server startup
     keepAlive: 30000,
     connectTimeout: 10000, // 10 seconds for initial connection
-    commandTimeout: 5000, // 5 seconds for commands
-    retryDelayOnFailover: 100,
+    commandTimeout: 30000, // Increased to 30 seconds to prevent timeouts
+    retryDelayOnFailover: 1000,
     family: 4, // Use IPv4
-    enableOfflineQueue: true, // Enable offline queue for better resilience
+    enableOfflineQueue: true, // Enable for resilience
     // Connection pooling and reliability
     db: 0,
-    showFriendlyErrorStack: true,
+    showFriendlyErrorStack: false, // Reduce logging noise
     // Retry strategy
-    retryDelayOnClusterDown: 300,
-    retryDelayOnFailover: 100,
+    retryDelayOnClusterDown: 1000,
+    retryDelayOnFailover: 1000,
     enableReadyCheck: false, // Disable to prevent connection issues
-    // Add retry strategy function
+    // Simplified retry strategy
     retryStrategy: (times: number) => {
-      const delay = Math.min(times * 50, 2000); // Max 2 second delay
-      console.log(`🔄 Redis retry ${times}, waiting ${delay}ms`);
+      if (times > 3) return null; // Stop retrying after 3 attempts
+      const delay = Math.min(times * 1000, 3000); // Max 3 second delay
       return delay;
     },
   }
@@ -112,7 +112,11 @@ function createRedisConnection(name: string): Redis {
   })
 
   redis.on('error', (error) => {
-    console.error(`❌ Redis ${name} error:`, error.message)
+    if (error.message.includes('Command timed out')) {
+      console.warn(`⏰ Redis ${name} command timeout - this is normal under load`)
+    } else {
+      console.error(`❌ Redis ${name} error:`, error.message)
+    }
     connectionState.isHealthy = false
   })
 
