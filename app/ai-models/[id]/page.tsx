@@ -144,12 +144,12 @@ export default async function AppDetailPage({ params }: AppDetailPageProps) {
                       </div>
 
                       <div className="flex items-center space-x-4">
-                        <button 
-                          onClick={() => window.location.href = `/?model=${app.id}`}
-                          className="px-6 py-3 bg-white/20 hover:bg-white/30 backdrop-blur-sm text-white font-semibold rounded-xl transition-all duration-200 hover:scale-105 hover:shadow-lg"
+                        <Link 
+                          href={`/?model=${app.id}`}
+                          className="px-6 py-3 bg-white/20 hover:bg-white/30 backdrop-blur-sm text-white font-semibold rounded-xl transition-all duration-200 hover:scale-105 hover:shadow-lg inline-block"
                         >
                           Use This Model
-                        </button>
+                        </Link>
                         <button className="p-3 text-white/80 hover:text-white hover:bg-white/20 rounded-xl transition-all duration-200 group backdrop-blur-sm">
                           <Share2 className="w-5 h-5 group-hover:scale-110 transition-transform duration-200" />
                         </button>

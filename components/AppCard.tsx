@@ -44,56 +44,58 @@ export default function AppCard({ app, showCategory = false, variant = 'default'
 
   if (variant === 'compact') {
     return (
-      <Link href={`/ai-models/${app.id}`} className="app-card group">
+      <div className="app-card group">
         <div className="p-3">
           <div className="flex items-center space-x-3">
-            <div className="relative w-12 h-12 rounded-lg overflow-hidden flex-shrink-0 bg-gray-100 flex items-center justify-center">
-              <CachedImage 
-                src={getSafeImageUrl(app.images)} 
-                alt={`${app.name} icon`}
-                width={48}
-                height={48}
-                className="w-full h-full object-cover rounded-lg"
-                fallback="/placeholder-icon.png"
-              />
-            </div>
-            <div className="flex-1 min-w-0">
-              <h3 className="font-semibold text-gray-900 truncate group-hover:text-primary-600 transition-colors">
-                {app.name}
-              </h3>
-              <p className="text-sm text-gray-600 truncate">{app.creator}</p>
-              <div className="flex items-center space-x-2 mt-1">
-                <div className="flex items-center space-x-1">
-                  <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
-                  <span className="text-xs font-medium text-gray-900">
-                    {formatRating(app.rating)}
+            <Link href={`/ai-models/${app.id}`} className="flex items-center space-x-3 flex-1 min-w-0">
+              <div className="relative w-12 h-12 rounded-lg overflow-hidden flex-shrink-0 bg-gray-100 flex items-center justify-center">
+                <CachedImage 
+                  src={getSafeImageUrl(app.images)} 
+                  alt={`${app.name} icon`}
+                  width={48}
+                  height={48}
+                  className="w-full h-full object-cover rounded-lg"
+                  fallback="/placeholder-icon.png"
+                />
+              </div>
+              <div className="flex-1 min-w-0">
+                <h3 className="font-semibold text-gray-900 truncate group-hover:text-primary-600 transition-colors">
+                  {app.name}
+                </h3>
+                <p className="text-sm text-gray-600 truncate">{app.creator}</p>
+                <div className="flex items-center space-x-2 mt-1">
+                  <div className="flex items-center space-x-1">
+                    <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
+                    <span className="text-xs font-medium text-gray-900">
+                      {formatRating(app.rating)}
+                    </span>
+                  </div>
+                  <span className="text-xs text-gray-500">
+                    ({formatReviewCount(app.ratingCount)})
                   </span>
                 </div>
-                <span className="text-xs text-gray-500">
-                  ({formatReviewCount(app.ratingCount)})
-                </span>
               </div>
-            </div>
+            </Link>
             <div className="flex-shrink-0">
-              <button 
-                onClick={() => window.location.href = `/?model=${app.id}`}
-                className="btn-primary text-xs py-1 px-3 hover:scale-105 transition-transform"
+              <Link 
+                href={`/?model=${app.id}`}
+                className="btn-primary text-xs py-1 px-3 hover:scale-105 transition-transform inline-block"
               >
                 Use Model
-              </button>
+              </Link>
             </div>
           </div>
         </div>
-      </Link>
+      </div>
     )
   }
 
   if (variant === 'featured') {
     return (
-      <Link href={`/ai-models/${app.id}`} className="app-card group">
+      <div className="app-card group">
         <div className="p-6">
           <div className="flex items-start space-x-4">
-            <div className="relative w-20 h-20 rounded-2xl overflow-hidden flex-shrink-0 bg-gray-100 flex items-center justify-center">
+            <Link href={`/ai-models/${app.id}`} className="relative w-20 h-20 rounded-2xl overflow-hidden flex-shrink-0 bg-gray-100 flex items-center justify-center">
               <CachedImage 
                 src={getSafeImageUrl(app.images)} 
                 alt={`${app.name} icon`}
@@ -102,10 +104,10 @@ export default function AppCard({ app, showCategory = false, variant = 'default'
                 className="w-full h-full object-cover rounded-2xl"
                 fallback="/placeholder-icon.png"
               />
-            </div>
+            </Link>
             <div className="flex-1 min-w-0">
               <div className="flex items-start justify-between">
-                <div className="flex-1 min-w-0">
+                <Link href={`/ai-models/${app.id}`} className="flex-1 min-w-0">
                   <h3 className="text-lg font-bold text-gray-900 truncate group-hover:text-primary-600 transition-colors">
                     {app.name}
                   </h3>
@@ -113,7 +115,7 @@ export default function AppCard({ app, showCategory = false, variant = 'default'
                   {showCategory && (
                     <p className="text-sm text-gray-500 mt-1">{app.category}</p>
                   )}
-                </div>
+                </Link>
                 <div className="flex items-center space-x-2 ml-4">
                   <button
                     onClick={handleWishlist}
@@ -151,16 +153,12 @@ export default function AppCard({ app, showCategory = false, variant = 'default'
               </p>
 
               <div className="flex items-center justify-between mt-4">
-                <button 
-                  onClick={(e) => {
-                    e.preventDefault()
-                    e.stopPropagation()
-                    window.location.href = `/?model=${app.id}`
-                  }}
-                  className="btn-primary flex items-center space-x-2 hover:scale-105 transition-transform"
+                <Link 
+                  href={`/?model=${app.id}`}
+                  className="btn-primary flex items-center space-x-2 hover:scale-105 transition-transform inline-block"
                 >
                   <span>Use Model</span>
-                </button>
+                </Link>
                 <div className="flex items-center space-x-1 text-sm text-gray-500">
                   <span>{app.modelType}</span>
                   {app.nsfw && (
@@ -174,17 +172,17 @@ export default function AppCard({ app, showCategory = false, variant = 'default'
             </div>
           </div>
         </div>
-      </Link>
+      </div>
     )
   }
 
   // Default variant
   return (
-    <Link href={`/ai-models/${app.id}`} className="app-card group">
+    <div className="app-card group">
       <div className="p-4">
         <div className="flex items-start space-x-3">
           {/* App Icon */}
-          <div className="relative w-16 h-16 rounded-xl overflow-hidden flex-shrink-0 bg-gray-100 flex items-center justify-center">
+          <Link href={`/ai-models/${app.id}`} className="relative w-16 h-16 rounded-xl overflow-hidden flex-shrink-0 bg-gray-100 flex items-center justify-center">
             <CachedImage 
               src={getSafeImageUrl(app.images)} 
               alt={`${app.name} icon`}
@@ -193,12 +191,12 @@ export default function AppCard({ app, showCategory = false, variant = 'default'
               className="w-full h-full object-cover rounded-xl"
               fallback="/placeholder-icon.png"
             />
-          </div>
+          </Link>
 
           {/* App Info */}
           <div className="flex-1 min-w-0">
             <div className="flex items-start justify-between">
-              <div className="flex-1 min-w-0">
+              <Link href={`/ai-models/${app.id}`} className="flex-1 min-w-0">
                 <h3 className="font-semibold text-gray-900 truncate group-hover:text-primary-600 transition-colors">
                   {app.name}
                 </h3>
@@ -206,7 +204,7 @@ export default function AppCard({ app, showCategory = false, variant = 'default'
                 {showCategory && (
                   <p className="text-xs text-gray-500 mt-1">{app.category}</p>
                 )}
-              </div>
+              </Link>
               
               {/* Action Buttons */}
               <div className="flex items-center space-x-1 ml-2">
@@ -258,20 +256,16 @@ export default function AppCard({ app, showCategory = false, variant = 'default'
                   </>
                 )}
               </div>
-              <button 
-                onClick={(e) => {
-                  e.preventDefault()
-                  e.stopPropagation()
-                  window.location.href = `/?model=${app.id}`
-                }}
-                className="btn-primary text-xs py-1 px-3 hover:scale-105 transition-transform"
+              <Link 
+                href={`/?model=${app.id}`}
+                className="btn-primary text-xs py-1 px-3 hover:scale-105 transition-transform inline-block"
               >
                 Use Model
-              </button>
+              </Link>
             </div>
           </div>
         </div>
       </div>
-    </Link>
+    </div>
   )
 }

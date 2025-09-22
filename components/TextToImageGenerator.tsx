@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { Wand2, Download, Heart, Share2, Sparkles, Image as ImageIcon, Loader2, Plus, Settings, ChevronDown } from 'lucide-react'
+import { Wand2, Download, Heart, Share2, Sparkles, Image as ImageIcon, Loader2, Plus, Settings, ChevronDown, X } from 'lucide-react'
 import Image from 'next/image'
 
 
@@ -89,6 +89,8 @@ export default function TextToImageGenerator() {
   const [currentArchitecture, setCurrentArchitecture] = useState<string>('sd15')
   const [availableResolutions, setAvailableResolutions] = useState(aspectRatios)
   const [availableSamplers, setAvailableSamplers] = useState(samplingMethods)
+  const [showModelModal, setShowModelModal] = useState(false)
+  const [activeTab, setActiveTab] = useState('all')
 
   // Handle model parameter from URL
   useEffect(() => {
@@ -326,6 +328,33 @@ export default function TextToImageGenerator() {
     )
   }
 
+  // Get available tabs based on model architectures
+  const getAvailableTabs = () => {
+    const architectures = new Set(availableModels.map(model => model.architecture || 'sd15'))
+    const tabs = [
+      { id: 'all', label: 'All Models', count: availableModels.length }
+    ]
+    
+    architectures.forEach(arch => {
+      const count = availableModels.filter(model => (model.architecture || 'sd15') === arch).length
+      tabs.push({
+        id: arch,
+        label: arch.toUpperCase(),
+        count
+      })
+    })
+    
+    return tabs
+  }
+
+  // Filter models based on active tab
+  const getFilteredModels = () => {
+    if (activeTab === 'all') {
+      return availableModels
+    }
+    return availableModels.filter(model => (model.architecture || 'sd15') === activeTab)
+  }
+
   return (
     <div className="min-h-screen bg-gray-50">
       <div className="flex">
@@ -348,7 +377,7 @@ export default function TextToImageGenerator() {
             <div>
               <div className="flex items-center mb-4">
                 <div className="w-2 h-2 bg-purple-500 rounded-full mr-2"></div>
-                <h3 className="text-sm font-semibold text-gray-800 uppercase tracking-wide">AI Models</h3>
+                <h3 className="text-sm font-semibold text-gray-800 uppercase tracking-wide">AI Model</h3>
                 {isLoadingModels && (
                   <div className="ml-2">
                     <Loader2 className="w-3 h-3 animate-spin text-purple-500" />
@@ -356,44 +385,46 @@ export default function TextToImageGenerator() {
                 )}
               </div>
               <div className="space-y-3">
-                {availableModels.map((model) => (
-                  <button
-                    key={model.id}
-                    onClick={() => setSelectedModel(model.id)}
-                    disabled={isLoadingModels}
-                    className={`w-full p-4 text-left rounded-xl border transition-all duration-200 group ${
-                      selectedModel === model.id
-                        ? 'border-purple-500 bg-gradient-to-r from-purple-50 to-blue-50 shadow-md'
-                        : 'border-gray-200 hover:border-gray-300 hover:shadow-sm'
-                    } ${isLoadingModels ? 'opacity-50 cursor-not-allowed' : ''}`}
-                  >
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-1">
-                          <div className="font-medium text-gray-900 text-sm">{model.name}</div>
-                          {model.architecture && (
-                            <span className={`px-2 py-0.5 text-xs rounded-full font-medium ${
-                              model.architecture === 'sdxl' 
-                                ? 'bg-blue-100 text-blue-700' 
-                                : 'bg-green-100 text-green-700'
-                            }`}>
-                              {model.architecture.toUpperCase()}
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-xs text-gray-500 leading-relaxed">{model.description}</div>
+                {(() => {
+                  const currentModel = availableModels.find(m => m.id === selectedModel)
+                  if (!currentModel) {
+                    return (
+                      <div className="p-4 text-center text-gray-500 text-sm">
+                        {isLoadingModels ? 'Loading models...' : 'No model selected'}
                       </div>
-                      {selectedModel === model.id && (
-                        <div className="w-2 h-2 bg-purple-500 rounded-full ml-2 mt-1"></div>
-                      )}
-                    </div>
-                  </button>
-                ))}
-                {!isLoadingModels && availableModels.length === 0 && (
-                  <div className="p-4 text-center text-gray-500 text-sm">
-                    No models available
-                  </div>
-                )}
+                    )
+                  }
+                  
+                  return (
+                    <button
+                      onClick={() => setShowModelModal(true)}
+                      disabled={isLoadingModels}
+                      className="w-full p-4 text-left rounded-xl border border-purple-500 bg-gradient-to-r from-purple-50 to-blue-50 shadow-md transition-all duration-200 hover:shadow-lg group"
+                    >
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2 mb-1">
+                            <div className="font-medium text-gray-900 text-sm">{currentModel.name}</div>
+                            {currentModel.architecture && (
+                              <span className={`px-2 py-0.5 text-xs rounded-full font-medium ${
+                                currentModel.architecture === 'sdxl' 
+                                  ? 'bg-blue-100 text-blue-700' 
+                                  : 'bg-green-100 text-green-700'
+                              }`}>
+                                {currentModel.architecture.toUpperCase()}
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-xs text-gray-500 leading-relaxed">{currentModel.description}</div>
+                        </div>
+                        <div className="flex items-center ml-2 mt-1">
+                          <div className="w-2 h-2 bg-purple-500 rounded-full mr-2"></div>
+                          <ChevronDown className="w-4 h-4 text-gray-400 group-hover:text-gray-600 transition-colors" />
+                        </div>
+                      </div>
+                    </button>
+                  )
+                })()}
               </div>
             </div>
 
@@ -716,6 +747,109 @@ export default function TextToImageGenerator() {
           </div>
         </div>
       </div>
+
+      {/* Model Selection Modal */}
+      {showModelModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[80vh] overflow-hidden">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between p-6 border-b border-gray-200">
+              <div>
+                <h2 className="text-xl font-bold text-gray-900">Select AI Model</h2>
+                <p className="text-sm text-gray-500 mt-1">Choose from available models</p>
+              </div>
+              <button
+                onClick={() => setShowModelModal(false)}
+                className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Tab Navigation */}
+            <div className="px-6 pt-4 border-b border-gray-200">
+              <div className="flex space-x-1">
+                {getAvailableTabs().map((tab) => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 ${
+                      activeTab === tab.id
+                        ? 'bg-purple-100 text-purple-700 border border-purple-200'
+                        : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'
+                    }`}
+                  >
+                    {tab.label}
+                    <span className={`ml-2 px-2 py-0.5 text-xs rounded-full ${
+                      activeTab === tab.id
+                        ? 'bg-purple-200 text-purple-800'
+                        : 'bg-gray-200 text-gray-600'
+                    }`}>
+                      {tab.count}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Modal Content */}
+            <div className="p-6 overflow-y-auto max-h-[50vh]">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {getFilteredModels().map((model) => (
+                  <button
+                    key={model.id}
+                    onClick={() => {
+                      setSelectedModel(model.id)
+                      setShowModelModal(false)
+                    }}
+                    className={`p-4 text-left rounded-xl border transition-all duration-200 group ${
+                      selectedModel === model.id
+                        ? 'border-purple-500 bg-gradient-to-r from-purple-50 to-blue-50 shadow-md'
+                        : 'border-gray-200 hover:border-gray-300 hover:shadow-sm'
+                    }`}
+                  >
+                    <div className="flex flex-col h-full">
+                      <div className="flex items-start justify-between mb-2">
+                        <div className="flex items-center gap-2">
+                          <div className="font-medium text-gray-900 text-sm">{model.name}</div>
+                          {model.architecture && (
+                            <span className={`px-2 py-0.5 text-xs rounded-full font-medium ${
+                              model.architecture === 'sdxl' 
+                                ? 'bg-blue-100 text-blue-700' 
+                                : 'bg-green-100 text-green-700'
+                            }`}>
+                              {model.architecture.toUpperCase()}
+                            </span>
+                          )}
+                        </div>
+                        {selectedModel === model.id && (
+                          <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
+                        )}
+                      </div>
+                      <div className="text-xs text-gray-500 leading-relaxed flex-1">{model.description}</div>
+                    </div>
+                  </button>
+                ))}
+                {getFilteredModels().length === 0 && (
+                  <div className="col-span-full p-8 text-center text-gray-500">
+                    <div className="text-sm">No models available in this category</div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="flex items-center justify-end gap-3 p-6 border-t border-gray-200 bg-gray-50">
+              <button
+                onClick={() => setShowModelModal(false)}
+                className="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
