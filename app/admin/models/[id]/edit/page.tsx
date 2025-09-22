@@ -7,7 +7,7 @@ import EditModelClient from './EditModelClient'
 import { EditModelSkeleton } from '@/components/LoadingSkeleton'
 
 interface PageProps {
-  params: { id: string }
+  params: Promise<{ id: string }>
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -18,6 +18,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 export default async function EditModelPage({ params }: PageProps) {
+  const { id } = await params
   const session = await getCurrentSession()
   
   if (!session?.user) {
@@ -44,7 +45,7 @@ export default async function EditModelPage({ params }: PageProps) {
       </div>
 
       <Suspense fallback={<EditModelSkeleton />}>
-        <EditModelClient modelId={params.id} />
+        <EditModelClient modelId={id} />
       </Suspense>
     </div>
   )
