@@ -31,6 +31,8 @@ export default function SignInPage() {
             return
           }
         }
+        // Note: We don't handle admin access attempts here anymore since middleware
+        // now redirects admin routes to signin without callbackUrl for security
       } catch (error) {
         console.warn('Could not check system setup status:', error)
       }
@@ -98,12 +100,7 @@ export default function SignInPage() {
       if (result?.error) {
         // Provide more specific error messages based on the error type
         if (result.error === 'CredentialsSignin') {
-          // Check if this might be an admin setup issue
-          if (callbackUrl.startsWith('/admin')) {
-            setError('Invalid email or password. If you\'re trying to access the admin panel for the first time, the system may need to be set up. Please contact your system administrator.')
-          } else {
-            setError('Invalid email or password. Please check your credentials and try again.')
-          }
+          setError('Invalid email or password. Please check your credentials and try again.')
         } else if (result.error === 'CallbackRouteError') {
           setError('There was a problem with the authentication process. Please try again.')
         } else {
@@ -120,11 +117,13 @@ export default function SignInPage() {
             const isAdminCallback = callbackUrl.startsWith('/admin')
             router.push(isAdminCallback ? callbackUrl : '/admin')
           } else {
-            router.push(callbackUrl)
+            // If no callbackUrl (likely admin access attempt), redirect to home
+            // If callbackUrl exists, redirect there
+            router.push(callbackUrl === '/' ? '/' : callbackUrl)
           }
         } catch (error) {
           console.warn('Could not check admin access, using default redirect:', error)
-          router.push(callbackUrl)
+          router.push(callbackUrl === '/' ? '/' : callbackUrl)
         }
       } else {
         setError('Sign in failed. Please try again.')
@@ -213,6 +212,7 @@ export default function SignInPage() {
               </Link>
             </div>
           )}
+
 
           {error && error.includes('Invalid email or password') && (
             <div className="text-sm text-gray-600 bg-yellow-50 p-3 rounded-md border border-yellow-200">

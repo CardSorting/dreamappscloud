@@ -125,7 +125,7 @@ export async function authenticateRequest(req: NextRequest): Promise<{
 }
 
 export function handleUnauthorizedRequest(
-  req: NextRequest, 
+  req: NextRequest,
   pathname: string,
   isApiRoute: boolean
 ): NextResponse {
@@ -136,7 +136,12 @@ export function handleUnauthorizedRequest(
     )
   }
 
-  // Redirect to sign-in page for protected routes
+  // For admin routes, don't reveal the admin path in callbackUrl for security
+  if (pathname.startsWith('/admin')) {
+    return NextResponse.redirect(new URL('/auth/signin', req.url))
+  }
+
+  // Redirect to sign-in page for other protected routes
   const signInUrl = new URL('/auth/signin', req.url)
   signInUrl.searchParams.set('callbackUrl', pathname)
   return NextResponse.redirect(signInUrl)
