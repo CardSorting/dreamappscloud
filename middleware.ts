@@ -33,22 +33,30 @@ export async function middleware(req: NextRequest) {
 
   // Skip middleware for static files and NextAuth routes
   if (shouldSkipMiddleware(pathname)) {
-    return NextResponse.next()
+    const response = NextResponse.next()
+    response.headers.set('x-pathname', pathname)
+    return response
   }
 
   // Skip middleware for public API routes that don't need sessions
   if (isPublicApiRoute(pathname)) {
-    return NextResponse.next()
+    const response = NextResponse.next()
+    response.headers.set('x-pathname', pathname)
+    return response
   }
 
   // Skip middleware for admin setup API routes that don't need admin access
   if (isAdminSetupApiRoute(pathname)) {
-    return NextResponse.next()
+    const response = NextResponse.next()
+    response.headers.set('x-pathname', pathname)
+    return response
   }
 
   // Skip middleware for public routes that don't need authentication
   if (matchesPatterns(pathname, ROUTE_CONFIG.public)) {
-    return NextResponse.next()
+    const response = NextResponse.next()
+    response.headers.set('x-pathname', pathname)
+    return response
   }
 
   // Check if route requires authentication
@@ -85,7 +93,9 @@ export async function middleware(req: NextRequest) {
     }
   }
 
-  return NextResponse.next()
+  const response = NextResponse.next()
+  response.headers.set('x-pathname', pathname)
+  return response
 }
 
 // Use Node.js runtime for database and auth compatibility
