@@ -1,7 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { Copy, Check, Code, Zap, Settings, BookOpen, Key, Shield, Clock, Users, Lightbulb, FileText, Terminal, Bot } from 'lucide-react'
+import { Copy, Check, Code, Zap, Settings, BookOpen, Key, Shield, Clock, Users, Lightbulb, FileText, Terminal, Bot, Plus, AlertCircle, X, LogIn } from 'lucide-react'
+import { useSession } from 'next-auth/react'
+import Link from 'next/link'
 import { ApiDocContent } from '@/lib/apiDocsGenerator'
 
 interface ApiDocumentationProps {
@@ -11,8 +13,15 @@ interface ApiDocumentationProps {
 type LanguageTab = 'javascript' | 'python' | 'curl'
 
 export default function ApiDocumentation({ content }: ApiDocumentationProps) {
+  const { data: session } = useSession()
   const [copiedCode, setCopiedCode] = useState<string | null>(null)
   const [activeLanguage, setActiveLanguage] = useState<LanguageTab>('javascript')
+  const [showApiKeyForm, setShowApiKeyForm] = useState(false)
+  const [apiKeyName, setApiKeyName] = useState('')
+  const [generatedApiKey, setGeneratedApiKey] = useState<string | null>(null)
+  const [isCreatingApiKey, setIsCreatingApiKey] = useState(false)
+  const [apiKeyError, setApiKeyError] = useState<string | null>(null)
+  const [apiKeySuccess, setApiKeySuccess] = useState(false)
   
   // Destructure the generated content
   const { model, examples, parameters, features, triggerWords, modelSpecificTips } = content
@@ -27,8 +36,56 @@ export default function ApiDocumentation({ content }: ApiDocumentationProps) {
     }
   }
 
+  const createApiKey = async () => {
+    if (!apiKeyName.trim()) {
+      setApiKeyError('API key name is required')
+      return
+    }
+
+    setIsCreatingApiKey(true)
+    setApiKeyError(null)
+
+    try {
+      const response = await fetch('/api/api-keys', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: apiKeyName.trim(),
+          expiresAt: null // No expiration for now
+        }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to create API key')
+      }
+
+      setGeneratedApiKey(data.apiKey)
+      setApiKeySuccess(true)
+      setShowApiKeyForm(false)
+      
+      // Update the examples with the new API key
+      updateExamplesWithApiKey(data.apiKey)
+      
+      // Reset form
+      setApiKeyName('')
+    } catch (error) {
+      setApiKeyError(error instanceof Error ? error.message : 'Failed to create API key')
+    } finally {
+      setIsCreatingApiKey(false)
+    }
+  }
+
+  const updateExamplesWithApiKey = (newApiKey: string) => {
+    // This will trigger a re-render with the new API key
+    setGeneratedApiKey(newApiKey)
+  }
+
   // Use generated examples
-  const { generateImage, listModels, checkStatus, createApiKey, javascript, python } = examples
+  const { generateImage, listModels, checkStatus, createApiKey: createApiKeyExample, javascript, python } = examples
 
   const CodeBlock = ({ code, language, id, title, aiPrompt }: { code: string, language: string, id: string, title?: string, aiPrompt?: string }) => (
     <div className="relative">
@@ -83,12 +140,153 @@ export default function ApiDocumentation({ content }: ApiDocumentationProps) {
     </div>
   )
 
+  const ApiKeyGenerator = () => (
+    <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-6 border border-blue-200 mb-6">
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center space-x-3">
+          <Key className="w-6 h-6 text-blue-600" />
+          <h3 className="text-lg font-semibold text-gray-900">API Key Generator</h3>
+        </div>
+        {!session ? (
+          <Link
+            href="/auth/signin"
+            className="inline-flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
+          >
+            <LogIn className="w-4 h-4" />
+            <span>Sign In to Generate</span>
+          </Link>
+        ) : !showApiKeyForm && !generatedApiKey && (
+          <button
+            onClick={() => setShowApiKeyForm(true)}
+            className="inline-flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Generate API Key</span>
+          </button>
+        )}
+      </div>
+
+      {apiKeySuccess && generatedApiKey && (
+        <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-4">
+          <div className="flex items-start justify-between">
+            <div className="flex-1">
+              <div className="flex items-center space-x-2 mb-2">
+                <Check className="w-5 h-5 text-green-600" />
+                <h4 className="font-semibold text-green-900">API Key Generated Successfully!</h4>
+              </div>
+              <p className="text-green-800 text-sm mb-3">
+                Your API key has been created. Copy it now - it won't be shown again.
+              </p>
+              <div className="flex items-center space-x-2">
+                <code className="bg-green-100 px-3 py-2 rounded text-sm font-mono text-green-800 flex-1">
+                  {generatedApiKey}
+                </code>
+                <button
+                  onClick={() => copyToClipboard(generatedApiKey, 'generated-api-key')}
+                  className="p-2 text-green-600 hover:text-green-800 bg-green-100 hover:bg-green-200 rounded-lg transition-colors"
+                >
+                  {copiedCode === 'generated-api-key' ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+            <button
+              onClick={() => {
+                setApiKeySuccess(false)
+                setGeneratedApiKey(null)
+              }}
+              className="ml-4 p-1 text-green-600 hover:text-green-800 transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {session && showApiKeyForm && (
+        <div className="bg-white rounded-lg p-4 border border-blue-200">
+          <h4 className="font-medium text-gray-900 mb-3">Create New API Key</h4>
+          <div className="space-y-3">
+            <div>
+              <label htmlFor="apiKeyName" className="block text-sm font-medium text-gray-700 mb-1">
+                API Key Name
+              </label>
+              <input
+                type="text"
+                id="apiKeyName"
+                value={apiKeyName}
+                onChange={(e) => setApiKeyName(e.target.value)}
+                placeholder={`e.g., ${model.name} Integration`}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+              />
+            </div>
+            {apiKeyError && (
+              <div className="flex items-center space-x-2 text-red-600 text-sm">
+                <AlertCircle className="w-4 h-4" />
+                <span>{apiKeyError}</span>
+              </div>
+            )}
+            <div className="flex items-center space-x-3">
+              <button
+                onClick={createApiKey}
+                disabled={isCreatingApiKey || !apiKeyName.trim()}
+                className="inline-flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors text-sm font-medium"
+              >
+                {isCreatingApiKey ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                    <span>Creating...</span>
+                  </>
+                ) : (
+                  <>
+                    <Plus className="w-4 h-4" />
+                    <span>Create API Key</span>
+                  </>
+                )}
+              </button>
+              <button
+                onClick={() => {
+                  setShowApiKeyForm(false)
+                  setApiKeyName('')
+                  setApiKeyError(null)
+                }}
+                className="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors text-sm font-medium"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {!showApiKeyForm && !generatedApiKey && (
+        <div className="text-gray-600 text-sm">
+          {!session ? (
+            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+              <div className="flex items-center space-x-2 mb-2">
+                <AlertCircle className="w-4 h-4 text-yellow-600" />
+                <span className="font-medium text-yellow-800">Authentication Required</span>
+              </div>
+              <p className="text-yellow-700">
+                You need to sign in to generate API keys for the {model.name} model.
+              </p>
+            </div>
+          ) : (
+            <p>Generate an API key to authenticate your requests to the {model.name} model.</p>
+          )}
+        </div>
+      )}
+    </div>
+  )
+
   const getLanguageSpecificExample = () => {
-    const { generateImage, listModels, checkStatus, createApiKey, javascript, python } = examples
+    const { generateImage, listModels, checkStatus, createApiKey: createApiKeyExample, javascript, python } = examples
     
-    // Extract API key from generateImage example safely
-    const apiKeyMatch = examples.generateImage.match(/Authorization: (.+)/);
-    const apiKey = apiKeyMatch ? apiKeyMatch[1] : 'sk-abc12345-def67890ghijklmnop';
+    // Use generated API key if available, otherwise extract from example
+    let apiKey: string = generatedApiKey || '';
+    if (!apiKey) {
+      const apiKeyMatch = examples.generateImage.match(/Authorization: (.+)/);
+      apiKey = apiKeyMatch?.[1] || 'sk-abc12345-def67890ghijklmnop';
+    }
     
     switch (activeLanguage) {
       case 'javascript':
@@ -166,7 +364,7 @@ print(api_key)`
           generateImage,
           listModels,
           checkStatus,
-          createApiKey
+          createApiKey: createApiKeyExample
         }
       default:
         return examples
@@ -213,6 +411,9 @@ print(api_key)`
           <h2 className="text-2xl font-bold text-gray-900">Quick Start</h2>
         </div>
         
+        {/* API Key Generator */}
+        <ApiKeyGenerator />
+        
         {/* Language Selector */}
         <LanguageSelector />
         
@@ -220,28 +421,36 @@ print(api_key)`
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
             <h3 className="font-semibold text-blue-900 mb-2">1. Get Your API Key</h3>
             <p className="text-blue-800 text-sm mb-3">
-              First, you&apos;ll need to create an API key to authenticate your requests.
+              {generatedApiKey 
+                ? "Great! You've generated an API key. Use it in the examples below."
+                : "First, you'll need to create an API key to authenticate your requests. Use the generator above or the code example below."
+              }
             </p>
-            <CodeBlock 
-              code={getLanguageSpecificExample().createApiKey} 
-              language={activeLanguage === 'curl' ? 'bash' : activeLanguage}
-              id="create-api-key"
-              title="Create API Key"
-              aiPrompt={`Copy this code to your ${activeLanguage === 'curl' ? 'terminal' : activeLanguage} project and run it to create an API key for the ${model.name} model.`}
-            />
+            {!generatedApiKey && (
+              <CodeBlock 
+                code={getLanguageSpecificExample().createApiKey} 
+                language={activeLanguage === 'curl' ? 'bash' : activeLanguage}
+                id="create-api-key"
+                title="Create API Key"
+                aiPrompt={`Copy this code to your ${activeLanguage === 'curl' ? 'terminal' : activeLanguage} project and run it to create an API key for the ${model.name} model.`}
+              />
+            )}
           </div>
 
           <div className="bg-green-50 border border-green-200 rounded-lg p-4">
             <h3 className="font-semibold text-green-900 mb-2">2. Generate an Image</h3>
             <p className="text-green-800 text-sm mb-3">
-              Use your API key to generate images with the {model.name} model.
+              {generatedApiKey 
+                ? `Use your generated API key to generate images with the ${model.name} model.`
+                : `Use your API key to generate images with the ${model.name} model.`
+              }
             </p>
             <CodeBlock 
               code={getLanguageSpecificExample().generateImage} 
               language={activeLanguage === 'curl' ? 'bash' : activeLanguage}
               id="generate-image"
               title="Generate Image"
-              aiPrompt={`Copy this code to generate images using the ${model.name} model. Replace the API key with your actual key and modify the prompt as needed.`}
+              aiPrompt={`Copy this code to generate images using the ${model.name} model. ${generatedApiKey ? 'Your API key is already included.' : 'Replace the API key with your actual key and modify the prompt as needed.'}`}
             />
           </div>
         </div>
