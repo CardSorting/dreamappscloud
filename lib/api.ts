@@ -2,9 +2,10 @@ import { db } from '@/db'
 import { aiModels, categories, reviews, AIModel, Category, Review } from '@/db/schema'
 import { eq, like, desc, and, or, ne, inArray, gte, lt, asc, count } from 'drizzle-orm'
 import { ensureArray } from '@/lib/jsonUtils'
+import { parseModelImages, AIModel as ProcessedAIModel } from '@/lib/types'
 
-// Legacy type alias for backward compatibility
-type App = AIModel
+// Type alias for processed apps with structured images
+type App = ProcessedAIModel
 
 // Use database directly when running on server-side (SSR/SSG)
 const isServerSide = typeof window === 'undefined'
@@ -21,19 +22,37 @@ export async function getApps(params?: {
       // Return specific data types
       switch (params?.type) {
         case 'featured':
-          return await db.select().from(aiModels)
+          const featuredApps = await db.select().from(aiModels)
             .where(eq(aiModels.isFeatured, true))
             .orderBy(desc(aiModels.favoriteCount))
             .limit(6)
+          return featuredApps.map(app => ({
+            ...app,
+            images: parseModelImages(app.images),
+            trainedWords: typeof app.trainedWords === 'string' ? JSON.parse(app.trainedWords || '[]') : app.trainedWords,
+            tags: typeof app.tags === 'string' ? JSON.parse(app.tags || '[]') : app.tags
+          }))
         case 'top-charts':
-          return await db.select().from(aiModels)
+          const topApps = await db.select().from(aiModels)
             .orderBy(desc(aiModels.favoriteCount))
             .limit(10)
+          return topApps.map(app => ({
+            ...app,
+            images: parseModelImages(app.images),
+            trainedWords: typeof app.trainedWords === 'string' ? JSON.parse(app.trainedWords || '[]') : app.trainedWords,
+            tags: typeof app.tags === 'string' ? JSON.parse(app.tags || '[]') : app.tags
+          }))
         case 'new-releases':
-          return await db.select().from(aiModels)
+          const newApps = await db.select().from(aiModels)
             .where(eq(aiModels.isNewRelease, true))
             .orderBy(desc(aiModels.releaseDate))
             .limit(8)
+          return newApps.map(app => ({
+            ...app,
+            images: parseModelImages(app.images),
+            trainedWords: typeof app.trainedWords === 'string' ? JSON.parse(app.trainedWords || '[]') : app.trainedWords,
+            tags: typeof app.tags === 'string' ? JSON.parse(app.tags || '[]') : app.tags
+          }))
         default:
           const conditions = []
 
@@ -63,7 +82,13 @@ export async function getApps(params?: {
             query = query.limit(params.limit) as any
           }
 
-          return await query
+          const apps = await query
+          return apps.map(app => ({
+            ...app,
+            images: parseModelImages(app.images),
+            trainedWords: typeof app.trainedWords === 'string' ? JSON.parse(app.trainedWords || '[]') : app.trainedWords,
+            tags: typeof app.tags === 'string' ? JSON.parse(app.tags || '[]') : app.tags
+          }))
       }
     } catch (error) {
       console.error('Error fetching apps from database:', error)
@@ -108,6 +133,14 @@ export async function getApp(id: string): Promise<{
         throw new Error('App not found')
       }
       
+      // Parse images and other JSON fields from database format
+      const parsedApp = {
+        ...app,
+        images: parseModelImages(app.images),
+        trainedWords: typeof app.trainedWords === 'string' ? JSON.parse(app.trainedWords || '[]') : app.trainedWords,
+        tags: typeof app.tags === 'string' ? JSON.parse(app.tags || '[]') : app.tags
+      }
+      
       const appReviews = await db.select().from(reviews).where(eq(reviews.modelId, id))
       const relatedApps = await db.select().from(aiModels)
         .where(and(
@@ -116,7 +149,15 @@ export async function getApp(id: string): Promise<{
         ))
         .limit(4)
       
-      return { app, reviews: appReviews, relatedApps }
+      // Parse images and other JSON fields for related apps too
+      const parsedRelatedApps = relatedApps.map(relatedApp => ({
+        ...relatedApp,
+        images: parseModelImages(relatedApp.images),
+        trainedWords: typeof relatedApp.trainedWords === 'string' ? JSON.parse(relatedApp.trainedWords || '[]') : relatedApp.trainedWords,
+        tags: typeof relatedApp.tags === 'string' ? JSON.parse(relatedApp.tags || '[]') : relatedApp.tags
+      }))
+      
+      return { app: parsedApp, reviews: appReviews, relatedApps: parsedRelatedApps }
     } catch (error) {
       console.error('Error fetching app from database:', error)
       throw error
@@ -257,13 +298,28 @@ export async function getCategory(id: string, params?: {
       const categoryApps = await query
       const featuredAppsIds = ensureArray(category.featuredApps)
       const featuredApps = featuredAppsIds.length > 0 ? await db.select().from(aiModels).where(inArray(aiModels.id, featuredAppsIds)) : []
+      
+      // Parse images and other JSON fields for all apps
+      const parsedCategoryApps = categoryApps.map(app => ({
+        ...app,
+        images: parseModelImages(app.images),
+        trainedWords: typeof app.trainedWords === 'string' ? JSON.parse(app.trainedWords || '[]') : app.trainedWords,
+        tags: typeof app.tags === 'string' ? JSON.parse(app.tags || '[]') : app.tags
+      }))
+      
+      const parsedFeaturedApps = featuredApps.map(app => ({
+        ...app,
+        images: parseModelImages(app.images),
+        trainedWords: typeof app.trainedWords === 'string' ? JSON.parse(app.trainedWords || '[]') : app.trainedWords,
+        tags: typeof app.tags === 'string' ? JSON.parse(app.tags || '[]') : app.tags
+      }))
 
       const totalPages = Math.ceil(total / limit)
 
       return { 
         category, 
-        apps: categoryApps, 
-        featuredApps,
+        apps: parsedCategoryApps, 
+        featuredApps: parsedFeaturedApps,
         pagination: {
           currentPage: page,
           totalPages,
@@ -358,10 +414,18 @@ export async function searchApps(params: {
       }
 
       const results = await query
+      
+      // Parse images and other JSON fields for search results
+      const parsedResults = results.map(app => ({
+        ...app,
+        images: parseModelImages(app.images),
+        trainedWords: typeof app.trainedWords === 'string' ? JSON.parse(app.trainedWords || '[]') : app.trainedWords,
+        tags: typeof app.tags === 'string' ? JSON.parse(app.tags || '[]') : app.tags
+      }))
 
       return {
-        results,
-        total: results.length,
+        results: parsedResults,
+        total: parsedResults.length,
         query: params.q
       }
     } catch (error) {

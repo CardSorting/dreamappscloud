@@ -3,6 +3,7 @@ import Database from 'better-sqlite3'
 import * as schema from './schema'
 import dotenv from 'dotenv'
 import path from 'path'
+import fs from 'fs'
 
 // Load environment variables
 dotenv.config({ path: '.env.local' })
@@ -21,7 +22,6 @@ function ensureDbDirectory(): void {
   const dbDir = path.dirname(absoluteDbPath)
 
   try {
-    const fs = require('fs')
     if (!fs.existsSync(dbDir)) {
       fs.mkdirSync(dbDir, { recursive: true })
     }

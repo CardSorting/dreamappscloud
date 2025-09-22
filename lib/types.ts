@@ -16,7 +16,7 @@ export interface AIModel {
   description: string
   longDescription: string
   version: string
-  modelPath?: string
+  modelPath?: string | null
   trainedWords: string[]
   tags: string[]
   images: ModelImages  // Updated to use structured image object
@@ -29,10 +29,10 @@ export interface AIModel {
   isEditorChoice: boolean
   isTrending: boolean
   isNewRelease: boolean
-  releaseDate: string
-  lastUpdated: string
-  createdAt: string
-  updatedAt: string
+  releaseDate: string | Date
+  lastUpdated: string | Date
+  createdAt: string | Date
+  updatedAt: string | Date
 }
 
 // Legacy interface for backward compatibility
@@ -46,7 +46,7 @@ export interface AIModelLegacy {
   description: string
   longDescription: string
   version: string
-  modelPath?: string
+  modelPath?: string | null
   trainedWords: string[]
   tags: string[]
   images: string[]  // Legacy flat array
@@ -59,10 +59,10 @@ export interface AIModelLegacy {
   isEditorChoice: boolean
   isTrending: boolean
   isNewRelease: boolean
-  releaseDate: string
-  lastUpdated: string
-  createdAt: string
-  updatedAt: string
+  releaseDate: string | Date
+  lastUpdated: string | Date
+  createdAt: string | Date
+  updatedAt: string | Date
 }
 
 // Helper functions for image handling
