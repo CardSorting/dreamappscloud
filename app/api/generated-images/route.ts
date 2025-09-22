@@ -1,124 +1,102 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/db'
-import { generatedImages } from '@/db/schema'
-import { getCurrentSession } from '@/lib/auth'
-import { desc, eq } from 'drizzle-orm'
-import crypto from 'crypto'
+import { authenticateRequest } from '@/lib/authApi'
+import { djangoApiClient } from '@/lib/djangoApiClient'
+import { FrontendGeneratedImage } from '@/lib/djangoSchema'
 
-// GET /api/generated-images - Get user's generated images
-export async function GET(_request: NextRequest) {
+// GET /api/generated-images - Get user's generated images from Django backend
+export async function GET(request: NextRequest) {
   try {
-    console.log('Fetching generated images...')
-    const session = await getCurrentSession()
+    const auth = await authenticateRequest(request)
     
-    if (!session) {
-      console.log('No session found')
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    if (!auth) {
+      return NextResponse.json({ error: 'Unauthorized - Django token required' }, { status: 401 })
     }
 
-    console.log('Session found:', { userId: session.user.id })
+    const { searchParams } = new URL(request.url)
+    const status = searchParams.get('status')
+    const limit = parseInt(searchParams.get('limit') || '50')
+    const offset = parseInt(searchParams.get('offset') || '0')
 
-    const images = await db
-      .select()
-      .from(generatedImages)
-      .where(eq(generatedImages.userId, session.user.id))
-      .orderBy(desc(generatedImages.createdAt))
+    console.log(`🐍 Fetching generated images for user: ${auth.djangoUser.username}`)
+    
+    // Set Django token
+    djangoApiClient.setAuthToken(auth.djangoToken)
+    
+    // Get processing tasks from Django backend
+    const djangoResponse = await djangoApiClient.getTasks(status)
+    
+    if (djangoResponse.success && djangoResponse.data) {
+      // Transform Django tasks to frontend format
+      let transformedImages: FrontendGeneratedImage[] = djangoResponse.data
+        .filter(task => task.status === 'completed' && task.output_image_url)
+        .slice(offset, offset + limit)
+        .map(task => ({
+          id: task.task_id,
+          userId: task.user?.toString() || auth.userId,
+          prompt: task.prompt,
+          negativePrompt: task.negative_prompt,
+          imagePath: `/api/django-image/${task.task_id}`,
+          filename: `django_${task.task_id}.png`,
+          model: task.model.toString(),
+          width: task.width,
+          height: task.height,
+          samplingMethod: task.scheduler,
+          samplingSteps: task.num_inference_steps,
+          cfgScale: task.guidance_scale,
+          seed: task.seed?.toString(),
+          likes: 0, // Django doesn't have likes yet
+          isPublic: true, // Default to public
+          isFavorite: false, // Default to not favorite
+          createdAt: new Date(task.created_at),
+          updatedAt: new Date(task.completed_at || task.created_at),
+          djangoTaskId: task.task_id,
+          djangoTask: task
+        }))
 
-    console.log(`Found ${images.length} images for user ${session.user.id}`)
-    return NextResponse.json({ images })
+      return NextResponse.json({
+        images: transformedImages,
+        count: transformedImages.length,
+        total: djangoResponse.data.filter(task => task.status === 'completed').length,
+        backend: 'django',
+        source: 'django-backend',
+        user: auth.djangoUser.username
+      })
+    } else {
+      console.error('❌ Django tasks fetch failed:', djangoResponse.error)
+      return NextResponse.json({
+        error: `Django backend error: ${djangoResponse.error}`,
+        backend: 'django'
+      }, { status: 500 })
+    }
+
   } catch (error) {
     console.error('Error fetching generated images:', error)
     return NextResponse.json(
-      { error: `Failed to fetch images: ${error instanceof Error ? error.message : 'Unknown error'}` },
+      { error: 'Internal server error' },
       { status: 500 }
     )
   }
 }
 
-// POST /api/generated-images - Create a new generated image
+// POST /api/generated-images - Create a new generated image (redirects to generate-image)
 export async function POST(request: NextRequest) {
   try {
-    const session = await getCurrentSession()
+    const auth = await authenticateRequest(request)
     
-    if (!session) {
-      console.log('No session found for POST')
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    if (!auth) {
+      return NextResponse.json({ error: 'Unauthorized - Django token required' }, { status: 401 })
     }
 
-    const body = await request.json()
-    const {
-      prompt,
-      negativePrompt,
-      imageUrl,
-      imageBase64,
-      model,
-      width = 512,
-      height = 512,
-      samplingMethod = 'Euler a',
-      samplingSteps = 20,
-      cfgScale = 7,
-      seed,
-      isPublic = true
-    } = body
+    // Redirect to the generate-image endpoint
+    return NextResponse.json({
+      message: 'Please use /api/generate-image endpoint for image generation',
+      redirect: '/api/generate-image'
+    }, { status: 301 })
 
-    if (!prompt || (!imageUrl && !imageBase64) || !model) {
-      return NextResponse.json(
-        { error: 'Missing required fields: prompt, (imageUrl or imageBase64), model' },
-        { status: 400 }
-      )
-    }
-
-    // Import the image storage utility
-    const { saveGeneratedImage, saveGeneratedImageFromBase64 } = await import('@/lib/imageStorage')
-    
-    let imagePath: string
-    let filename: string
-
-    try {
-      // Save the image to public directory
-      if (imageBase64) {
-        const result = await saveGeneratedImageFromBase64(imageBase64, prompt, session.user.id)
-        imagePath = result.imagePath
-        filename = result.filename
-      } else if (imageUrl) {
-        const result = await saveGeneratedImage(imageUrl, prompt, session.user.id)
-        imagePath = result.imagePath
-        filename = result.filename
-      } else {
-        throw new Error('No image data provided')
-      }
-    } catch (imageError) {
-      console.error('Error saving image:', imageError)
-      return NextResponse.json(
-        { error: 'Failed to save image file' },
-        { status: 500 }
-      )
-    }
-
-    const imageId = crypto.randomUUID()
-    
-    const newImage = await db.insert(generatedImages).values({
-      id: imageId,
-      userId: session.user.id,
-      prompt,
-      negativePrompt,
-      imagePath,
-      filename,
-      model,
-      width,
-      height,
-      samplingMethod,
-      samplingSteps,
-      cfgScale,
-      seed,
-      isPublic,
-    }).returning()
-
-    return NextResponse.json({ image: newImage[0] }, { status: 201 })
   } catch (error) {
-    console.error('Error creating generated image:', error)
+    console.error('Error in generated images POST:', error)
     return NextResponse.json(
-      { error: 'Failed to create image' },
+      { error: 'Internal server error' },
       { status: 500 }
     )
   }

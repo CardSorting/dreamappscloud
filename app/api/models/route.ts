@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { authenticateRequest } from '@/lib/authApi'
 import { djangoApiClient } from '@/lib/djangoApiClient'
+import { FrontendAIModel } from '@/lib/djangoSchema'
 
 // GET /api/models - Get all models from Django backend
 export async function GET(request: NextRequest) {
@@ -30,7 +31,7 @@ export async function GET(request: NextRequest) {
     
     if (djangoResponse.success && djangoResponse.data) {
       // Transform Django models to frontend format
-      let transformedModels = djangoResponse.data.map(djangoModel => ({
+      let transformedModels: FrontendAIModel[] = djangoResponse.data.map(djangoModel => ({
         id: djangoModel.id.toString(),
         name: djangoModel.name,
         creator: 'Django Backend',

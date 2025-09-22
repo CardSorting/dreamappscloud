@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { authenticateRequest } from '@/lib/authApi'
-import { djangoApiClient, GenerationRequest } from '@/lib/djangoApiClient'
+import { djangoApiClient } from '@/lib/djangoApiClient'
+import { DjangoGenerationRequest } from '@/lib/djangoSchema'
 
 // Interface for request parameters
 interface RequestParams {
@@ -57,7 +58,7 @@ export async function POST(request: NextRequest) {
     // Set the Django token for the API client
     djangoApiClient.setAuthToken(auth.djangoToken)
     
-    const djangoRequest: GenerationRequest = {
+    const djangoRequest: DjangoGenerationRequest = {
       prompt,
       width,
       height,
