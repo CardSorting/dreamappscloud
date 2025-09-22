@@ -17,10 +17,15 @@ export async function POST(request: NextRequest) {
       .limit(1)
 
     if (existingUser.length > 0) {
-      return NextResponse.json(
-        { message: 'Demo user already exists', user: existingUser[0] },
-        { status: 200 }
-      )
+      // Return existing user without password
+      const existingUserData = existingUser[0]
+      if (existingUserData) {
+        const { password: _, ...userWithoutPassword } = existingUserData
+        return NextResponse.json(
+          { message: 'Demo user already exists', user: userWithoutPassword },
+          { status: 200 }
+        )
+      }
     }
 
     // Create demo user
@@ -35,7 +40,31 @@ export async function POST(request: NextRequest) {
       emailVerified: new Date(),
     }
 
-    await db.insert(users).values(demoUser)
+    try {
+      await db.insert(users).values(demoUser)
+    } catch (insertError: any) {
+      // Handle unique constraint violation
+      if (insertError.code === 'SQLITE_CONSTRAINT_UNIQUE' && insertError.message?.includes('email')) {
+        // User was created by another request, fetch the existing user
+        const existingUser = await db
+          .select()
+          .from(users)
+          .where(eq(users.email, demoEmail))
+          .limit(1)
+        
+        if (existingUser.length > 0) {
+          const existingUserData = existingUser[0]
+          if (existingUserData) {
+            const { password: _, ...userWithoutPassword } = existingUserData
+            return NextResponse.json(
+              { message: 'Demo user already exists', user: userWithoutPassword },
+              { status: 200 }
+            )
+          }
+        }
+      }
+      throw insertError
+    }
 
     // Return user without password
     const { password: _, ...userWithoutPassword } = demoUser
