@@ -394,12 +394,28 @@ export default function EditModelClient({ modelId, canChangeModelType }: EditMod
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Model Path
+                    {!canChangeModelType && (
+                      <span className="ml-2 text-xs text-amber-600 dark:text-amber-400">
+                        (Read-only for admin users)
+                      </span>
+                    )}
                   </label>
-                  <input
-                    type="text"
+                  <textarea
+                    readOnly={!canChangeModelType}
                     value={formData.modelPath || ''}
-                    onChange={(e) => handleInputChange('modelPath', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                    onChange={canChangeModelType ? (e) => handleInputChange('modelPath', e.target.value) : undefined}
+                    rows={3}
+                    className={`w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 dark:text-white resize-none ${
+                      canChangeModelType 
+                        ? 'bg-white dark:bg-gray-700' 
+                        : 'bg-gray-100 dark:bg-gray-600 cursor-text select-text'
+                    }`}
+                    style={{ 
+                      wordBreak: 'break-all',
+                      whiteSpace: 'pre-wrap',
+                      fontFamily: 'monospace',
+                      fontSize: '0.875rem'
+                    }}
                   />
                 </div>
               </div>

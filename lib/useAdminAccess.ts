@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useSession } from './useSession'
 
 interface AdminAccessResponse {
@@ -15,6 +15,8 @@ export function useAdminAccess() {
   const [hasAdminAccess, setHasAdminAccess] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const hasCheckedRef = useRef(false)
+  const userIdRef = useRef<string | null>(null)
 
   useEffect(() => {
     const checkAdminAccess = async () => {
@@ -25,6 +27,14 @@ export function useAdminAccess() {
       if (!session?.user) {
         setHasAdminAccess(false)
         setIsLoading(false)
+        hasCheckedRef.current = false
+        userIdRef.current = null
+        return
+      }
+
+      // Only check if we haven't checked for this user yet
+      const currentUserId = session.user.id
+      if (hasCheckedRef.current && userIdRef.current === currentUserId) {
         return
       }
 
@@ -43,6 +53,8 @@ export function useAdminAccess() {
 
         if (response.ok) {
           setHasAdminAccess(data.hasAdminAccess)
+          hasCheckedRef.current = true
+          userIdRef.current = currentUserId
         } else {
           setError(data.error || 'Failed to check admin access')
           setHasAdminAccess(false)
@@ -57,7 +69,7 @@ export function useAdminAccess() {
     }
 
     checkAdminAccess()
-  }, [session, status])
+  }, [session?.user?.id, status])
 
   return {
     hasAdminAccess,
