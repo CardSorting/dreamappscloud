@@ -34,6 +34,31 @@ export default function SignInPage() {
     createDemoUser()
   }, [])
 
+  // Handle OAuth redirect
+  useEffect(() => {
+    const handleOAuthRedirect = async () => {
+      const oauthParam = searchParams.get('oauth')
+      if (oauthParam === 'true') {
+        // Check if user has admin access after OAuth sign-in
+        try {
+          const response = await fetch('/api/auth/check-admin-access')
+          const data = await response.json()
+          
+          if (response.ok && data.hasAdminAccess) {
+            router.push('/admin')
+          } else {
+            router.push(callbackUrl)
+          }
+        } catch (error) {
+          console.warn('Could not check admin access after OAuth, using default redirect:', error)
+          router.push(callbackUrl)
+        }
+      }
+    }
+    
+    handleOAuthRedirect()
+  }, [searchParams, router, callbackUrl])
+
   const handleCredentialsSignIn = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
@@ -56,7 +81,20 @@ export default function SignInPage() {
           setError('Sign in failed. Please try again or use a different sign-in method.')
         }
       } else if (result?.ok) {
-        router.push(callbackUrl)
+        // Check if user has admin access and redirect accordingly
+        try {
+          const response = await fetch('/api/auth/check-admin-access')
+          const data = await response.json()
+          
+          if (response.ok && data.hasAdminAccess) {
+            router.push('/admin')
+          } else {
+            router.push(callbackUrl)
+          }
+        } catch (error) {
+          console.warn('Could not check admin access, using default redirect:', error)
+          router.push(callbackUrl)
+        }
       } else {
         setError('Sign in failed. Please try again.')
       }
@@ -68,7 +106,9 @@ export default function SignInPage() {
   }
 
   const handleOAuthSignIn = (provider: string) => {
-    signIn(provider, { callbackUrl })
+    // For OAuth, we'll let NextAuth handle the redirect and then check admin access
+    // The callback will be handled by the NextAuth configuration
+    signIn(provider, { callbackUrl: '/auth/signin?oauth=true' })
   }
 
   return (
