@@ -313,8 +313,8 @@ export default function ModelsManagementClient() {
               value={`${sortBy}-${sortOrder}`}
               onChange={(e) => {
                 const [newSortBy, newSortOrder] = e.target.value.split('-')
-                setSortBy(newSortBy)
-                setSortOrder(newSortOrder)
+                setSortBy(newSortBy || 'createdAt')
+                setSortOrder(newSortOrder || 'desc')
               }}
               className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
             >
@@ -350,12 +350,6 @@ export default function ModelsManagementClient() {
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                   Status
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                  Stats
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                  Created
                 </th>
                 <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                   Actions
@@ -407,16 +401,6 @@ export default function ModelsManagementClient() {
                     <div className="flex flex-wrap gap-1">
                       {getStatusBadges(model)}
                     </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                    <div className="space-y-1">
-                      <div>⭐ {model.rating.toFixed(1)} ({model.ratingCount})</div>
-                      <div>❤️ {model.favoriteCount}</div>
-                      <div>💬 {model.commentCount}</div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                    {new Date(model.createdAt).toLocaleDateString()}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                     <div className="flex items-center justify-end gap-2">

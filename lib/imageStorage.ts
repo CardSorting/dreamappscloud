@@ -152,6 +152,59 @@ export function cleanupOldGeneratedImages(maxAgeMs: number = 30 * 24 * 60 * 60 *
   }
 }
 
+// Directory for model images
+const MODEL_IMAGES_DIR = path.join(process.cwd(), 'public', 'model-images')
+
+// Ensure model images directory exists
+if (!fs.existsSync(MODEL_IMAGES_DIR)) {
+  fs.mkdirSync(MODEL_IMAGES_DIR, { recursive: true })
+}
+
+// Generate a unique filename for a model image
+function generateModelImageFilename(originalName: string, userId: string): string {
+  const timestamp = Date.now()
+  const hash = crypto.createHash('md5').update(`${userId}-${originalName}-${timestamp}`).digest('hex').substring(0, 8)
+  const extension = path.extname(originalName) || '.jpg'
+  return `model_${timestamp}_${hash}${extension}`
+}
+
+// Save uploaded model image to local storage
+export async function saveModelImage(buffer: Buffer, originalName: string, userId: string): Promise<{ imagePath: string; filename: string }> {
+  try {
+    const filename = generateModelImageFilename(originalName, userId)
+    const filepath = path.join(MODEL_IMAGES_DIR, filename)
+    const publicPath = `/model-images/${filename}`
+
+    fs.writeFileSync(filepath, buffer)
+    
+    console.log(`Model image saved successfully: ${filename}`)
+    
+    return {
+      imagePath: publicPath,
+      filename: filename
+    }
+  } catch (error) {
+    console.error(`Error saving model image:`, error)
+    throw error
+  }
+}
+
+// Delete a model image file from local storage
+export async function deleteModelImage(filename: string): Promise<boolean> {
+  try {
+    const filepath = path.join(MODEL_IMAGES_DIR, filename)
+    if (fs.existsSync(filepath)) {
+      fs.unlinkSync(filepath)
+      console.log(`Model image deleted successfully: ${filename}`)
+      return true
+    }
+    return false
+  } catch (error) {
+    console.error(`Error deleting model image:`, error)
+    return false
+  }
+}
+
 // Get image stats
 export function getImageStats(): { totalImages: number; totalSize: number } {
   try {
@@ -170,6 +223,32 @@ export function getImageStats(): { totalImages: number; totalSize: number } {
     }
   } catch (error) {
     console.error('Error getting image stats:', error)
+    return { totalImages: 0, totalSize: 0 }
+  }
+}
+
+// Get model image stats
+export function getModelImageStats(): { totalImages: number; totalSize: number } {
+  try {
+    if (!fs.existsSync(MODEL_IMAGES_DIR)) {
+      return { totalImages: 0, totalSize: 0 }
+    }
+    
+    const files = fs.readdirSync(MODEL_IMAGES_DIR)
+    let totalSize = 0
+    
+    files.forEach(file => {
+      const filepath = path.join(MODEL_IMAGES_DIR, file)
+      const stats = fs.statSync(filepath)
+      totalSize += stats.size
+    })
+
+    return {
+      totalImages: files.length,
+      totalSize
+    }
+  } catch (error) {
+    console.error('Error getting model image stats:', error)
     return { totalImages: 0, totalSize: 0 }
   }
 }
