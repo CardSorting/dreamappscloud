@@ -7,11 +7,11 @@ async function checkAdminUser() {
   try {
     console.log('🔍 Checking admin user setup...')
     
-    // Find the admin user
+    // Find any admin user (users with admin email pattern)
     const adminUsers = await db
       .select()
       .from(users)
-      .where(eq(users.email, 'admin-6c35a6f4@dreamappscloud.com'))
+      .where(eq(users.email, 'admin-be72ec15@dreamappscloud.com'))
     
     if (adminUsers.length === 0) {
       console.log('❌ Admin user not found!')

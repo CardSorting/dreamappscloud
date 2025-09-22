@@ -12,9 +12,31 @@ export default function SignInPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
   const [demoUserCreated, setDemoUserCreated] = useState(false)
+  const [needsAdminSetup, setNeedsAdminSetup] = useState(false)
   const router = useRouter()
   const searchParams = useSearchParams()
   const callbackUrl = searchParams.get('callbackUrl') || '/'
+
+  // Check if system needs admin setup and redirect accordingly
+  useEffect(() => {
+    const checkSystemSetup = async () => {
+      try {
+        const response = await fetch('/api/admin/setup/check')
+        const data = await response.json()
+        if (response.ok && data.needsSetup) {
+          setNeedsAdminSetup(true)
+          // If system needs setup and user is trying to access admin, redirect to setup
+          if (callbackUrl.startsWith('/admin')) {
+            router.push('/admin-setup')
+            return
+          }
+        }
+      } catch (error) {
+        console.warn('Could not check system setup status:', error)
+      }
+    }
+    checkSystemSetup()
+  }, [callbackUrl, router])
 
   // Create demo user if it doesn't exist
   useEffect(() => {
@@ -45,7 +67,9 @@ export default function SignInPage() {
           const data = await response.json()
           
           if (response.ok && data.hasAdminAccess) {
-            router.push('/admin')
+            // If callbackUrl is an admin route, redirect there; otherwise go to admin dashboard
+            const isAdminCallback = callbackUrl.startsWith('/admin')
+            router.push(isAdminCallback ? callbackUrl : '/admin')
           } else {
             router.push(callbackUrl)
           }
@@ -74,7 +98,12 @@ export default function SignInPage() {
       if (result?.error) {
         // Provide more specific error messages based on the error type
         if (result.error === 'CredentialsSignin') {
-          setError('Invalid email or password. Please check your credentials and try again.')
+          // Check if this might be an admin setup issue
+          if (callbackUrl.startsWith('/admin')) {
+            setError('Invalid email or password. If you\'re trying to access the admin panel for the first time, the system may need to be set up. Please contact your system administrator.')
+          } else {
+            setError('Invalid email or password. Please check your credentials and try again.')
+          }
         } else if (result.error === 'CallbackRouteError') {
           setError('There was a problem with the authentication process. Please try again.')
         } else {
@@ -87,7 +116,9 @@ export default function SignInPage() {
           const data = await response.json()
           
           if (response.ok && data.hasAdminAccess) {
-            router.push('/admin')
+            // If callbackUrl is an admin route, redirect there; otherwise go to admin dashboard
+            const isAdminCallback = callbackUrl.startsWith('/admin')
+            router.push(isAdminCallback ? callbackUrl : '/admin')
           } else {
             router.push(callbackUrl)
           }
@@ -172,6 +203,16 @@ export default function SignInPage() {
               </div>
             )}
           </div>
+
+          {needsAdminSetup && (
+            <div className="text-sm text-gray-600 bg-blue-50 p-3 rounded-md border border-blue-200">
+              <strong>Admin Setup Required</strong><br />
+              The system needs to be set up with an admin user before you can access the admin panel.
+              <Link href="/admin-setup" className="block mt-2 text-blue-600 hover:text-blue-500 font-medium">
+                → Go to Admin Setup
+              </Link>
+            </div>
+          )}
 
           {error && error.includes('Invalid email or password') && (
             <div className="text-sm text-gray-600 bg-yellow-50 p-3 rounded-md border border-yellow-200">
