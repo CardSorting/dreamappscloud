@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Wand2, Download, Heart, Share2, Sparkles, Image as ImageIcon, Loader2, Plus, Settings, ChevronDown, X } from 'lucide-react'
 import Image from 'next/image'
+import CachedImage from '@/components/CachedImage'
+import { getAllImages, parseModelImages } from '@/lib/types'
 
 
 interface Model {
@@ -12,6 +14,7 @@ interface Model {
   description: string
   size_gb?: number
   architecture?: string
+  images?: string | any // Can be string (JSON) or ModelImages object
   recommended_resolutions?: Array<{
     label: string
     width: number
@@ -114,6 +117,7 @@ export default function TextToImageGenerator() {
               description: `${model.architecture?.toUpperCase() || 'SD'} - Size: ${model.size_gb?.toFixed(2) || 'Unknown'}GB`,
               size_gb: model.size_gb,
               architecture: model.architecture,
+              images: model.images, // Include images from the model data
               recommended_resolutions: model.recommended_resolutions,
               recommended_cfg: model.recommended_cfg,
               recommended_steps: model.recommended_steps,
@@ -353,6 +357,21 @@ export default function TextToImageGenerator() {
       return availableModels
     }
     return availableModels.filter(model => (model.architecture || 'sd15') === activeTab)
+  }
+
+  // Get model thumbnail using existing image system
+  const getModelThumbnail = (model: Model) => {
+    if (!model.images) {
+      return null // Return null to trigger fallback
+    }
+    
+    try {
+      const parsedImages = parseModelImages(model.images)
+      const allImages = getAllImages(parsedImages)
+      return allImages[0] || null
+    } catch {
+      return null
+    }
   }
 
   return (
@@ -809,6 +828,17 @@ export default function TextToImageGenerator() {
                     }`}
                   >
                     <div className="flex flex-col h-full">
+                      {/* Thumbnail Image */}
+                      <div className="relative w-full h-20 mb-3 rounded-lg overflow-hidden bg-gray-100">
+                        <CachedImage
+                          src={getModelThumbnail(model) || undefined}
+                          alt={`${model.name} thumbnail`}
+                          fill
+                          className="object-cover"
+                          fallback="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjZjNmNGY2Ii8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxOCIgZmlsbD0iIzllYTNhOCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZHk9Ii4zZW0iPkFJIE1vZGVsPC90ZXh0Pjwvc3ZnPg=="
+                        />
+                      </div>
+                      
                       <div className="flex items-start justify-between mb-2">
                         <div className="flex items-center gap-2">
                           <div className="font-medium text-gray-900 text-sm">{model.name}</div>
