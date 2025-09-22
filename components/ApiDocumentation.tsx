@@ -1,15 +1,18 @@
 'use client'
 
 import { useState } from 'react'
-import { Copy, Check, Code, Zap, Settings, BookOpen, Key, Shield, Clock, Users, Lightbulb } from 'lucide-react'
+import { Copy, Check, Code, Zap, Settings, BookOpen, Key, Shield, Clock, Users, Lightbulb, FileText, Terminal, Bot } from 'lucide-react'
 import { ApiDocContent } from '@/lib/apiDocsGenerator'
 
 interface ApiDocumentationProps {
   content: ApiDocContent
 }
 
+type LanguageTab = 'javascript' | 'python' | 'curl'
+
 export default function ApiDocumentation({ content }: ApiDocumentationProps) {
   const [copiedCode, setCopiedCode] = useState<string | null>(null)
+  const [activeLanguage, setActiveLanguage] = useState<LanguageTab>('javascript')
   
   // Destructure the generated content
   const { model, examples, parameters, features, triggerWords, modelSpecificTips } = content
@@ -27,7 +30,7 @@ export default function ApiDocumentation({ content }: ApiDocumentationProps) {
   // Use generated examples
   const { generateImage, listModels, checkStatus, createApiKey, javascript, python } = examples
 
-  const CodeBlock = ({ code, language, id, title }: { code: string, language: string, id: string, title?: string }) => (
+  const CodeBlock = ({ code, language, id, title, aiPrompt }: { code: string, language: string, id: string, title?: string, aiPrompt?: string }) => (
     <div className="relative">
       {title && (
         <div className="flex items-center justify-between mb-3">
@@ -43,8 +46,132 @@ export default function ApiDocumentation({ content }: ApiDocumentationProps) {
       >
         {copiedCode === id ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
       </button>
+      {aiPrompt && (
+        <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+          <div className="flex items-start space-x-2">
+            <Bot className="w-4 h-4 text-blue-600 mt-0.5 flex-shrink-0" />
+            <div className="flex-1">
+              <p className="text-xs text-blue-800 font-medium mb-1">AI Assistant Prompt:</p>
+              <p className="text-xs text-blue-700">{aiPrompt}</p>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
+
+  const LanguageSelector = () => (
+    <div className="flex space-x-1 bg-gray-100 p-1 rounded-lg mb-6">
+      {[
+        { key: 'javascript', label: 'JavaScript', icon: FileText },
+        { key: 'python', label: 'Python', icon: Code },
+        { key: 'curl', label: 'cURL', icon: Terminal }
+      ].map(({ key, label, icon: Icon }) => (
+        <button
+          key={key}
+          onClick={() => setActiveLanguage(key as LanguageTab)}
+          className={`flex items-center space-x-2 px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 ${
+            activeLanguage === key
+              ? 'bg-white text-gray-900 shadow-sm'
+              : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+          }`}
+        >
+          <Icon className="w-4 h-4" />
+          <span>{label}</span>
+        </button>
+      ))}
+    </div>
+  )
+
+  const getLanguageSpecificExample = () => {
+    const { generateImage, listModels, checkStatus, createApiKey, javascript, python } = examples
+    
+    // Extract API key from generateImage example safely
+    const apiKeyMatch = examples.generateImage.match(/Authorization: (.+)/);
+    const apiKey = apiKeyMatch ? apiKeyMatch[1] : 'sk-abc12345-def67890ghijklmnop';
+    
+    switch (activeLanguage) {
+      case 'javascript':
+        return {
+          generateImage: javascript,
+          listModels: `const response = await fetch('http://localhost:3000/api/models', {
+  headers: {
+    'Authorization': '${apiKey}'
+  }
+});
+const models = await response.json();
+console.log(models);`,
+          checkStatus: `const response = await fetch('http://localhost:3000/api/generate-image', {
+  headers: {
+    'Authorization': '${apiKey}'
+  }
+});
+const status = await response.json();
+console.log(status);`,
+          createApiKey: `const response = await fetch('http://localhost:3000/api/api-keys', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'Cookie': 'your-session-cookie'
+  },
+  body: JSON.stringify({
+    name: "My API Key for ${model.name}",
+    expiresAt: "2024-12-31T23:59:59Z"
+  })
+});
+const apiKey = await response.json();
+console.log(apiKey);`
+        }
+      case 'python':
+        return {
+          generateImage: python,
+          listModels: `import requests
+
+url = "http://localhost:3000/api/models"
+headers = {
+    "Authorization": "${apiKey}"
+}
+
+response = requests.get(url, headers=headers)
+models = response.json()
+print(models)`,
+          checkStatus: `import requests
+
+url = "http://localhost:3000/api/generate-image"
+headers = {
+    "Authorization": "${apiKey}"
+}
+
+response = requests.get(url, headers=headers)
+status = response.json()
+print(status)`,
+          createApiKey: `import requests
+
+url = "http://localhost:3000/api/api-keys"
+headers = {
+    "Content-Type": "application/json",
+    "Cookie": "your-session-cookie"
+}
+data = {
+    "name": "My API Key for ${model.name}",
+    "expiresAt": "2024-12-31T23:59:59Z"
+}
+
+response = requests.post(url, json=data, headers=headers)
+api_key = response.json()
+print(api_key)`
+        }
+      case 'curl':
+        return {
+          generateImage,
+          listModels,
+          checkStatus,
+          createApiKey
+        }
+      default:
+        return examples
+    }
+  }
 
   return (
     <div className="max-w-5xl mx-auto space-y-8">
@@ -86,6 +213,9 @@ export default function ApiDocumentation({ content }: ApiDocumentationProps) {
           <h2 className="text-2xl font-bold text-gray-900">Quick Start</h2>
         </div>
         
+        {/* Language Selector */}
+        <LanguageSelector />
+        
         <div className="space-y-6">
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
             <h3 className="font-semibold text-blue-900 mb-2">1. Get Your API Key</h3>
@@ -93,10 +223,11 @@ export default function ApiDocumentation({ content }: ApiDocumentationProps) {
               First, you&apos;ll need to create an API key to authenticate your requests.
             </p>
             <CodeBlock 
-              code={createApiKey} 
-              language="bash" 
+              code={getLanguageSpecificExample().createApiKey} 
+              language={activeLanguage === 'curl' ? 'bash' : activeLanguage}
               id="create-api-key"
               title="Create API Key"
+              aiPrompt={`Copy this code to your ${activeLanguage === 'curl' ? 'terminal' : activeLanguage} project and run it to create an API key for the ${model.name} model.`}
             />
           </div>
 
@@ -106,10 +237,11 @@ export default function ApiDocumentation({ content }: ApiDocumentationProps) {
               Use your API key to generate images with the {model.name} model.
             </p>
             <CodeBlock 
-              code={generateImage} 
-              language="bash" 
+              code={getLanguageSpecificExample().generateImage} 
+              language={activeLanguage === 'curl' ? 'bash' : activeLanguage}
               id="generate-image"
               title="Generate Image"
+              aiPrompt={`Copy this code to generate images using the ${model.name} model. Replace the API key with your actual key and modify the prompt as needed.`}
             />
           </div>
         </div>
@@ -119,25 +251,45 @@ export default function ApiDocumentation({ content }: ApiDocumentationProps) {
       <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
         <div className="flex items-center space-x-3 mb-6">
           <Code className="w-6 h-6 text-purple-500" />
-          <h2 className="text-2xl font-bold text-gray-900">Code Examples</h2>
+          <h2 className="text-2xl font-bold text-gray-900">Complete Code Examples</h2>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        {/* Language Selector */}
+        <LanguageSelector />
+
+        <div className="space-y-6">
           <div>
+            <h3 className="text-lg font-semibold text-gray-900 mb-3">Image Generation Example</h3>
             <CodeBlock 
-              code={javascript} 
-              language="javascript" 
-              id="js-example"
-              title="JavaScript"
+              code={getLanguageSpecificExample().generateImage} 
+              language={activeLanguage === 'curl' ? 'bash' : activeLanguage}
+              id="complete-generate-example"
+              title={`${activeLanguage.charAt(0).toUpperCase() + activeLanguage.slice(1)} Example`}
+              aiPrompt={`This is a complete working example for ${activeLanguage === 'curl' ? 'terminal/command line' : activeLanguage}. Copy and paste this code, replace the API key with your actual key, and run it to generate images with the ${model.name} model.`}
             />
           </div>
-          <div>
-            <CodeBlock 
-              code={python} 
-              language="python" 
-              id="python-example"
-              title="Python"
-            />
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div>
+              <h3 className="text-lg font-semibold text-gray-900 mb-3">List Available Models</h3>
+              <CodeBlock 
+                code={getLanguageSpecificExample().listModels} 
+                language={activeLanguage === 'curl' ? 'bash' : activeLanguage}
+                id="list-models-example"
+                title="List Models"
+                aiPrompt={`Copy this code to list all available AI models in your ${activeLanguage === 'curl' ? 'terminal' : activeLanguage} application.`}
+              />
+            </div>
+            <div>
+              <h3 className="text-lg font-semibold text-gray-900 mb-3">Check Service Status</h3>
+              <CodeBlock 
+                code={getLanguageSpecificExample().checkStatus} 
+                language={activeLanguage === 'curl' ? 'bash' : activeLanguage}
+                id="check-status-example"
+                title="Check Status"
+                aiPrompt={`Copy this code to check the service status and queue health in your ${activeLanguage === 'curl' ? 'terminal' : activeLanguage} application.`}
+              />
+            </div>
           </div>
         </div>
       </div>
@@ -146,8 +298,11 @@ export default function ApiDocumentation({ content }: ApiDocumentationProps) {
       <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
         <div className="flex items-center space-x-3 mb-6">
           <Settings className="w-6 h-6 text-indigo-500" />
-          <h2 className="text-2xl font-bold text-gray-900">API Endpoints</h2>
+          <h2 className="text-2xl font-bold text-gray-900">API Endpoints Reference</h2>
         </div>
+
+        {/* Language Selector */}
+        <LanguageSelector />
 
         <div className="space-y-6">
           <div className="border border-gray-200 rounded-lg p-6">
@@ -157,9 +312,11 @@ export default function ApiDocumentation({ content }: ApiDocumentationProps) {
             </div>
             <p className="text-gray-600 mb-4">Generate images using AI models with queue-based processing.</p>
             <CodeBlock 
-              code={generateImage} 
-              language="bash" 
+              code={getLanguageSpecificExample().generateImage} 
+              language={activeLanguage === 'curl' ? 'bash' : activeLanguage}
               id="endpoint-generate"
+              title={`${activeLanguage.charAt(0).toUpperCase() + activeLanguage.slice(1)} Implementation`}
+              aiPrompt={`Copy this code to implement the POST /api/generate-image endpoint in your ${activeLanguage === 'curl' ? 'terminal' : activeLanguage} application.`}
             />
           </div>
 
@@ -170,9 +327,11 @@ export default function ApiDocumentation({ content }: ApiDocumentationProps) {
             </div>
             <p className="text-gray-600 mb-4">List all available AI models with filtering options.</p>
             <CodeBlock 
-              code={listModels} 
-              language="bash" 
+              code={getLanguageSpecificExample().listModels} 
+              language={activeLanguage === 'curl' ? 'bash' : activeLanguage}
               id="endpoint-models"
+              title={`${activeLanguage.charAt(0).toUpperCase() + activeLanguage.slice(1)} Implementation`}
+              aiPrompt={`Copy this code to implement the GET /api/models endpoint in your ${activeLanguage === 'curl' ? 'terminal' : activeLanguage} application.`}
             />
           </div>
 
@@ -183,10 +342,88 @@ export default function ApiDocumentation({ content }: ApiDocumentationProps) {
             </div>
             <p className="text-gray-600 mb-4">Check service status and queue health.</p>
             <CodeBlock 
-              code={checkStatus} 
-              language="bash" 
+              code={getLanguageSpecificExample().checkStatus} 
+              language={activeLanguage === 'curl' ? 'bash' : activeLanguage}
               id="endpoint-status"
+              title={`${activeLanguage.charAt(0).toUpperCase() + activeLanguage.slice(1)} Implementation`}
+              aiPrompt={`Copy this code to implement the GET /api/generate-image status endpoint in your ${activeLanguage === 'curl' ? 'terminal' : activeLanguage} application.`}
             />
+          </div>
+        </div>
+      </div>
+
+      {/* AI Assistant Integration */}
+      <div className="bg-gradient-to-br from-purple-50 to-blue-50 rounded-2xl shadow-sm border border-purple-200 p-8">
+        <div className="flex items-center space-x-3 mb-6">
+          <Bot className="w-6 h-6 text-purple-600" />
+          <h2 className="text-2xl font-bold text-gray-900">AI Assistant Integration</h2>
+        </div>
+        
+        <div className="bg-white rounded-xl p-6 border border-purple-100">
+          <h3 className="text-lg font-semibold text-gray-900 mb-4">Copy-Paste Ready Prompts</h3>
+          <p className="text-gray-600 mb-6">
+            Use these pre-formatted prompts with your AI assistant to quickly implement the {model.name} API integration.
+          </p>
+          
+          <div className="space-y-4">
+            <div className="bg-gray-50 rounded-lg p-4 border">
+              <h4 className="font-medium text-gray-900 mb-2">ChatGPT/Claude Prompt:</h4>
+              <div className="relative">
+                <pre className="bg-gray-900 text-gray-100 p-4 rounded-lg overflow-x-auto text-sm">
+                  <code>{`I need to integrate the ${model.name} AI model API into my ${activeLanguage === 'curl' ? 'command line script' : activeLanguage} project. Here's the API documentation:
+
+Model: ${model.name}
+Category: ${model.category}
+Creator: ${model.creator}
+Description: ${model.description}
+
+API Endpoint: http://localhost:3000/api/generate-image
+Authentication: API Key required
+
+Sample request for ${activeLanguage}:
+${getLanguageSpecificExample().generateImage}
+
+Please help me:
+1. Set up the authentication
+2. Handle the response properly
+3. Add error handling
+4. Optimize for production use`}</code>
+                </pre>
+                <button
+                  onClick={() => copyToClipboard(`I need to integrate the ${model.name} AI model API into my ${activeLanguage === 'curl' ? 'command line script' : activeLanguage} project. Here's the API documentation:
+
+Model: ${model.name}
+Category: ${model.category}
+Creator: ${model.creator}
+Description: ${model.description}
+
+API Endpoint: http://localhost:3000/api/generate-image
+Authentication: API Key required
+
+Sample request for ${activeLanguage}:
+${getLanguageSpecificExample().generateImage}
+
+Please help me:
+1. Set up the authentication
+2. Handle the response properly
+3. Add error handling
+4. Optimize for production use`, 'ai-prompt')}
+                  className="absolute top-3 right-3 p-2 text-gray-400 hover:text-white bg-gray-800 hover:bg-gray-700 rounded-lg transition-colors"
+                >
+                  {copiedCode === 'ai-prompt' ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+            
+            <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
+              <h4 className="font-medium text-blue-900 mb-2">Quick Implementation Guide:</h4>
+              <ul className="text-blue-800 text-sm space-y-1">
+                <li>• Copy the prompt above and paste it into your AI assistant</li>
+                <li>• The AI will provide complete, production-ready code</li>
+                <li>• Customize the parameters based on your specific needs</li>
+                <li>• Test with the provided examples before deploying</li>
+              </ul>
+            </div>
           </div>
         </div>
       </div>
