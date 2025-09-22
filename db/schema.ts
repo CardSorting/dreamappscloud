@@ -180,6 +180,20 @@ export const generatedImages = sqliteTable('generated_images', {
   updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date())
 })
 
+export const apiKeys = sqliteTable('api_keys', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(), // User-friendly name for the API key
+  keyHash: text('key_hash').notNull(), // Hashed version of the API key for storage
+  keyPrefix: text('key_prefix').notNull(), // First 8 characters for display (e.g., "sk-12345678")
+  lastUsed: integer('last_used', { mode: 'timestamp' }),
+  usageCount: integer('usage_count').notNull().default(0),
+  isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
+  expiresAt: integer('expires_at', { mode: 'timestamp' }), // Optional expiration
+  createdAt: integer('created_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
+  updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date())
+})
+
 // Type exports for TypeScript
 export type Category = typeof categories.$inferSelect
 export type NewCategory = typeof categories.$inferInsert
@@ -215,3 +229,5 @@ export type UserWishlistItem = typeof userWishlist.$inferSelect
 export type NewUserWishlistItem = typeof userWishlist.$inferInsert
 export type GeneratedImage = typeof generatedImages.$inferSelect
 export type NewGeneratedImage = typeof generatedImages.$inferInsert
+export type ApiKey = typeof apiKeys.$inferSelect
+export type NewApiKey = typeof apiKeys.$inferInsert

@@ -35,7 +35,7 @@ export default function ApiDemoTab({ model }: ApiDemoTabProps) {
 
   const generateImageExample = `curl -X POST http://localhost:3000/api/generate-image \\
   -H "Content-Type: application/json" \\
-  -H "Authorization: Bearer YOUR_SESSION_TOKEN" \\
+  -H "Authorization: sk-abc12345-def67890ghijklmnop" \\
   -d '{
     "prompt": "a beautiful landscape with ${model.trainedWords?.[0] || 'mountains'} in the background, masterpiece, best quality",
     "negativePrompt": "blurry, low quality, distorted",
@@ -50,17 +50,19 @@ export default function ApiDemoTab({ model }: ApiDemoTabProps) {
   }'`
 
   const listModelsExample = `curl -X GET http://localhost:3000/api/models \\
-  -H "Content-Type: application/json"`
+  -H "Content-Type: application/json" \\
+  -H "Authorization: sk-abc12345-def67890ghijklmnop"`
 
   const checkStatusExample = `curl -X GET http://localhost:3000/api/generate-image \\
-  -H "Content-Type: application/json"`
+  -H "Content-Type: application/json" \\
+  -H "Authorization: sk-abc12345-def67890ghijklmnop"`
 
   const javascriptExample = `// Using fetch API
 const response = await fetch('http://localhost:3000/api/generate-image', {
   method: 'POST',
   headers: {
     'Content-Type': 'application/json',
-    'Authorization': 'Bearer YOUR_SESSION_TOKEN'
+    'Authorization': 'sk-abc12345-def67890ghijklmnop'
   },
   body: JSON.stringify({
     prompt: "a beautiful landscape with ${model.trainedWords?.[0] || 'mountains'}, masterpiece, best quality",
@@ -84,7 +86,7 @@ console.log(result);`
 url = "http://localhost:3000/api/generate-image"
 headers = {
     "Content-Type": "application/json",
-    "Authorization": "Bearer YOUR_SESSION_TOKEN"
+    "Authorization": "sk-abc12345-def67890ghijklmnop"
 }
 data = {
     "prompt": "a beautiful landscape with ${model.trainedWords?.[0] || 'mountains'}, masterpiece, best quality",
@@ -247,11 +249,14 @@ print(result)`
                 <div className="p-4 bg-gray-50 rounded-lg">
                   <h4 className="font-semibold text-gray-900 mb-2">Authentication</h4>
                   <p className="text-sm text-gray-600">
-                    All API requests require authentication. Include your session token in the Authorization header:
+                    All API requests require authentication using API keys. Include your API key in the Authorization header:
                   </p>
                   <code className="block mt-2 p-2 bg-gray-200 rounded text-sm">
-                    Authorization: Bearer YOUR_SESSION_TOKEN
+                    Authorization: sk-abc12345-def67890ghijklmnop
                   </code>
+                  <p className="text-xs text-gray-500 mt-2">
+                    API keys start with &quot;sk-&quot; and can be generated in your user profile settings.
+                  </p>
                 </div>
 
                 <div className="p-4 bg-gray-50 rounded-lg">
@@ -278,6 +283,21 @@ print(result)`
                     <li>• <strong>Queue System:</strong> Handles multiple concurrent requests</li>
                     <li>• <strong>Streaming:</strong> Optimized for fast generation</li>
                   </ul>
+                </div>
+
+                <div className="p-4 bg-gray-50 rounded-lg">
+                  <h4 className="font-semibold text-gray-900 mb-2">API Key Management</h4>
+                  <p className="text-sm text-gray-600 mb-2">
+                    Generate and manage your API keys:
+                  </p>
+                  <div className="text-xs text-gray-600 space-y-1">
+                    <div><strong>Create:</strong> POST /api/api-keys</div>
+                    <div><strong>List:</strong> GET /api/api-keys</div>
+                    <div><strong>Delete:</strong> DELETE /api/api-keys/{`{id}`}</div>
+                  </div>
+                  <p className="text-xs text-gray-500 mt-2">
+                    API keys are shown only once when created. Keep them secure and never share them publicly.
+                  </p>
                 </div>
 
                 <div className="p-4 bg-gray-50 rounded-lg">

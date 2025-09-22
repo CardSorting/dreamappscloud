@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getCurrentSession } from '@/lib/auth'
+import { authenticateRequest } from '@/lib/authApi'
 import { db } from '@/db'
 import { generatedImages } from '@/db/schema'
 import crypto from 'crypto'
@@ -16,10 +16,10 @@ import { dreamfastBridge } from '@/lib/dreamfastBridge'
 
 export async function POST(request: NextRequest) {
   try {
-    const session = await getCurrentSession()
+    const auth = await authenticateRequest(request)
     
-    if (!session) {
-      console.log('No session found for image generation')
+    if (!auth) {
+      console.log('No valid authentication found for image generation')
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
@@ -114,8 +114,8 @@ export async function POST(request: NextRequest) {
         const jobId = await queueManager.addJob(
           jobParams,
           {
-            userId: session.user.id,
-            sessionId: session.user.id, // Use user ID as session identifier
+            userId: auth.userId,
+            sessionId: auth.userId, // Use user ID as session identifier
             isPublic
           },
           priority
@@ -161,7 +161,7 @@ export async function POST(request: NextRequest) {
         // Save to database
         const newImage = await db.insert(generatedImages).values({
           id: imageId,
-          userId: session.user.id,
+          userId: auth.userId,
           prompt,
           negativePrompt,
           imagePath: publicPath,

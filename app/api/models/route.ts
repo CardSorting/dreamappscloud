@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { authenticateRequest } from '@/lib/authApi'
 import { db } from '@/db'
 import { aiModels } from '@/db/schema'
 import { parseModelImages } from '@/lib/types'
@@ -7,6 +8,12 @@ import { eq, like, or, and } from 'drizzle-orm'
 // GET /api/models - Get all models with images
 export async function GET(request: NextRequest) {
   try {
+    const auth = await authenticateRequest(request)
+    
+    if (!auth) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
     const { searchParams } = new URL(request.url)
     const search = searchParams.get('search')
     const category = searchParams.get('category')
