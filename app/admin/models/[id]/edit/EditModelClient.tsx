@@ -10,38 +10,13 @@ import {
   X,
   AlertCircle,
   Upload,
-  Image as ImageIcon
+  Image as ImageIcon,
+  Monitor,
+  Grid3X3,
+  Images
 } from 'lucide-react'
 import Link from 'next/link'
-
-interface AIModel {
-  id: string
-  name: string
-  creator: string
-  category: string
-  modelType: string
-  baseModel: string
-  description: string
-  longDescription: string
-  version: string
-  modelPath?: string
-  trainedWords: string[]
-  tags: string[]
-  images: string[]
-  rating: number
-  ratingCount: number
-  favoriteCount: number
-  commentCount: number
-  nsfw: boolean
-  isFeatured: boolean
-  isEditorChoice: boolean
-  isTrending: boolean
-  isNewRelease: boolean
-  releaseDate: string
-  lastUpdated: string
-  createdAt: string
-  updatedAt: string
-}
+import { AIModel, ModelImages, parseModelImages, serializeModelImages, getAllImages } from '@/lib/types'
 
 interface EditModelClientProps {
   modelId: string
@@ -56,6 +31,7 @@ export default function EditModelClient({ modelId }: EditModelClientProps) {
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [formData, setFormData] = useState<Partial<AIModel>>({})
+  const [activeImageTab, setActiveImageTab] = useState<'header' | 'carousel' | 'gallery'>('header')
 
   useEffect(() => {
     fetchModel()
@@ -77,8 +53,13 @@ export default function EditModelClient({ modelId }: EditModelClientProps) {
       }
 
       const data = await response.json()
-      setModel(data)
-      setFormData(data)
+      // Parse images from legacy format if needed
+      const processedData = {
+        ...data,
+        images: parseModelImages(data.images)
+      }
+      setModel(processedData)
+      setFormData(processedData)
       setError(null)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load model')
@@ -93,12 +74,18 @@ export default function EditModelClient({ modelId }: EditModelClientProps) {
     
     try {
       setSaving(true)
+      // Serialize images for API
+      const submitData = {
+        ...formData,
+        images: serializeModelImages(formData.images as ModelImages)
+      }
+      
       const response = await fetch(`/api/admin/models/${modelId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(submitData),
       })
 
       if (!response.ok) {
@@ -154,20 +141,61 @@ export default function EditModelClient({ modelId }: EditModelClientProps) {
     }))
   }
 
-  const addImage = (imageUrl: string) => {
-    if (imageUrl.trim() && !formData.images?.includes(imageUrl.trim())) {
-      setFormData(prev => ({
-        ...prev,
-        images: [...(prev.images || []), imageUrl.trim()]
-      }))
+  const addImage = (imageUrl: string, imageType: 'header' | 'carousel' | 'gallery' = 'gallery') => {
+    if (imageUrl.trim()) {
+      setFormData(prev => {
+        const currentImages = prev.images as ModelImages || { header: [], carousel: [], gallery: [] }
+        const currentTypeImages = currentImages[imageType] || []
+        
+        // Check if image already exists in any category
+        const allImages = getAllImages(currentImages)
+        if (allImages.includes(imageUrl.trim())) {
+          return prev
+        }
+        
+        return {
+          ...prev,
+          images: {
+            ...currentImages,
+            [imageType]: [...currentTypeImages, imageUrl.trim()]
+          }
+        }
+      })
     }
   }
 
-  const removeImage = (imageToRemove: string) => {
-    setFormData(prev => ({
-      ...prev,
-      images: (prev.images || []).filter(image => image !== imageToRemove)
-    }))
+  const removeImage = (imageToRemove: string, imageType: 'header' | 'carousel' | 'gallery') => {
+    setFormData(prev => {
+      const currentImages = prev.images as ModelImages || { header: [], carousel: [], gallery: [] }
+      return {
+        ...prev,
+        images: {
+          ...currentImages,
+          [imageType]: (currentImages[imageType] || []).filter(image => image !== imageToRemove)
+        }
+      }
+    })
+  }
+
+  const moveImage = (imageUrl: string, fromType: 'header' | 'carousel' | 'gallery', toType: 'header' | 'carousel' | 'gallery') => {
+    setFormData(prev => {
+      const currentImages = prev.images as ModelImages || { header: [], carousel: [], gallery: [] }
+      
+      // Remove from source
+      const updatedSource = {
+        ...currentImages,
+        [fromType]: (currentImages[fromType] || []).filter(image => image !== imageUrl)
+      }
+      
+      // Add to destination
+      return {
+        ...prev,
+        images: {
+          ...updatedSource,
+          [toType]: [...(updatedSource[toType] || []), imageUrl]
+        }
+      }
+    })
   }
 
   const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -205,8 +233,8 @@ export default function EditModelClient({ modelId }: EditModelClientProps) {
 
       const result = await response.json()
       
-      // Add the uploaded image to the model images
-      addImage(result.imageUrl)
+      // Add the uploaded image to the active image type
+      addImage(result.imageUrl, activeImageTab)
       
       // Clear the file input
       if (fileInputRef.current) {
@@ -506,22 +534,97 @@ export default function EditModelClient({ modelId }: EditModelClientProps) {
                 Model Images
               </h2>
               
+              {/* Image Type Tabs */}
+              <div className="flex space-x-1 mb-6 bg-gray-100 dark:bg-gray-700 rounded-lg p-1">
+                <button
+                  type="button"
+                  onClick={() => setActiveImageTab('header')}
+                  className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                    activeImageTab === 'header'
+                      ? 'bg-white dark:bg-gray-600 text-gray-900 dark:text-white shadow-sm'
+                      : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
+                  }`}
+                >
+                  <Monitor className="w-4 h-4" />
+                  Header
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveImageTab('carousel')}
+                  className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                    activeImageTab === 'carousel'
+                      ? 'bg-white dark:bg-gray-600 text-gray-900 dark:text-white shadow-sm'
+                      : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
+                  }`}
+                >
+                  <Grid3X3 className="w-4 h-4" />
+                  Carousel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveImageTab('gallery')}
+                  className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                    activeImageTab === 'gallery'
+                      ? 'bg-white dark:bg-gray-600 text-gray-900 dark:text-white shadow-sm'
+                      : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
+                  }`}
+                >
+                  <Images className="w-4 h-4" />
+                  Gallery
+                </button>
+              </div>
+
+              {/* Active Tab Content */}
               <div className="space-y-4">
+                {/* Image Grid */}
                 <div className="grid grid-cols-2 gap-2">
-                  {(formData.images || []).map((image, index) => (
+                  {((formData.images as ModelImages)?.[activeImageTab] || []).map((image, index) => (
                     <div key={index} className="relative group">
                       <img
                         src={image}
-                        alt={`Model image ${index + 1}`}
+                        alt={`${activeImageTab} image ${index + 1}`}
                         className="w-full h-24 object-cover rounded-lg"
                       />
                       <button
                         type="button"
-                        onClick={() => removeImage(image)}
+                        onClick={() => removeImage(image, activeImageTab)}
                         className="absolute top-1 right-1 p-1 bg-red-600 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
                       >
                         <X className="w-3 h-3" />
                       </button>
+                      {/* Move buttons for other tabs */}
+                      <div className="absolute top-1 left-1 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        {activeImageTab !== 'header' && (
+                          <button
+                            type="button"
+                            onClick={() => moveImage(image, activeImageTab, 'header')}
+                            className="p-1 bg-blue-600 text-white rounded-full"
+                            title="Move to Header"
+                          >
+                            <Monitor className="w-3 h-3" />
+                          </button>
+                        )}
+                        {activeImageTab !== 'carousel' && (
+                          <button
+                            type="button"
+                            onClick={() => moveImage(image, activeImageTab, 'carousel')}
+                            className="p-1 bg-green-600 text-white rounded-full"
+                            title="Move to Carousel"
+                          >
+                            <Grid3X3 className="w-3 h-3" />
+                          </button>
+                        )}
+                        {activeImageTab !== 'gallery' && (
+                          <button
+                            type="button"
+                            onClick={() => moveImage(image, activeImageTab, 'gallery')}
+                            className="p-1 bg-purple-600 text-white rounded-full"
+                            title="Move to Gallery"
+                          >
+                            <Images className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -530,7 +633,7 @@ export default function EditModelClient({ modelId }: EditModelClientProps) {
                 <div className="space-y-3">
                   <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
                     <ImageIcon className="w-4 h-4" />
-                    <span>Add images to your model</span>
+                    <span>Add {activeImageTab} images to your model</span>
                   </div>
                   
                   {/* File Upload */}
@@ -566,11 +669,11 @@ export default function EditModelClient({ modelId }: EditModelClientProps) {
                   <div className="flex gap-2">
                     <input
                       type="url"
-                      placeholder="Or add image URL"
+                      placeholder={`Or add ${activeImageTab} image URL`}
                       onKeyPress={(e) => {
                         if (e.key === 'Enter') {
                           e.preventDefault()
-                          addImage(e.currentTarget.value)
+                          addImage(e.currentTarget.value, activeImageTab)
                           e.currentTarget.value = ''
                         }
                       }}
@@ -580,7 +683,7 @@ export default function EditModelClient({ modelId }: EditModelClientProps) {
                       type="button"
                       onClick={(e) => {
                         const input = e.currentTarget.previousElementSibling as HTMLInputElement
-                        addImage(input.value)
+                        addImage(input.value, activeImageTab)
                         input.value = ''
                       }}
                       className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"

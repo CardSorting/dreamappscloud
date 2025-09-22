@@ -19,35 +19,7 @@ import {
   Image as ImageIcon
 } from 'lucide-react'
 import Link from 'next/link'
-
-interface AIModel {
-  id: string
-  name: string
-  creator: string
-  category: string
-  modelType: string
-  baseModel: string
-  description: string
-  longDescription: string
-  version: string
-  modelPath?: string
-  trainedWords: string[]
-  tags: string[]
-  images: string[]
-  rating: number
-  ratingCount: number
-  favoriteCount: number
-  commentCount: number
-  nsfw: boolean
-  isFeatured: boolean
-  isEditorChoice: boolean
-  isTrending: boolean
-  isNewRelease: boolean
-  releaseDate: string
-  lastUpdated: string
-  createdAt: string
-  updatedAt: string
-}
+import { AIModel, ModelImages, parseModelImages, getAllImages } from '@/lib/types'
 
 interface ModelDetailClientProps {
   modelId: string
@@ -83,8 +55,13 @@ export default function ModelDetailClient({ modelId }: ModelDetailClientProps) {
       }
 
       const data = await response.json()
-      setModel(data)
-      setEditForm(data)
+      // Parse images from legacy format if needed
+      const processedData = {
+        ...data,
+        images: parseModelImages(data.images)
+      }
+      setModel(processedData)
+      setEditForm(processedData)
       setError(null)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load model')
@@ -184,19 +161,45 @@ export default function ModelDetailClient({ modelId }: ModelDetailClientProps) {
   }
 
   const addImage = (imageUrl: string) => {
-    if (imageUrl.trim() && !editForm.images?.includes(imageUrl.trim())) {
-      setEditForm(prev => ({
-        ...prev,
-        images: [...(prev.images || []), imageUrl.trim()]
-      }))
+    if (imageUrl.trim()) {
+      setEditForm(prev => {
+        const currentImages = prev.images as ModelImages || { header: [], carousel: [], gallery: [] }
+        const allImages = getAllImages(currentImages)
+        
+        if (allImages.includes(imageUrl.trim())) {
+          return prev
+        }
+        
+        return {
+          ...prev,
+          images: {
+            ...currentImages,
+            gallery: [...currentImages.gallery, imageUrl.trim()]
+          }
+        }
+      })
     }
   }
 
   const removeImage = (imageToRemove: string) => {
-    setEditForm(prev => ({
-      ...prev,
-      images: (prev.images || []).filter(image => image !== imageToRemove)
-    }))
+    setEditForm(prev => {
+      const currentImages = prev.images as ModelImages || { header: [], carousel: [], gallery: [] }
+      
+      // Find and remove from the appropriate category
+      const updatedImages = { ...currentImages }
+      if (updatedImages.header.includes(imageToRemove)) {
+        updatedImages.header = updatedImages.header.filter((img: string) => img !== imageToRemove)
+      } else if (updatedImages.carousel.includes(imageToRemove)) {
+        updatedImages.carousel = updatedImages.carousel.filter((img: string) => img !== imageToRemove)
+      } else if (updatedImages.gallery.includes(imageToRemove)) {
+        updatedImages.gallery = updatedImages.gallery.filter((img: string) => img !== imageToRemove)
+      }
+      
+      return {
+        ...prev,
+        images: updatedImages
+      }
+    })
   }
 
   if (loading) {
@@ -583,7 +586,7 @@ export default function ModelDetailClient({ modelId }: ModelDetailClientProps) {
             {isEditing ? (
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-2">
-                  {(editForm.images || []).map((image, index) => (
+                  {getAllImages(editForm.images as any || { header: [], carousel: [], gallery: [] }).map((image, index) => (
                     <div key={index} className="relative group">
                       <img
                         src={image}
@@ -627,7 +630,7 @@ export default function ModelDetailClient({ modelId }: ModelDetailClientProps) {
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-2">
-                {model.images.map((image, index) => (
+                {getAllImages(model.images || { header: [], carousel: [], gallery: [] }).map((image, index) => (
                   <img
                     key={index}
                     src={image}

@@ -18,35 +18,7 @@ import {
   Sparkles
 } from 'lucide-react'
 import Link from 'next/link'
-
-interface AIModel {
-  id: string
-  name: string
-  creator: string
-  category: string
-  modelType: string
-  baseModel: string
-  description: string
-  longDescription: string
-  version: string
-  modelPath?: string
-  trainedWords: string[]
-  tags: string[]
-  images: string[]
-  rating: number
-  ratingCount: number
-  favoriteCount: number
-  commentCount: number
-  nsfw: boolean
-  isFeatured: boolean
-  isEditorChoice: boolean
-  isTrending: boolean
-  isNewRelease: boolean
-  releaseDate: string
-  lastUpdated: string
-  createdAt: string
-  updatedAt: string
-}
+import { AIModel, parseModelImages, getAllImages } from '@/lib/types'
 
 interface ModelsResponse {
   models: AIModel[]

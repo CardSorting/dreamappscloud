@@ -11,6 +11,7 @@ import {
   Image as ImageIcon
 } from 'lucide-react'
 import Link from 'next/link'
+import { ModelImages, serializeModelImages } from '@/lib/types'
 
 interface NewModelForm {
   name: string
@@ -24,7 +25,7 @@ interface NewModelForm {
   modelPath: string
   trainedWords: string[]
   tags: string[]
-  images: string[]
+  images: ModelImages
   nsfw: boolean
   isFeatured: boolean
   isEditorChoice: boolean
@@ -48,13 +49,13 @@ export default function NewModelClient() {
     modelPath: '',
     trainedWords: [],
     tags: [],
-    images: [],
+    images: { header: [], carousel: [], gallery: [] },
     nsfw: false,
     isFeatured: false,
     isEditorChoice: false,
     isTrending: false,
     isNewRelease: false,
-    releaseDate: new Date().toISOString().split('T')[0],
+    releaseDate: new Date().toISOString().split('T')[0] || '',
   })
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -62,12 +63,18 @@ export default function NewModelClient() {
     
     try {
       setSaving(true)
+      // Serialize images for API
+      const submitData = {
+        ...formData,
+        images: serializeModelImages(formData.images)
+      }
+      
       const response = await fetch('/api/admin/models', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(submitData),
       })
 
       if (!response.ok) {
@@ -122,19 +129,36 @@ export default function NewModelClient() {
     }))
   }
 
-  const addImage = (imageUrl: string) => {
-    if (imageUrl.trim() && !formData.images.includes(imageUrl.trim())) {
-      setFormData(prev => ({
-        ...prev,
-        images: [...prev.images, imageUrl.trim()]
-      }))
+  const addImage = (imageUrl: string, imageType: 'header' | 'carousel' | 'gallery' = 'gallery') => {
+    if (imageUrl.trim()) {
+      setFormData(prev => {
+        const currentImages = prev.images
+        const currentTypeImages = currentImages[imageType] || []
+        
+        // Check if image already exists in any category
+        const allImages = [...currentImages.header, ...currentImages.carousel, ...currentImages.gallery]
+        if (allImages.includes(imageUrl.trim())) {
+          return prev
+        }
+        
+        return {
+          ...prev,
+          images: {
+            ...currentImages,
+            [imageType]: [...currentTypeImages, imageUrl.trim()]
+          }
+        }
+      })
     }
   }
 
-  const removeImage = (imageToRemove: string) => {
+  const removeImage = (imageToRemove: string, imageType: 'header' | 'carousel' | 'gallery' = 'gallery') => {
     setFormData(prev => ({
       ...prev,
-      images: prev.images.filter(image => image !== imageToRemove)
+      images: {
+        ...prev.images,
+        [imageType]: prev.images[imageType].filter(image => image !== imageToRemove)
+      }
     }))
   }
 
@@ -404,7 +428,7 @@ export default function NewModelClient() {
               
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-2">
-                  {formData.images.map((image, index) => (
+                  {[...formData.images.header, ...formData.images.carousel, ...formData.images.gallery].map((image, index) => (
                     <div key={index} className="relative group">
                       <img
                         src={image}
@@ -413,7 +437,16 @@ export default function NewModelClient() {
                       />
                       <button
                         type="button"
-                        onClick={() => removeImage(image)}
+                        onClick={() => {
+                          // Determine which category this image belongs to
+                          if (formData.images.header.includes(image)) {
+                            removeImage(image, 'header')
+                          } else if (formData.images.carousel.includes(image)) {
+                            removeImage(image, 'carousel')
+                          } else {
+                            removeImage(image, 'gallery')
+                          }
+                        }}
                         className="absolute top-1 right-1 p-1 bg-red-600 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
                       >
                         <X className="w-3 h-3" />
