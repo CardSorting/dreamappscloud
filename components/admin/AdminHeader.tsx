@@ -57,7 +57,9 @@ export default function AdminHeader({ user }: AdminHeaderProps) {
                   {user.name || 'Admin User'}
                 </p>
                 <p className="text-xs text-gray-500 dark:text-gray-400">
-                  {user.roles?.includes('super_admin') ? 'Super Admin' : 'Admin'}
+                  {user.roles?.includes('super_admin') ? 'Super Admin' : 
+                   user.roles?.includes('admin') ? 'Admin' : 
+                   user.roles?.[0] || 'User'}
                 </p>
               </div>
             </button>

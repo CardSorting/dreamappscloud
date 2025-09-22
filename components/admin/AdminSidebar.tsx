@@ -91,11 +91,11 @@ export default function AdminSidebar({ user }: AdminSidebarProps) {
       <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
         {!collapsed && (
           <div className="flex items-center space-x-2">
-            <div className="w-8 h-8 bg-gradient-to-r from-purple-500 to-pink-500 rounded-lg flex items-center justify-center">
-              <span className="text-white font-bold text-sm">DA</span>
+            <div className="w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-500 rounded-lg flex items-center justify-center">
+              <span className="text-white font-bold text-sm">A</span>
             </div>
             <span className="font-semibold text-gray-900 dark:text-white">
-              Admin Panel
+              Admin
             </span>
           </div>
         )}
@@ -151,34 +151,6 @@ export default function AdminSidebar({ user }: AdminSidebarProps) {
         </div>
       </nav>
 
-      {/* User info */}
-      {!collapsed && (
-        <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
-          <div className="flex items-center space-x-3">
-            <div className="w-8 h-8 bg-gray-300 dark:bg-gray-600 rounded-full flex items-center justify-center">
-              {user.image ? (
-                <img
-                  src={user.image}
-                  alt={user.name || 'User'}
-                  className="w-8 h-8 rounded-full"
-                />
-              ) : (
-                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                  {user.name?.charAt(0)?.toUpperCase() || 'U'}
-                </span>
-              )}
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
-                {user.name || 'Admin User'}
-              </p>
-              <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
-                {user.roles?.join(', ') || 'Admin'}
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   )
 }

@@ -3,7 +3,6 @@ import { redirect } from 'next/navigation'
 import { getCurrentSession } from '@/lib/auth'
 import { hasPermission, PERMISSIONS, needsSystemSetup } from '@/lib/rbac'
 import AdminSidebar from '@/components/admin/AdminSidebar'
-import AdminHeader from '@/components/admin/AdminHeader'
 import LoadingSkeleton from '@/components/LoadingSkeleton'
 
 export default async function AdminLayout({
@@ -40,11 +39,8 @@ export default async function AdminLayout({
         
         {/* Main content area */}
         <div className="flex flex-col flex-1 overflow-hidden">
-          {/* Header */}
-          <AdminHeader user={session.user} />
-          
           {/* Main content */}
-          <main className="flex-1 overflow-y-auto p-6">
+          <main className="flex-1 overflow-y-auto p-6 bg-gray-50 dark:bg-gray-900">
             <Suspense fallback={<LoadingSkeleton />}>
               {children}
             </Suspense>
