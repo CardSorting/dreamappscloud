@@ -1,10 +1,10 @@
 import { notFound } from 'next/navigation'
-import Image from 'next/image'
 import Link from 'next/link'
-import { Star, Share2, Heart, ArrowLeft, Shield, Clock, HardDrive } from 'lucide-react'
+import { Star, Share2, Heart, ArrowLeft } from 'lucide-react'
 import VideoPlayer from '@/components/VideoPlayer'
 import CachedImage from '@/components/CachedImage'
 import { ensureArray, getSafeImageUrl } from '@/lib/jsonUtils'
+import ApiDemoTab from '../../../components/ApiDemoTab'
 
 const isVideoUrl = (url?: string) => {
   if (!url || !url.trim()) {
@@ -17,12 +17,8 @@ const isVideoUrl = (url?: string) => {
   return videoExtensions.some(ext => lowercaseUrl.includes(ext))
 }
 import { getApp } from '@/lib/api'
-import AppCard from '@/components/AppCard'
-import AppScreenshots from '@/components/AppScreenshots'
 import AppBackgroundSlider from '@/components/AppBackgroundSlider'
 import ScreenshotCarousel from '@/components/ScreenshotCarousel'
-import ReviewForm from '@/components/ReviewForm'
-import AppStoreStats from '@/components/AppStoreStats'
 
 interface AppDetailPageProps {
   params: Promise<{
@@ -33,10 +29,7 @@ interface AppDetailPageProps {
 export default async function AppDetailPage({ params }: AppDetailPageProps) {
   try {
     const { id } = await params
-    const { app, reviews: appReviews, relatedApps } = await getApp(id)
-    
-    // Use description directly
-    const cleanDescription = app.longDescription.replace(/<!-- AI_METADATA:.+? -->/, '').trim()
+    const { app, relatedApps } = await getApp(id)
 
     const formatRating = (rating: number) => {
       return rating.toFixed(1)
@@ -165,6 +158,9 @@ export default async function AppDetailPage({ params }: AppDetailPageProps) {
 
             {/* Screenshot Carousel */}
             <ScreenshotCarousel screenshots={ensureArray(app.images)} appName={app.name} />
+
+            {/* API Demo Tab */}
+            <ApiDemoTab model={app} />
 
             {/* App Tags & Category */}
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
