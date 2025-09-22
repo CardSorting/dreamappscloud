@@ -483,3 +483,30 @@ export function requireAdmin() {
     return await isAdmin(userId)
   }
 }
+
+// Check if system needs setup (no super admin exists)
+export async function needsSystemSetup(): Promise<boolean> {
+  try {
+    // Check if super admin role exists
+    const superAdminRole = await db
+      .select()
+      .from(roles)
+      .where(eq(roles.name, DEFAULT_ROLES.SUPER_ADMIN))
+      .limit(1)
+
+    if (superAdminRole.length === 0) {
+      return true // No super admin role, needs setup
+    }
+
+    // Check if any users have super admin role
+    const superAdminUsers = await db
+      .select()
+      .from(userRoles)
+      .where(eq(userRoles.roleId, superAdminRole[0]!.id))
+
+    return superAdminUsers.length === 0 // No super admin users, needs setup
+  } catch (error) {
+    console.error('Failed to check system setup status:', error)
+    return true // Assume needs setup on error
+  }
+}

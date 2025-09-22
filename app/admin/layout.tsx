@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import { getCurrentSession } from '@/lib/auth'
-import { hasPermission, PERMISSIONS } from '@/lib/rbac'
+import { hasPermission, PERMISSIONS, needsSystemSetup } from '@/lib/rbac'
 import AdminSidebar from '@/components/admin/AdminSidebar'
 import AdminHeader from '@/components/admin/AdminHeader'
 import LoadingSkeleton from '@/components/LoadingSkeleton'
@@ -11,6 +11,13 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode
 }) {
+  // Check if system needs setup first
+  const needsSetup = await needsSystemSetup()
+  
+  if (needsSetup) {
+    redirect('/admin/setup')
+  }
+
   const session = await getCurrentSession()
   
   // Check if user is authenticated
