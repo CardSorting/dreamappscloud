@@ -33,27 +33,29 @@ function createModelFromFile(filePath: string, index: number): any {
   // Create model name from filename
   const modelName = baseName.charAt(0).toUpperCase() + baseName.slice(1).replace(/([A-Z])/g, ' $1').trim()
   
-  // Determine model type based on directory structure
+  // Determine model type and base model based on directory structure
   const isLoRA = filePath.includes('/LoRA/')
+  const isSDXL = filePath.includes('/NOOBAIXL/')
   const modelType = isLoRA ? 'LORA' : 'Checkpoint'
-  const baseModelName = isLoRA ? 'SDXL' : 'Stable Diffusion 1.5'
+  const baseModelName = isSDXL ? 'SDXL' : 'Stable Diffusion 1.5'
   
   const baseModel = {
-    id: `${baseName.toLowerCase()}-sd15`,
-    name: `${modelName} ${isLoRA ? 'LoRA' : 'SD1.5'}`,
+    id: `${baseName.toLowerCase()}-${isSDXL ? 'sdxl' : 'sd15'}`,
+    name: `${modelName} ${isLoRA ? 'LoRA' : isSDXL ? 'SDXL' : 'SD1.5'}`,
     creator: 'DreamFast',
     category: 'AI Models',
     modelType: modelType,
     baseModel: baseModelName,
-    description: `High-quality Stable Diffusion model optimized for fast streaming and generation`,
-    longDescription: `${modelName} is a high-performance Stable Diffusion model optimized for fast streaming and generation.
+    description: `High-quality ${isSDXL ? 'SDXL' : 'Stable Diffusion'} model optimized for fast streaming and generation`,
+    longDescription: `${modelName} is a high-performance ${isSDXL ? 'SDXL' : 'Stable Diffusion'} model optimized for fast streaming and generation.
 
 Features:
 • Optimized streaming pipeline with high-quality output
 • Fast loading times with quality preservation  
 • Reduced memory usage
-• Full compatibility with Stable Diffusion ecosystem
+• Full compatibility with ${isSDXL ? 'SDXL' : 'Stable Diffusion'} ecosystem
 • Excellent for various generation tasks
+${isSDXL ? '• Higher resolution support (1024x1024 and above)' : '• Standard resolution support (512x512 and above)'}
 
 This model is specifically optimized for the DreamFast streaming pipeline, providing excellent image generation quality with minimal loading times and memory usage.`,
     version: '1.0',

@@ -14,7 +14,7 @@ interface Model {
   description: string
   size_gb?: number
   architecture?: string
-  images?: string | any // Can be string (JSON) or ModelImages object
+  images?: any // Can be string (JSON), ModelImages object, or parsed ModelImages
   recommended_resolutions?: Array<{
     label: string
     width: number
@@ -107,6 +107,41 @@ export default function TextToImageGenerator() {
   useEffect(() => {
     const fetchModels = async () => {
       try {
+        // First try to get models from database with images
+        const modelsResponse = await fetch('/api/models')
+        if (modelsResponse.ok) {
+          const modelsData = await modelsResponse.json()
+          if (modelsData.models && modelsData.models.length > 0) {
+            const models: Model[] = modelsData.models.map((model: any) => ({
+              id: model.id,
+              name: model.name,
+              description: `${model.baseModel || 'SD'} - ${model.modelType || 'Model'}`,
+              architecture: model.baseModel?.toLowerCase().includes('sdxl') ? 'sdxl' : 'sd15',
+              images: model.images, // This will be the parsed ModelImages object
+              // Keep some default values for compatibility
+              recommended_resolutions: [
+                { label: '1:1 Square', width: 512, height: 512 },
+                { label: '4:3 Landscape', width: 683, height: 512 },
+                { label: '3:4 Portrait', width: 512, height: 683 }
+              ],
+              recommended_cfg: { min: 1, max: 20, default: 7 },
+              recommended_steps: { min: 1, max: 50, default: 20 },
+              recommended_samplers: ['Euler a', 'Euler', 'DPM++ 2M', 'DPM++ SDE', 'DDIM', 'LMS']
+            }))
+            setAvailableModels(models)
+            // Set first model as selected if current selection doesn't exist
+            if (!models.find(m => m.id === selectedModel)) {
+              const modelParam = searchParams.get('model')
+              const initialModel = modelParam && models.find(m => m.id === modelParam) 
+                ? modelParam 
+                : models[0]?.id || 'galmix'
+              setSelectedModel(initialModel)
+            }
+            return
+          }
+        }
+        
+        // Fallback to generate-image API if models API fails
         const response = await fetch('/api/generate-image')
         if (response.ok) {
           const data = await response.json()
@@ -829,7 +864,7 @@ export default function TextToImageGenerator() {
                   >
                     <div className="flex flex-col h-full">
                       {/* Thumbnail Image */}
-                      <div className="relative w-full h-20 mb-3 rounded-lg overflow-hidden bg-gray-100">
+                      <div className="relative w-full h-64 mb-3 rounded-lg overflow-hidden bg-gray-100">
                         <CachedImage
                           src={getModelThumbnail(model) || undefined}
                           alt={`${model.name} thumbnail`}
