@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { initializeServer, isServerInitialized } from '@/lib/serverInit'
 import { getQueueManager } from '@/lib/queue'
+import { getEventListenerCounts } from '@/lib/gracefulShutdown'
 
 /**
  * Health check endpoint that also initializes server services
@@ -16,6 +17,7 @@ export async function GET() {
     const queueManager = getQueueManager()
     const queueHealth = await queueManager.getHealth()
     const queueStats = await queueManager.getStats()
+    const workerDetails = await queueManager.getWorkerDetails()
 
     const healthData = {
       status: 'healthy',
@@ -33,12 +35,27 @@ export async function GET() {
             cancelledJobs: queueStats.cancelledJobs,
             activeWorkers: queueStats.activeWorkers,
             totalWorkers: queueStats.totalWorkers
-          }
+          },
+          workers: workerDetails.map(worker => ({
+            id: worker.id,
+            isAvailable: worker.isAvailable,
+            currentJobId: worker.currentJobId,
+            health: worker.health,
+            stats: {
+              totalJobsProcessed: worker.stats.totalJobsProcessed,
+              totalSuccessfulJobs: worker.stats.totalSuccessfulJobs,
+              totalFailedJobs: worker.stats.totalFailedJobs,
+              averageProcessingTime: worker.stats.averageProcessingTime,
+              memoryUsage: worker.stats.memoryUsage,
+              lastActiveAt: worker.stats.lastActiveAt
+            }
+          }))
         }
       },
       uptime: process.uptime(),
       memory: process.memoryUsage(),
-      version: process.env.npm_package_version || '1.0.0'
+      version: process.env.npm_package_version || '1.0.0',
+      eventListeners: getEventListenerCounts()
     }
 
     // Determine overall health

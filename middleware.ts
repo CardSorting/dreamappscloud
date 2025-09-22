@@ -7,11 +7,15 @@ import {
   isPublicApiRoute,
   isAdminRoute,
   isAdminApiRoute,
+  isAdminSetupApiRoute,
   authenticateRequest,
   handleUnauthorizedRequest,
   handleAuthError,
   handleForbiddenRequest,
   checkAdminAccess,
+  handleAdminSetupRedirect,
+  matchesPatterns,
+  ROUTE_CONFIG,
 } from '@/lib/middleware-utils'
 
 export async function middleware(req: NextRequest) {
@@ -37,11 +41,29 @@ export async function middleware(req: NextRequest) {
     return NextResponse.next()
   }
 
+  // Skip middleware for admin setup API routes that don't need admin access
+  if (isAdminSetupApiRoute(pathname)) {
+    return NextResponse.next()
+  }
+
+  // Skip middleware for public routes that don't need authentication
+  if (matchesPatterns(pathname, ROUTE_CONFIG.public)) {
+    return NextResponse.next()
+  }
+
   // Check if route requires authentication
   const isRouteProtected = isProtectedRoute(pathname)
   const isApiProtected = isProtectedApiRoute(pathname)
   const isRouteAdmin = isAdminRoute(pathname)
   const isApiAdmin = isAdminApiRoute(pathname)
+
+  // Special handling for admin routes - check if system needs setup first
+  if (isRouteAdmin || isApiAdmin) {
+    const setupRedirect = await handleAdminSetupRedirect(req)
+    if (setupRedirect) {
+      return setupRedirect
+    }
+  }
 
   if (isRouteProtected || isApiProtected || isRouteAdmin || isApiAdmin) {
     const { session, error } = await authenticateRequest(req)

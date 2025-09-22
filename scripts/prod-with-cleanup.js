@@ -149,10 +149,16 @@ async function main() {
     }, 3000)
   }
   
-  // Register signal handlers
-  process.on('SIGINT', () => gracefulShutdown('SIGINT'))
-  process.on('SIGTERM', () => gracefulShutdown('SIGTERM'))
-  process.on('SIGUSR2', () => gracefulShutdown('SIGUSR2'))
+  // Register signal handlers (only if not already handled by graceful shutdown)
+  if (process.listenerCount('SIGINT') === 0) {
+    process.on('SIGINT', () => gracefulShutdown('SIGINT'))
+  }
+  if (process.listenerCount('SIGTERM') === 0) {
+    process.on('SIGTERM', () => gracefulShutdown('SIGTERM'))
+  }
+  if (process.listenerCount('SIGUSR2') === 0) {
+    process.on('SIGUSR2', () => gracefulShutdown('SIGUSR2'))
+  }
   
   // Handle process exit
   process.on('exit', () => {
@@ -173,16 +179,20 @@ async function main() {
   log('💡 Press Ctrl+C to stop the server', colors.magenta)
 }
 
-// Handle uncaught exceptions
-process.on('uncaughtException', (error) => {
-  logError(`Uncaught Exception: ${error.message}`)
-  process.exit(1)
-})
+// Handle uncaught exceptions (only if not already handled by graceful shutdown)
+if (process.listenerCount('uncaughtException') === 0) {
+  process.on('uncaughtException', (error) => {
+    logError(`Uncaught Exception: ${error.message}`)
+    process.exit(1)
+  })
+}
 
-process.on('unhandledRejection', (reason, promise) => {
-  logError(`Unhandled Rejection at: ${promise}, reason: ${reason}`)
-  process.exit(1)
-})
+if (process.listenerCount('unhandledRejection') === 0) {
+  process.on('unhandledRejection', (reason, promise) => {
+    logError(`Unhandled Rejection at: ${promise}, reason: ${reason}`)
+    process.exit(1)
+  })
+}
 
 // Run the main function
 main().catch((error) => {

@@ -12,9 +12,10 @@ class GracefulShutdownManager {
   private handlers: ShutdownHandler[] = []
   private isShuttingDown = false
   private shutdownTimeout = 30000 // 30 seconds default timeout
+  private signalHandlersSetup = false
 
   constructor() {
-    this.setupSignalHandlers()
+    // Don't setup signal handlers in constructor to prevent duplicate registration
   }
 
   /**
@@ -30,8 +31,19 @@ class GracefulShutdownManager {
 
   /**
    * Setup signal handlers for graceful shutdown
+   * This method is idempotent - it will only setup handlers once
    */
   private setupSignalHandlers(): void {
+    if (this.signalHandlersSetup) {
+      console.log('⚠️ Signal handlers already setup, skipping...')
+      return
+    }
+
+    console.log('🔧 Setting up signal handlers...')
+    
+    // Increase max listeners to prevent warnings
+    process.setMaxListeners(15)
+    
     const signals = ['SIGTERM', 'SIGINT', 'SIGUSR2']
     
     signals.forEach(signal => {
@@ -59,6 +71,9 @@ class GracefulShutdownManager {
         await this.shutdown('beforeExit')
       }
     })
+
+    this.signalHandlersSetup = true
+    console.log('✅ Signal handlers setup complete')
   }
 
   /**
@@ -144,6 +159,9 @@ const shutdownManager = new GracefulShutdownManager()
 export function initializeGracefulShutdown(): void {
   console.log('🔧 Initializing graceful shutdown handlers...')
 
+  // Setup signal handlers first (idempotent)
+  shutdownManager['setupSignalHandlers']()
+
   // Register DreamFast cleanup (first, to stop Python processes)
   shutdownManager.register('DreamFast Python Processes', async () => {
     dreamfastBridge.cleanup()
@@ -179,6 +197,21 @@ export async function triggerGracefulShutdown(reason: string = 'manual'): Promis
  */
 export function isShuttingDown(): boolean {
   return shutdownManager.isShuttingDownProcess()
+}
+
+/**
+ * Get current event listener counts for debugging
+ */
+export function getEventListenerCounts(): Record<string, number> {
+  return {
+    uncaughtException: process.listenerCount('uncaughtException'),
+    unhandledRejection: process.listenerCount('unhandledRejection'),
+    SIGINT: process.listenerCount('SIGINT'),
+    SIGTERM: process.listenerCount('SIGTERM'),
+    SIGUSR2: process.listenerCount('SIGUSR2'),
+    beforeExit: process.listenerCount('beforeExit'),
+    exit: process.listenerCount('exit')
+  }
 }
 
 export default shutdownManager

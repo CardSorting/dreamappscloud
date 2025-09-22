@@ -15,7 +15,7 @@ export default async function AdminLayout({
   const needsSetup = await needsSystemSetup()
   
   if (needsSetup) {
-    redirect('/admin/setup')
+    redirect('/admin-setup')
   }
 
   const session = await getCurrentSession()

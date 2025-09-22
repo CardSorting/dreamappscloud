@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
-import { hasPermission, PERMISSIONS } from '@/lib/rbac'
+import { hasPermission, PERMISSIONS, needsSystemSetup } from '@/lib/rbac'
 
 // Route configuration
 export const ROUTE_CONFIG = {
@@ -15,6 +15,7 @@ export const ROUTE_CONFIG = {
     '/auth/signin',
     '/auth/error',
     '/auth/signup',
+    '/admin-setup',
   ],
 
   // Protected routes that require authentication
@@ -34,6 +35,12 @@ export const ROUTE_CONFIG = {
   // Admin API routes that require admin access
   adminApi: [
     '/api/admin/',
+  ],
+
+  // Admin setup API routes that don't require admin access
+  adminSetupApi: [
+    '/api/admin/setup/check',
+    '/api/admin/setup/create-super-admin',
   ],
 
   // Protected API routes that require authentication
@@ -94,6 +101,10 @@ export function isAdminRoute(pathname: string): boolean {
 
 export function isAdminApiRoute(pathname: string): boolean {
   return matchesPatterns(pathname, ROUTE_CONFIG.adminApi)
+}
+
+export function isAdminSetupApiRoute(pathname: string): boolean {
+  return matchesPatterns(pathname, ROUTE_CONFIG.adminSetupApi)
 }
 
 // Authentication helpers
@@ -167,5 +178,18 @@ export async function checkAdminAccess(userId: string): Promise<boolean> {
   } catch (error) {
     console.error('Failed to check admin access:', error)
     return false
+  }
+}
+
+export async function handleAdminSetupRedirect(req: NextRequest): Promise<NextResponse | null> {
+  try {
+    const needsSetup = await needsSystemSetup()
+    if (needsSetup) {
+      return NextResponse.redirect(new URL('/admin-setup', req.url))
+    }
+    return null
+  } catch (error) {
+    console.error('Failed to check system setup status:', error)
+    return null
   }
 }

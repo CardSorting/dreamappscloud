@@ -131,6 +131,8 @@ export interface WorkerPoolConfig {
   idleTimeout: number // milliseconds
   maxJobsPerWorker: number
   healthCheckInterval: number // milliseconds
+  inactivityThreshold: number // milliseconds - when to consider worker inactive
+  maxMemoryUsage: number // MB - when to consider memory usage high
 }
 
 export interface QueueConfig {

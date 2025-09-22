@@ -17,7 +17,9 @@ export class WorkerPool extends EventEmitter {
       maxWorkers: config.maxWorkers || 3,
       idleTimeout: config.idleTimeout || 300000, // 5 minutes
       maxJobsPerWorker: config.maxJobsPerWorker || 100,
-      healthCheckInterval: config.healthCheckInterval || 30000 // 30 seconds
+      healthCheckInterval: config.healthCheckInterval || 30000, // 30 seconds
+      inactivityThreshold: config.inactivityThreshold || 1800000, // 30 minutes
+      maxMemoryUsage: config.maxMemoryUsage || 1000 // 1GB
     }
   }
 
@@ -84,7 +86,10 @@ export class WorkerPool extends EventEmitter {
     const workerId = this.generateWorkerId()
     console.log(`🌱 Spinning up new worker ${workerId}...`)
     
-    const worker = new Worker(workerId)
+    const worker = new Worker(workerId, {
+      inactivityThreshold: this.config.inactivityThreshold,
+      maxMemoryUsage: this.config.maxMemoryUsage
+    })
 
     // Forward worker events with graceful messaging
     worker.on('worker.started', (event) => {
@@ -340,7 +345,13 @@ export class WorkerPool extends EventEmitter {
           console.log(`🩺 Worker ${workerId} needs attention: ${criticalIssues.join(', ')}`)
           workersNeedingAttention.push({id: workerId, reason: 'health issues', priority: 'high'})
         } else {
-          console.log(`📊 Worker ${workerId} has minor issues: ${health.issues.join(', ')}`)
+          // Only log minor issues if they're not just normal inactivity
+          const nonInactivityIssues = health.issues.filter(issue => 
+            !issue.includes('inactive for too long')
+          )
+          if (nonInactivityIssues.length > 0) {
+            console.log(`📊 Worker ${workerId} has minor issues: ${nonInactivityIssues.join(', ')}`)
+          }
         }
       }
 

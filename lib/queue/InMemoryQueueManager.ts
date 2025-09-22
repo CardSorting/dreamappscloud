@@ -58,7 +58,9 @@ export class InMemoryQueueManager extends EventEmitter {
       maxWorkers: 3,
       idleTimeout: 300000, // 5 minutes
       maxJobsPerWorker: 100,
-      healthCheckInterval: 30000 // 30 seconds
+      healthCheckInterval: 30000, // 30 seconds
+      inactivityThreshold: 1800000, // 30 minutes
+      maxMemoryUsage: 1000 // 1GB
     })
 
     this.setupEventListeners()

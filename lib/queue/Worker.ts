@@ -9,9 +9,11 @@ export class Worker {
   private healthCheckInterval?: ReturnType<typeof setInterval>
   private jobTimeout?: ReturnType<typeof setTimeout>
   private eventListeners: Map<string, ((event: JobEvent) => void)[]> = new Map()
+  private healthConfig: { inactivityThreshold: number; maxMemoryUsage: number }
 
-  constructor(id: string) {
+  constructor(id: string, healthConfig: { inactivityThreshold: number; maxMemoryUsage: number } = { inactivityThreshold: 1800000, maxMemoryUsage: 1000 }) {
     this.id = id
+    this.healthConfig = healthConfig
     this.stats = {
       id,
       isActive: false,
@@ -395,12 +397,12 @@ export class Worker {
       issues.push('Worker is not active')
     }
     
-    if (this.stats.memoryUsage > 1000) { // More than 1GB
+    if (this.stats.memoryUsage > this.healthConfig.maxMemoryUsage) {
       issues.push(`High memory usage: ${this.stats.memoryUsage}MB`)
     }
     
     const timeSinceLastActivity = Date.now() - this.stats.lastActiveAt.getTime()
-    if (timeSinceLastActivity > 300000) { // 5 minutes
+    if (timeSinceLastActivity > this.healthConfig.inactivityThreshold) {
       issues.push('Worker has been inactive for too long')
     }
     
