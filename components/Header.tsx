@@ -14,7 +14,8 @@ import {
   Image,
   Bot,
   ChevronDown,
-  Sparkles
+  Sparkles,
+  Shield
 } from 'lucide-react'
 
 // SVG Bee Icon Component
@@ -52,6 +53,7 @@ const BeeIcon = ({ className = "w-4 h-4" }: { className?: string }) => (
   </svg>
 )
 import SearchBar from './SearchBar'
+import { useAdminAccess } from '@/lib/useAdminAccess'
 
 // Navigation items with enhanced structure
 const navigationItems = [
@@ -83,6 +85,7 @@ export default function Header() {
   const [isScrolled, setIsScrolled] = useState(false)
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false)
   const { data: session } = useSession()
+  const { hasAdminAccess } = useAdminAccess()
   const pathname = usePathname()
   const userMenuRef = useRef<HTMLDivElement>(null)
 
@@ -263,6 +266,16 @@ export default function Header() {
                           <User className="w-4 h-4" />
                           <span>Profile</span>
                         </Link>
+                        
+                        {hasAdminAccess && (
+                          <Link 
+                            href="/admin" 
+                            className="flex items-center space-x-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors duration-200"
+                          >
+                            <Shield className="w-4 h-4" />
+                            <span>Admin Panel</span>
+                          </Link>
+                        )}
                       </div>
                       
                       <div className="border-t border-gray-100 py-2">
@@ -374,6 +387,16 @@ export default function Header() {
                     <User className="w-4 h-4" />
                     <span className="text-sm">Profile</span>
                   </Link>
+                  
+                  {hasAdminAccess && (
+                    <Link 
+                      href="/admin" 
+                      className="flex items-center space-x-3 px-4 py-2 text-gray-700 hover:bg-gray-50 rounded-lg transition-colors duration-200"
+                    >
+                      <Shield className="w-4 h-4" />
+                      <span className="text-sm">Admin Panel</span>
+                    </Link>
+                  )}
                 </div>
               </div>
             )}
