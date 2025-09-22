@@ -1,9 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { signIn } from 'next-auth/react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Github, Mail } from 'lucide-react'
+import { Github, Mail, UserPlus } from 'lucide-react'
 import Link from 'next/link'
 
 export default function SignInPage() {
@@ -11,9 +11,28 @@ export default function SignInPage() {
   const [password, setPassword] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
+  const [demoUserCreated, setDemoUserCreated] = useState(false)
   const router = useRouter()
   const searchParams = useSearchParams()
   const callbackUrl = searchParams.get('callbackUrl') || '/'
+
+  // Create demo user if it doesn't exist
+  useEffect(() => {
+    const createDemoUser = async () => {
+      try {
+        const response = await fetch('/api/auth/create-demo-user', {
+          method: 'POST',
+        })
+        const data = await response.json()
+        if (response.ok && data.message.includes('created')) {
+          setDemoUserCreated(true)
+        }
+      } catch (error) {
+        console.warn('Could not create demo user:', error)
+      }
+    }
+    createDemoUser()
+  }, [])
 
   const handleCredentialsSignIn = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -28,9 +47,18 @@ export default function SignInPage() {
       })
 
       if (result?.error) {
-        setError('Invalid credentials. Please try again.')
-      } else {
+        // Provide more specific error messages based on the error type
+        if (result.error === 'CredentialsSignin') {
+          setError('Invalid email or password. Please check your credentials and try again.')
+        } else if (result.error === 'CallbackRouteError') {
+          setError('There was a problem with the authentication process. Please try again.')
+        } else {
+          setError('Sign in failed. Please try again or use a different sign-in method.')
+        }
+      } else if (result?.ok) {
         router.push(callbackUrl)
+      } else {
+        setError('Sign in failed. Please try again.')
       }
     } catch (_error) {
       setError('An error occurred. Please try again.')
@@ -97,7 +125,21 @@ export default function SignInPage() {
             <strong>Demo credentials:</strong><br />
             Email: demo@example.com<br />
             Password: demo123
+            {demoUserCreated && (
+              <div className="mt-2 text-xs text-green-600 flex items-center">
+                <UserPlus className="h-3 w-3 mr-1" />
+                Demo user created automatically
+              </div>
+            )}
           </div>
+
+          {error && error.includes('Invalid email or password') && (
+            <div className="text-sm text-gray-600 bg-yellow-50 p-3 rounded-md border border-yellow-200">
+              <strong>Don't have an account?</strong><br />
+              If you're trying to sign in for the first time, you may need to create an account first. 
+              Try using Google or GitHub sign-in, or create a new account.
+            </div>
+          )}
 
           <div className="relative">
             <div className="absolute inset-0 flex items-center">

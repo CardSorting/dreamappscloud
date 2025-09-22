@@ -7,12 +7,12 @@ import { nanoid } from 'nanoid'
 
 export async function POST(request: NextRequest) {
   try {
-    const { name, email, password } = await request.json()
+    const { email, password, name } = await request.json()
 
     // Validate input
-    if (!name || !email || !password) {
+    if (!email || !password) {
       return NextResponse.json(
-        { error: 'Name, email, and password are required' },
+        { error: 'Email and password are required' },
         { status: 400 }
       )
     }
@@ -34,42 +34,39 @@ export async function POST(request: NextRequest) {
     if (existingUser.length > 0) {
       return NextResponse.json(
         { error: 'A user with this email already exists' },
-        { status: 400 }
+        { status: 409 }
       )
     }
 
     // Hash password
-    const saltRounds = 12
-    const _hashedPassword = await bcrypt.hash(password, saltRounds)
+    const hashedPassword = await bcrypt.hash(password, 12)
 
-    // Create user
-    const userId = nanoid()
-    const newUser = await db.insert(users).values({
-      id: userId,
-      name,
+    // Create new user
+    const newUser = {
+      id: nanoid(),
       email,
-      // Note: We're not storing the password in the users table
-      // In a real implementation, you'd have a separate passwords table
-      // For now, we'll use the demo credentials approach
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    }).returning()
+      name: name || null,
+      password: hashedPassword,
+      image: null,
+      emailVerified: null,
+    }
 
+    await db.insert(users).values(newUser)
+
+    // Return success (don't return password hash)
+    const { password: _, ...userWithoutPassword } = newUser
     return NextResponse.json(
-      {
+      { 
         message: 'User created successfully',
-        user: {
-          id: newUser[0].id,
-          name: newUser[0].name,
-          email: newUser[0].email,
-        }
+        user: userWithoutPassword 
       },
       { status: 201 }
     )
+
   } catch (error) {
     console.error('Registration error:', error)
     return NextResponse.json(
-      { error: 'Internal server error' },
+      { error: 'An error occurred during registration. Please try again.' },
       { status: 500 }
     )
   }

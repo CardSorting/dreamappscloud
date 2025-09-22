@@ -57,7 +57,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       },
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) {
-          throw new Error("Email and password are required")
+          console.warn("Authentication attempt with missing credentials")
+          return null
         }
 
         try {
@@ -69,27 +70,32 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             .limit(1)
 
           if (user.length === 0) {
-            throw new Error("No user found with this email")
+            console.warn(`Authentication attempt for non-existent user: ${credentials.email}`)
+            return null
           }
 
           const foundUser = user[0]
           
           if (!foundUser) {
-            throw new Error("User not found")
+            console.warn("User query returned null result")
+            return null
           }
 
           // Check if user has a password set
           if (!foundUser.password) {
-            throw new Error("Password not set for this user")
+            console.warn(`User ${foundUser.email} has no password set - may need OAuth login`)
+            return null
           }
 
           // Verify password using bcrypt
           const isValidPassword = await bcrypt.compare(credentials.password as string, foundUser.password)
           
           if (!isValidPassword) {
-            throw new Error("Invalid credentials")
+            console.warn(`Invalid password attempt for user: ${credentials.email}`)
+            return null
           }
 
+          console.log(`Successful authentication for user: ${foundUser.email}`)
           return {
             id: foundUser.id,
             email: foundUser.email,
