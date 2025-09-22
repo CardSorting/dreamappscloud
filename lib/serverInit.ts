@@ -1,15 +1,16 @@
 import { initializeGracefulShutdown } from './gracefulShutdown'
 import { initializeQueue } from './queue'
-import { testRedisConnection } from './redis'
 
-// Global symbols to ensure true singleton across module instances
-const GLOBAL_INITIALIZED_KEY = Symbol.for('server.init.initialized')
-const GLOBAL_INITIALIZING_KEY = Symbol.for('server.init.initializing')
+// Global properties to ensure true singleton across module instances
 
 // Use global object to store singleton state
 declare global {
-  var [GLOBAL_INITIALIZED_KEY]: boolean | undefined
-  var [GLOBAL_INITIALIZING_KEY]: boolean | undefined
+  namespace NodeJS {
+    interface Global {
+      __serverInitialized?: boolean
+      __serverInitializing?: boolean
+    }
+  }
 }
 
 /**
@@ -17,39 +18,23 @@ declare global {
  * This should be called once when the server starts
  */
 export async function initializeServer(): Promise<void> {
-  if (global[GLOBAL_INITIALIZED_KEY]) {
+  if ((global as any).__serverInitialized) {
     console.log('⚠️ Server already initialized globally, skipping...')
     return
   }
 
-  if (global[GLOBAL_INITIALIZING_KEY]) {
+  if ((global as any).__serverInitializing) {
     console.log('⚠️ Server initialization already in progress globally, skipping...')
     return
   }
 
-  global[GLOBAL_INITIALIZING_KEY] = true
+  (global as any).__serverInitializing = true
 
   console.log('🚀 Initializing server services...')
 
   try {
-    // Test Redis connection with timeout
-    console.log('🔍 Testing Redis connection...')
-    const redisTest = await Promise.race([
-      testRedisConnection(),
-      new Promise<{ connected: boolean; error: string }>((_, reject) =>
-        setTimeout(() => reject(new Error('Redis connection timeout')), 5000)
-      )
-    ]).catch(error => ({
-      connected: false,
-      error: error.message || 'Connection timeout'
-    }))
-
-    if (!redisTest.connected) {
-      console.warn('⚠️ Redis connection failed:', redisTest.error)
-      console.log('📝 Continuing without Redis - some features may be limited')
-    } else {
-      console.log('✅ Redis connection successful')
-    }
+    // Redis is no longer used - using in-memory queue system
+    console.log('📝 Using in-memory queue system (Redis no longer required)')
 
     // Initialize queue system with timeout
     console.log('🔧 Initializing queue system...')
@@ -66,18 +51,23 @@ export async function initializeServer(): Promise<void> {
 
     // Initialize graceful shutdown handlers
     console.log('🛡️ Initializing graceful shutdown handlers...')
-    initializeGracefulShutdown()
-    console.log('✅ Graceful shutdown handlers initialized')
+    try {
+      initializeGracefulShutdown()
+      console.log('✅ Graceful shutdown handlers initialized')
+    } catch (error) {
+      console.error('❌ Failed to initialize graceful shutdown handlers:', error)
+      // Continue with initialization even if graceful shutdown fails
+    }
 
-    global[GLOBAL_INITIALIZED_KEY] = true
+    (global as any).__serverInitialized = true
     console.log('🎉 Server initialization complete!')
 
   } catch (error) {
     console.error('❌ Server initialization failed:', error)
     // Don't throw the error - let the server continue without these services
-    global[GLOBAL_INITIALIZED_KEY] = true // Mark as initialized to prevent retries
+    ;(global as any).__serverInitialized = true // Mark as initialized to prevent retries
   } finally {
-    global[GLOBAL_INITIALIZING_KEY] = false
+    (global as any).__serverInitializing = false
   }
 }
 
@@ -85,13 +75,13 @@ export async function initializeServer(): Promise<void> {
  * Check if server is initialized
  */
 export function isServerInitialized(): boolean {
-  return global[GLOBAL_INITIALIZED_KEY] ?? false
+  return (global as any).__serverInitialized ?? false
 }
 
 /**
  * Force server initialization (useful for testing)
  */
 export function resetInitialization(): void {
-  global[GLOBAL_INITIALIZED_KEY] = false
-  global[GLOBAL_INITIALIZING_KEY] = false
+  ;(global as any).__serverInitialized = false
+  ;(global as any).__serverInitializing = false
 }

@@ -1,4 +1,3 @@
-import { closeRedisConnections } from './redis'
 import { shutdownQueue } from './queue'
 import { dreamfastBridge } from './dreamfastBridge'
 import { db } from '@/db'
@@ -22,7 +21,11 @@ class GracefulShutdownManager {
    * Register a shutdown handler
    */
   register(name: string, handler: () => Promise<void>, timeout?: number): void {
-    this.handlers.push({ name, handler, timeout })
+    const handlerObj: ShutdownHandler = { name, handler }
+    if (timeout !== undefined) {
+      handlerObj.timeout = timeout
+    }
+    this.handlers.push(handlerObj)
   }
 
   /**
@@ -146,10 +149,7 @@ export function initializeGracefulShutdown(): void {
     dreamfastBridge.cleanup()
   }, 5000)
 
-  // Register Redis cleanup
-  shutdownManager.register('Redis Connections', async () => {
-    await closeRedisConnections()
-  }, 10000)
+  // Redis is no longer used - removed Redis cleanup
 
   // Register Queue cleanup
   shutdownManager.register('Queue System', async () => {

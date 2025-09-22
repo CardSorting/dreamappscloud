@@ -1,7 +1,4 @@
 // Queue system types and interfaces
-// BullMQ types - using conditional import to avoid build issues
-type Job<T = any, R = any, N extends string = string> = any
-type JobsOptions = any
 
 export enum JobStatus {
   PENDING = 'pending',
@@ -99,24 +96,7 @@ export interface GenerationJob {
   onError?: (error: Error) => void
 }
 
-// BullMQ specific types
-export interface BullMQJobData {
-  params: GenerationParams
-  metadata: JobMetadata
-}
-
-export interface BullMQJobOptions extends JobsOptions {
-  priority?: number
-  delay?: number
-  attempts?: number
-  backoff?: {
-    type: 'fixed' | 'exponential'
-    delay: number
-  }
-}
-
-// Type alias for BullMQ Job with our data
-export type BullMQGenerationJob = Job<BullMQJobData, any, string>
+// Legacy BullMQ types removed - using in-memory queue system
 
 export interface WorkerStats {
   id: string

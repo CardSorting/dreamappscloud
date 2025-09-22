@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server'
 import { initializeServer, isServerInitialized } from '@/lib/serverInit'
-import { getRedisHealth } from '@/lib/redis'
 import { getQueueManager } from '@/lib/queue'
 
 /**
@@ -14,7 +13,6 @@ export async function GET() {
     }
 
     // Get health status from various services
-    const redisHealth = await getRedisHealth()
     const queueManager = getQueueManager()
     const queueHealth = await queueManager.getHealth()
     const queueStats = await queueManager.getStats()
@@ -23,11 +21,6 @@ export async function GET() {
       status: 'healthy',
       timestamp: new Date().toISOString(),
       services: {
-        redis: {
-          healthy: redisHealth.healthy,
-          latency: redisHealth.latency,
-          error: redisHealth.error
-        },
         queue: {
           healthy: queueHealth.healthy,
           issues: queueHealth.issues,
@@ -49,7 +42,7 @@ export async function GET() {
     }
 
     // Determine overall health
-    const isHealthy = redisHealth.healthy && queueHealth.healthy
+    const isHealthy = queueHealth.healthy
     const statusCode = isHealthy ? 200 : 503
 
     return NextResponse.json(healthData, { status: statusCode })

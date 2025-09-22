@@ -1,5 +1,6 @@
 // Queue system exports
 export { QueueManager } from './QueueManager'
+export { InMemoryQueueManager } from './InMemoryQueueManager'
 export { Worker } from './Worker'
 export { WorkerPool } from './WorkerPool'
 export { PriorityQueue } from './PriorityQueue'
@@ -7,33 +8,32 @@ export { PriorityQueue } from './PriorityQueue'
 export * from './types'
 
 // Singleton queue manager instance
-import { BullMQQueueManager } from './BullMQQueueManager'
+import { InMemoryQueueManager } from './InMemoryQueueManager'
 import { JobPriority } from './types'
 
-let queueManagerInstance: BullMQQueueManager | null = null
+let queueManagerInstance: InMemoryQueueManager | null = null
 let isStarting = false
 
 /**
- * Get or create the singleton BullMQ queue manager instance
+ * Get or create the singleton in-memory queue manager instance
  */
-export function getQueueManager(): BullMQQueueManager {
+export function getQueueManager(): InMemoryQueueManager {
   if (!queueManagerInstance) {
-    queueManagerInstance = new BullMQQueueManager({
+    queueManagerInstance = new InMemoryQueueManager({
       maxQueueSize: 500,
       defaultPriority: JobPriority.NORMAL,
       maxRetries: 5, // Increased from 3 to 5 for better reliability
       retryDelay: 10000, // Increased from 5s to 10s
       jobTimeout: 600000, // Increased from 5 minutes to 10 minutes
       cleanupInterval: 300000, // 5 minutes
-      persistJobs: true // Always true for Redis-based queue
+      persistJobs: false // Always false for in-memory queue
     })
 
     // Auto-start the queue manager with better error handling - only once
     if (!isStarting) {
       isStarting = true
       queueManagerInstance.start().catch(error => {
-        console.error('Failed to start BullMQ queue manager:', error)
-        console.log('💡 Make sure Redis is running. Try: npm run dev:redis')
+        console.error('Failed to start in-memory queue manager:', error)
         isStarting = false
       }).then(() => {
         isStarting = false
@@ -50,7 +50,7 @@ export function getQueueManager(): BullMQQueueManager {
 /**
  * Initialize the queue system
  */
-export async function initializeQueue(): Promise<BullMQQueueManager> {
+export async function initializeQueue(): Promise<InMemoryQueueManager> {
   const manager = getQueueManager()
   
   // Set up event listeners for logging
@@ -87,7 +87,8 @@ export async function initializeQueue(): Promise<BullMQQueueManager> {
   })
 
   manager.on('queue.empty', () => {
-    console.log('📭 Queue is empty')
+    // Queue is empty - this is normal and doesn't need logging
+    // console.log('📭 Queue is empty')
   })
 
   return manager
