@@ -56,7 +56,7 @@ export default function SimpleAppCard({ app }: SimpleAppCardProps) {
   }
 
   return (
-    <Link href={`/app/${app.id}`} className="block group">
+    <Link href={`/ai-models/${app.id}`} className="block group">
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-lg hover:scale-[1.02] transition-all duration-300 h-full">
         <div className="flex items-center p-6">
           {/* App Icon */}

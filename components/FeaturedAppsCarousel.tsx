@@ -102,7 +102,7 @@ export default function FeaturedAppsCarousel({ apps, categoryName, categoryId }:
           {apps.map((app) => (
             <Link
               key={app.id}
-              href={`/app/${app.id}`}
+              href={`/ai-models/${app.id}`}
               className="flex-shrink-0 w-64 bg-gray-50 rounded-lg p-4 hover:bg-gray-100 transition-colors group"
             >
               <div className="flex items-start space-x-3">

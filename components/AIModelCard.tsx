@@ -58,7 +58,7 @@ export default function AIModelCard({ model, variant = 'default' }: AIModelCardP
 
   if (isCompact) {
     return (
-      <Link href={`/app/${model.id}`} className="block group">
+      <Link href={`/ai-models/${model.id}`} className="block group">
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 hover:shadow-md transition-shadow">
           <div className="flex items-center space-x-3">
             <div className="relative w-12 h-12 flex-shrink-0">
@@ -103,7 +103,7 @@ export default function AIModelCard({ model, variant = 'default' }: AIModelCardP
   }
 
   return (
-    <Link href={`/app/${model.id}`} className="block group h-full">
+    <Link href={`/ai-models/${model.id}`} className="block group h-full">
       <div className={`bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition-all duration-200 h-full flex flex-col ${isFeatured ? 'ring-2 ring-blue-500 ring-opacity-50' : ''}`}>
         {/* Model Image/Video */}
         <div className="relative aspect-[4/3]">

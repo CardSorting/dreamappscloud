@@ -128,7 +128,7 @@ export default async function HeroSection() {
                     {/* Right Side - Action Indicator */}
                     <div className="flex-shrink-0 ml-4 flex items-center">
                       <Link 
-                        href={`/app/${featuredApp.id}`}
+                        href={`/ai-models/${featuredApp.id}`}
                         className="flex items-center text-sm text-primary-600 font-medium hover:text-primary-700 transition-colors"
                       >
                         <span>View Details</span>

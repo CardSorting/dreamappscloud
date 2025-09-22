@@ -11,7 +11,7 @@ interface AppListItemProps {
 export default function AppListItem({ app }: AppListItemProps) {
   return (
     <Link 
-      href={`/app/${app.id}`}
+      href={`/ai-models/${app.id}`}
       className="block bg-white rounded-lg border border-gray-200 hover:border-gray-300 hover:shadow-md transition-all duration-200 p-6"
     >
       <div className="flex items-start space-x-4">

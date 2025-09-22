@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
-import { Star, Download, Share2, Heart, ArrowLeft, Shield, Clock, HardDrive } from 'lucide-react'
+import { Star, Share2, Heart, ArrowLeft, Shield, Clock, HardDrive } from 'lucide-react'
 import VideoPlayer from '@/components/VideoPlayer'
 import CachedImage from '@/components/CachedImage'
 import { ensureArray, getSafeImageUrl } from '@/lib/jsonUtils'
@@ -22,7 +22,6 @@ import AppScreenshots from '@/components/AppScreenshots'
 import AppBackgroundSlider from '@/components/AppBackgroundSlider'
 import ScreenshotCarousel from '@/components/ScreenshotCarousel'
 import ReviewForm from '@/components/ReviewForm'
-import InstallButton from '@/components/InstallButton'
 import AppStoreStats from '@/components/AppStoreStats'
 
 interface AppDetailPageProps {
@@ -145,9 +144,12 @@ export default async function AppDetailPage({ params }: AppDetailPageProps) {
                       </div>
 
                       <div className="flex items-center space-x-4">
-                        <InstallButton 
-                          app={app}
-                        />
+                        <button 
+                          onClick={() => window.location.href = `/?model=${app.id}`}
+                          className="px-6 py-3 bg-white/20 hover:bg-white/30 backdrop-blur-sm text-white font-semibold rounded-xl transition-all duration-200 hover:scale-105 hover:shadow-lg"
+                        >
+                          Use This Model
+                        </button>
                         <button className="p-3 text-white/80 hover:text-white hover:bg-white/20 rounded-xl transition-all duration-200 group backdrop-blur-sm">
                           <Share2 className="w-5 h-5 group-hover:scale-110 transition-transform duration-200" />
                         </button>

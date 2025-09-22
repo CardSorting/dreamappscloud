@@ -61,7 +61,7 @@ export default function SimpleRanking({ topCharts, featuredApps, newReleases }: 
             {topApps.map((app, index) => (
               <Link
                 key={`simple-ranking-${app.id}`}
-                href={`/app/${app.id}`}
+                href={`/ai-models/${app.id}`}
                 className="flex items-center space-x-4 p-4 rounded-lg hover:bg-gray-50 transition-colors group border border-transparent hover:border-gray-200"
               >
                 {/* Rank */}

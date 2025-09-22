@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { Wand2, Download, Heart, Share2, Sparkles, Image as ImageIcon, Loader2, Plus, Settings, ChevronDown } from 'lucide-react'
 import Image from 'next/image'
 
@@ -69,6 +70,7 @@ const samplingMethods = [
 ]
 
 export default function TextToImageGenerator() {
+  const searchParams = useSearchParams()
   const [prompt, setPrompt] = useState('')
   const [negativePrompt, setNegativePrompt] = useState('')
   const [selectedModel, setSelectedModel] = useState('galmix')
@@ -87,6 +89,14 @@ export default function TextToImageGenerator() {
   const [currentArchitecture, setCurrentArchitecture] = useState<string>('sd15')
   const [availableResolutions, setAvailableResolutions] = useState(aspectRatios)
   const [availableSamplers, setAvailableSamplers] = useState(samplingMethods)
+
+  // Handle model parameter from URL
+  useEffect(() => {
+    const modelParam = searchParams.get('model')
+    if (modelParam) {
+      setSelectedModel(modelParam)
+    }
+  }, [searchParams])
 
   // Fetch available models from API
   useEffect(() => {
@@ -110,7 +120,11 @@ export default function TextToImageGenerator() {
             setAvailableModels(models)
             // Set first model as selected if current selection doesn't exist
             if (!models.find(m => m.id === selectedModel)) {
-              setSelectedModel(models[0]?.id || 'galmix')
+              const modelParam = searchParams.get('model')
+              const initialModel = modelParam && models.find(m => m.id === modelParam) 
+                ? modelParam 
+                : models[0]?.id || 'galmix'
+              setSelectedModel(initialModel)
             }
           }
         }
@@ -123,7 +137,7 @@ export default function TextToImageGenerator() {
     }
 
     fetchModels()
-  }, [selectedModel])
+  }, [selectedModel, searchParams])
 
   // Update settings when model changes
   useEffect(() => {

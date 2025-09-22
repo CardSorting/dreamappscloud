@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { Star, Download, Heart, Share2 } from 'lucide-react'
+import { Star, Heart, Share2 } from 'lucide-react'
 import { App } from '@/db/schema'
 import CachedImage from '@/components/CachedImage'
 import { getSafeImageUrl } from '@/lib/jsonUtils'
@@ -44,7 +44,7 @@ export default function AppCard({ app, showCategory = false, variant = 'default'
 
   if (variant === 'compact') {
     return (
-      <Link href={`/app/${app.id}`} className="app-card group">
+      <Link href={`/ai-models/${app.id}`} className="app-card group">
         <div className="p-3">
           <div className="flex items-center space-x-3">
             <div className="relative w-12 h-12 rounded-lg overflow-hidden flex-shrink-0 bg-gray-100 flex items-center justify-center">
@@ -75,16 +75,12 @@ export default function AppCard({ app, showCategory = false, variant = 'default'
               </div>
             </div>
             <div className="flex-shrink-0">
-              {true ? (
-                <button className="btn-primary text-xs py-1 px-3 flex items-center space-x-1">
-                  <Download className="w-3 h-3" />
-                  <span>GET</span>
-                </button>
-              ) : (
-                <button className="btn-primary text-xs py-1 px-3">
-                  ${0}
-                </button>
-              )}
+              <button 
+                onClick={() => window.location.href = `/?model=${app.id}`}
+                className="btn-primary text-xs py-1 px-3 hover:scale-105 transition-transform"
+              >
+                Use Model
+              </button>
             </div>
           </div>
         </div>
@@ -94,7 +90,7 @@ export default function AppCard({ app, showCategory = false, variant = 'default'
 
   if (variant === 'featured') {
     return (
-      <Link href={`/app/${app.id}`} className="app-card group">
+      <Link href={`/ai-models/${app.id}`} className="app-card group">
         <div className="p-6">
           <div className="flex items-start space-x-4">
             <div className="relative w-20 h-20 rounded-2xl overflow-hidden flex-shrink-0 bg-gray-100 flex items-center justify-center">
@@ -155,18 +151,18 @@ export default function AppCard({ app, showCategory = false, variant = 'default'
               </p>
 
               <div className="flex items-center justify-between mt-4">
-                {true ? (
-                  <button className="btn-primary flex items-center space-x-2">
-                    <Download className="w-4 h-4" />
-                    <span>Download Free</span>
-                  </button>
-                ) : (
-                  <button className="btn-primary">
-                    ${0}
-                  </button>
-                )}
+                <button 
+                  onClick={(e) => {
+                    e.preventDefault()
+                    e.stopPropagation()
+                    window.location.href = `/?model=${app.id}`
+                  }}
+                  className="btn-primary flex items-center space-x-2 hover:scale-105 transition-transform"
+                >
+                  <span>Use Model</span>
+                </button>
                 <div className="flex items-center space-x-1 text-sm text-gray-500">
-                  <span>{app.size}</span>
+                  <span>{app.modelType}</span>
                   {app.nsfw && (
                     <>
                       <span>•</span>
@@ -184,7 +180,7 @@ export default function AppCard({ app, showCategory = false, variant = 'default'
 
   // Default variant
   return (
-    <Link href={`/app/${app.id}`} className="app-card group">
+    <Link href={`/ai-models/${app.id}`} className="app-card group">
       <div className="p-4">
         <div className="flex items-start space-x-3">
           {/* App Icon */}
@@ -251,10 +247,10 @@ export default function AppCard({ app, showCategory = false, variant = 'default'
               {app.description}
             </p>
 
-            {/* Price/Download Button */}
+            {/* Use Model Button */}
             <div className="flex items-center justify-between mt-3">
               <div className="flex items-center space-x-1 text-xs text-gray-500">
-                <span>{app.size}</span>
+                <span>{app.modelType}</span>
                 {app.nsfw && (
                   <>
                     <span>•</span>
@@ -262,16 +258,16 @@ export default function AppCard({ app, showCategory = false, variant = 'default'
                   </>
                 )}
               </div>
-              {true ? (
-                <button className="btn-primary text-xs py-1 px-3 flex items-center space-x-1">
-                  <Download className="w-3 h-3" />
-                  <span>GET</span>
-                </button>
-              ) : (
-                <button className="btn-primary text-xs py-1 px-3">
-                  ${0}
-                </button>
-              )}
+              <button 
+                onClick={(e) => {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  window.location.href = `/?model=${app.id}`
+                }}
+                className="btn-primary text-xs py-1 px-3 hover:scale-105 transition-transform"
+              >
+                Use Model
+              </button>
             </div>
           </div>
         </div>

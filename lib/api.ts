@@ -125,12 +125,12 @@ export async function getApp(id: string): Promise<{
     try {
       const appResult = await db.select().from(aiModels).where(eq(aiModels.id, id)).limit(1)
       if (!appResult.length) {
-        throw new Error('App not found')
+        throw new Error('AI Model not found')
       }
       
       const app = appResult[0]
       if (!app) {
-        throw new Error('App not found')
+        throw new Error('AI Model not found')
       }
       
       // Parse images and other JSON fields from database format
@@ -159,7 +159,7 @@ export async function getApp(id: string): Promise<{
       
       return { app: parsedApp, reviews: appReviews, relatedApps: parsedRelatedApps }
     } catch (error) {
-      console.error('Error fetching app from database:', error)
+      console.error('Error fetching AI model from database:', error)
       throw error
     }
   }

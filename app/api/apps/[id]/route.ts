@@ -12,7 +12,7 @@ export async function GET(
     const app = await db.select().from(aiModels).where(eq(aiModels.id, id)).limit(1)
     
     if (!app.length) {
-      return NextResponse.json({ error: 'App not found' }, { status: 404 })
+      return NextResponse.json({ error: 'AI Model not found' }, { status: 404 })
     }
 
     const appReviews = await db.select().from(reviews).where(eq(reviews.modelId, id))
@@ -29,7 +29,7 @@ export async function GET(
       relatedApps
     })
   } catch (error) {
-    console.error('Error fetching app:', error)
+    console.error('Error fetching AI model:', error)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }

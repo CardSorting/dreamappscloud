@@ -12,6 +12,7 @@ export const ROUTE_CONFIG = {
     '/featured',
     '/rankings',
     '/apps',
+    '/ai-models',
     '/auth/signin',
     '/auth/error',
     '/auth/signup',
