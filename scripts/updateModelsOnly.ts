@@ -34,7 +34,7 @@ function createModelFromFile(filePath: string, index: number): any {
   
   // Determine model type and base model based on directory structure
   const isLoRA = filePath.includes('/LoRA/')
-  const isSDXL = filePath.includes('/NOOBAIXL/')
+  const isSDXL = filePath.includes('/NOOBAIXL/') || filePath.includes('/VPRED/')
   const modelType = isLoRA ? 'LORA' : 'Checkpoint'
   const baseModelName = isSDXL ? 'SDXL' : 'Stable Diffusion 1.5'
   
