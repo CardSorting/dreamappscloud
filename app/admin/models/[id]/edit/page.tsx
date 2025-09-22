@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
 import { Metadata } from 'next'
 import { getCurrentSession } from '@/lib/auth'
-import { hasPermission, PERMISSIONS } from '@/lib/rbac'
+import { hasPermission, PERMISSIONS, hasRole, DEFAULT_ROLES } from '@/lib/rbac'
 import { redirect } from 'next/navigation'
 import EditModelClient from './EditModelClient'
 import { EditModelSkeleton } from '@/components/LoadingSkeleton'
@@ -31,6 +31,11 @@ export default async function EditModelPage({ params }: PageProps) {
     redirect('/admin?error=access-denied')
   }
 
+  // Check if user is admin or superadmin (restricted from changing model type)
+  const isAdmin = await hasRole(session.user.id, DEFAULT_ROLES.ADMIN)
+  const isSuperAdmin = await hasRole(session.user.id, DEFAULT_ROLES.SUPER_ADMIN)
+  const canChangeModelType = !isAdmin && !isSuperAdmin
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -45,7 +50,7 @@ export default async function EditModelPage({ params }: PageProps) {
       </div>
 
       <Suspense fallback={<EditModelSkeleton />}>
-        <EditModelClient modelId={id} />
+        <EditModelClient modelId={id} canChangeModelType={canChangeModelType} />
       </Suspense>
     </div>
   )

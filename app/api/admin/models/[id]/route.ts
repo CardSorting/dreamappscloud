@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/db'
 import { aiModels } from '@/db/schema'
 import { getCurrentSession } from '@/lib/auth'
-import { hasPermission, PERMISSIONS } from '@/lib/rbac'
+import { hasPermission, PERMISSIONS, hasRole, DEFAULT_ROLES } from '@/lib/rbac'
 import { parseModelImages } from '@/lib/types'
 import { eq } from 'drizzle-orm'
 
@@ -70,6 +70,11 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
+    // Check if user is admin or superadmin (restricted from changing model type)
+    const isAdmin = await hasRole(session.user.id, DEFAULT_ROLES.ADMIN)
+    const isSuperAdmin = await hasRole(session.user.id, DEFAULT_ROLES.SUPER_ADMIN)
+    const canChangeModelType = !isAdmin && !isSuperAdmin
+
     const { id } = await params
     const body = await request.json()
 
@@ -92,7 +97,17 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     if (body.name !== undefined) updateData.name = body.name
     if (body.creator !== undefined) updateData.creator = body.creator
     if (body.category !== undefined) updateData.category = body.category
-    if (body.modelType !== undefined) updateData.modelType = body.modelType
+    
+    // Prevent model type changes for admin/superadmin users
+    if (body.modelType !== undefined) {
+      if (!canChangeModelType) {
+        return NextResponse.json({ 
+          error: 'Admin and Super Admin users cannot change model type' 
+        }, { status: 403 })
+      }
+      updateData.modelType = body.modelType
+    }
+    
     if (body.baseModel !== undefined) updateData.baseModel = body.baseModel
     if (body.description !== undefined) updateData.description = body.description
     if (body.longDescription !== undefined) updateData.longDescription = body.longDescription

@@ -20,9 +20,10 @@ import { AIModel, ModelImages, parseModelImages, serializeModelImages, getAllIma
 
 interface EditModelClientProps {
   modelId: string
+  canChangeModelType: boolean
 }
 
-export default function EditModelClient({ modelId }: EditModelClientProps) {
+export default function EditModelClient({ modelId, canChangeModelType }: EditModelClientProps) {
   const router = useRouter()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [model, setModel] = useState<AIModel | null>(null)
@@ -343,12 +344,22 @@ export default function EditModelClient({ modelId }: EditModelClientProps) {
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Model Type *
+                    {!canChangeModelType && (
+                      <span className="ml-2 text-xs text-amber-600 dark:text-amber-400">
+                        (Read-only for admin users)
+                      </span>
+                    )}
                   </label>
                   <select
                     required
+                    disabled={!canChangeModelType}
                     value={formData.modelType || ''}
                     onChange={(e) => handleInputChange('modelType', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                    className={`w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 dark:text-white ${
+                      canChangeModelType 
+                        ? 'bg-white dark:bg-gray-700' 
+                        : 'bg-gray-100 dark:bg-gray-600 cursor-not-allowed opacity-60'
+                    }`}
                   >
                     <option value="Checkpoint">Checkpoint</option>
                     <option value="LORA">LoRA</option>
