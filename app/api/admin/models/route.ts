@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Check if user has model management permissions
-    const hasModelPermission = await hasPermission(session.user.id, PERMISSIONS.MODEL_MANAGE)
+    const hasModelPermission = await hasPermission(session.user.id, PERMISSIONS.MODELS_MANAGE)
     if (!hasModelPermission) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
@@ -123,7 +123,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Check if user has model management permissions
-    const hasModelPermission = await hasPermission(session.user.id, PERMISSIONS.MODEL_MANAGE)
+    const hasModelPermission = await hasPermission(session.user.id, PERMISSIONS.MODELS_MANAGE)
     if (!hasModelPermission) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }

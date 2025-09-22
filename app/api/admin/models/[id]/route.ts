@@ -19,7 +19,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     }
 
     // Check if user has model management permissions
-    const hasModelPermission = await hasPermission(session.user.id, PERMISSIONS.MODEL_MANAGE)
+    const hasModelPermission = await hasPermission(session.user.id, PERMISSIONS.MODELS_MANAGE)
     if (!hasModelPermission) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
@@ -64,7 +64,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     }
 
     // Check if user has model management permissions
-    const hasModelPermission = await hasPermission(session.user.id, PERMISSIONS.MODEL_MANAGE)
+    const hasModelPermission = await hasPermission(session.user.id, PERMISSIONS.MODELS_MANAGE)
     if (!hasModelPermission) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
@@ -114,12 +114,19 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       .where(eq(aiModels.id, id))
       .returning()
 
+    if (!updatedModel) {
+      return NextResponse.json(
+        { error: 'Model not found or update failed' },
+        { status: 404 }
+      )
+    }
+
     // Parse JSON fields for response
     const parsedModel = {
       ...updatedModel,
-      images: JSON.parse(updatedModel.images),
-      tags: JSON.parse(updatedModel.tags),
-      trainedWords: JSON.parse(updatedModel.trainedWords),
+      images: updatedModel.images ? JSON.parse(updatedModel.images) : [],
+      tags: updatedModel.tags ? JSON.parse(updatedModel.tags) : [],
+      trainedWords: updatedModel.trainedWords ? JSON.parse(updatedModel.trainedWords) : [],
     }
 
     return NextResponse.json(parsedModel)
@@ -143,7 +150,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     }
 
     // Check if user has model management permissions
-    const hasModelPermission = await hasPermission(session.user.id, PERMISSIONS.MODEL_MANAGE)
+    const hasModelPermission = await hasPermission(session.user.id, PERMISSIONS.MODELS_MANAGE)
     if (!hasModelPermission) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
