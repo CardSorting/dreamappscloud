@@ -16,7 +16,8 @@
     "db:studio": "drizzle-kit studio",
     "models:update": "tsx scripts/updateModelsOnly.ts",
     "admin:create": "tsx scripts/setup-admin.ts",
-    "admin:setup": "tsx scripts/setup-admin.ts"
+    "admin:setup": "tsx scripts/setup-admin.ts",
+    "test:django": "node scripts/test-django-integration.js"
   },
   "dependencies": {
     "@auth/drizzle-adapter": "^1.10.0",

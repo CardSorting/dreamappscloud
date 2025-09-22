@@ -1,50 +1,44 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { authenticateRequest } from '@/lib/authApi'
-import { db } from '@/db'
-import { generatedImages } from '@/db/schema'
-import crypto from 'crypto'
-import { getQueueManager, JobPriority, GenerationParams } from '@/lib/queue'
+import { djangoApiClient, GenerationRequest } from '@/lib/djangoApiClient'
 
-// Interface for request parameters (extends GenerationParams)
-interface RequestParams extends GenerationParams {
-  priority?: JobPriority
-  useQueue?: boolean
+// Interface for request parameters
+interface RequestParams {
+  prompt: string
+  negativePrompt?: string
+  width?: number
+  height?: number
+  samplingMethod?: string
+  samplingSteps?: number
+  cfgScale?: number
+  seed?: string
+  model?: string
+  isPublic?: boolean
 }
-
-// Import the DreamFast bridge for direct processing
-import { dreamfastBridge } from '@/lib/dreamfastBridge'
 
 export async function POST(request: NextRequest) {
   try {
     const auth = await authenticateRequest(request)
     
     if (!auth) {
-      console.log('No valid authentication found for image generation')
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+      console.log('Django authentication required for image generation')
+      return NextResponse.json({ error: 'Unauthorized - Django token required' }, { status: 401 })
     }
 
     const body = await request.json()
-    // Get available models to determine default (non-blocking with cache)
-    const availableModels = await dreamfastBridge.listAvailableModels()
-    const fallbackModelName = Object.values(availableModels.available_models)
-      .find((model: any) => model.is_fallback)?.name ||
-      Object.keys(availableModels.available_models)[0] ||
-      'GALFreak' // Ultimate fallback
-
-    let {
+    
+    const {
       prompt,
       negativePrompt,
       width = 512,
       height = 512,
-      samplingMethod = 'Euler a',
+      samplingMethod = 'DPM++ 2M',
       samplingSteps = 20,
       cfgScale = 7,
       seed,
-      model = fallbackModelName,
-      isPublic = true,
-      priority = JobPriority.NORMAL,
-      useQueue = true
-    }: RequestParams & { isPublic?: boolean } = body
+      model,
+      isPublic = true
+    }: RequestParams = body
 
     if (!prompt) {
       return NextResponse.json(
@@ -53,148 +47,64 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Validate that the requested model exists
-    if (model && !availableModels.available_models[model]) {
-      const availableModelNames = Object.keys(availableModels.available_models)
-      return NextResponse.json(
-        { 
-          error: `Model '${model}' not found. Available models: ${availableModelNames.join(', ')}`,
-          availableModels: availableModelNames
-        },
-        { status: 400 }
-      )
-    }
-
-    // Special handling for novaFurryXL model - inject specific prompts
-    if (model === 'DreamFur') {
-      const furryPromptPrefix = 'masterpiece, best quality, amazing quality, very aesthetic, high resolution, ultra-detailed, absurdres, newest, scenery, furry, anthro'
-      const furryPromptSuffix = 'BREAK, detailed background, detailed hair, depth of field, detailed fluffy fur, photorealistic details, volumetric lighting'
-      
-      // Inject the furry-specific prompt structure
-      prompt = `${furryPromptPrefix}, ${prompt}, ${furryPromptSuffix}`
-      
-      // Set the negative prompt for furry model
-      negativePrompt = 'human, multiple tails, modern, recent, old, oldest, graphic, cartoon, text, painting, crayon, graphite, abstract, glitch, deformed, mutated, ugly, disfigured, long body, lowres, bad anatomy, bad hands, missing fingers, extra digits, fewer digits, cropped, very displeasing, (worst quality, bad quality:1.2), bad anatomy, sketch, jpeg artifacts, signature, watermark, username, simple background, conjoined, bad ai-generated'
-      
-      console.log('🐺 Applied novaFurryXL-specific prompt injection')
-    }
-
-    console.log('🎨 Starting image generation...')
+    console.log('🎨 Starting Django image generation...')
     console.log(`📝 Prompt: ${prompt}`)
     console.log(`🚫 Negative Prompt: ${negativePrompt}`)
     console.log(`📐 Dimensions: ${width}x${height}`)
-    console.log(`🤖 Model: ${model}`)
-    console.log(`⚡ Using queue: ${useQueue}`)
+    console.log(`🤖 Model: ${model || 'default'}`)
+    console.log(`👤 User: ${auth.djangoUser.username}`)
 
-    try {
-      if (useQueue) {
-        // Use queue system for better resource management
-        const queueManager = getQueueManager()
-        
-        // Create job parameters with proper types
-        const jobParams: GenerationParams = {
-          prompt,
-          width,
-          height,
-          samplingMethod,
-          samplingSteps,
-          cfgScale,
-          model
-        }
-        
-        // Add optional parameters only if they exist
-        if (negativePrompt) {
-          jobParams.negativePrompt = negativePrompt
-        }
-        if (seed) {
-          jobParams.seed = seed
-        }
+    // Set the Django token for the API client
+    djangoApiClient.setAuthToken(auth.djangoToken)
+    
+    const djangoRequest: GenerationRequest = {
+      prompt,
+      width,
+      height,
+      steps: samplingSteps,
+      cfg_scale: cfgScale,
+      scheduler: samplingMethod,
+      enable_waifu2x: true,
+      waifu2x_method: 'modern_ai',
+      waifu2x_scale: 2.0,
+      waifu2x_noise_level: 1,
+      waifu2x_style: 'art',
+      waifu2x_tta: false
+    }
 
-        // Add job to queue
-        const jobId = await queueManager.addJob(
-          jobParams,
-          {
-            userId: auth.userId,
-            sessionId: auth.userId, // Use user ID as session identifier
-            isPublic
-          },
-          priority
-        )
+    // Add optional parameters only if they exist
+    if (negativePrompt) {
+      djangoRequest.negative_prompt = negativePrompt
+    }
+    if (seed) {
+      djangoRequest.seed = parseInt(seed.toString())
+    }
+    if (model) {
+      djangoRequest.model_name = model
+    }
 
-        console.log(`📋 Job ${jobId} added to queue`)
-
-        // Return job information immediately
-        const queueStats = await queueManager.getStats()
-        return NextResponse.json({
-          jobId,
-          status: 'queued',
-          message: 'Image generation job added to queue',
-          estimatedWaitTime: queueManager.getEstimatedWaitTime(jobId),
-          queuePosition: queueStats.pendingJobs
-        }, { status: 202 })
-      } else {
-        // Direct processing (legacy mode)
-        const result = await dreamfastBridge.generateImage({
-          prompt,
-          negativePrompt,
-          width,
-          height,
-          samplingMethod,
-          samplingSteps,
-          cfgScale,
-          seed,
-          modelName: model
-        })
-
-        if (!result.success) {
-          throw new Error(result.error || 'Image generation failed')
-        }
-
-        // Extract filename from the generated path
-        const filename = result.imagePath!.split('/').pop() || `generated_${Date.now()}.png`
-        
-        // Convert absolute path to public path for serving
-        const publicPath = result.imagePath!.replace(process.cwd() + '/public', '')
-
-        const imageId = crypto.randomUUID()
-        
-        // Save to database
-        const newImage = await db.insert(generatedImages).values({
-          id: imageId,
-          userId: auth.userId,
-          prompt,
-          negativePrompt,
-          imagePath: publicPath,
-          filename,
-          model,
-          width,
-          height,
-          samplingMethod,
-          samplingSteps,
-          cfgScale,
-          seed,
-          isPublic,
-        }).returning()
-
-        console.log('✅ Image generation completed successfully (direct)')
-
-        return NextResponse.json({ 
-          image: newImage[0],
-          message: 'Image generated successfully using DreamFast pipeline',
-          stats: result.stats
-        }, { status: 201 })
-      }
-
-    } catch (generationError) {
-      console.error('Error during image generation:', generationError)
+    const djangoResponse = await djangoApiClient.generateImage(djangoRequest)
+    
+    if (djangoResponse.success && djangoResponse.data) {
+      console.log('✅ Django backend generation successful')
+      
+      return NextResponse.json({
+        taskId: djangoResponse.data.task_id,
+        status: djangoResponse.data.status,
+        message: djangoResponse.data.message,
+        backend: 'django',
+        user: auth.djangoUser.username
+      }, { status: 202 })
+    } else {
+      console.error('❌ Django backend generation failed:', djangoResponse.error)
       return NextResponse.json(
-        { error: 'Failed to generate image' },
+        { error: `Django backend error: ${djangoResponse.error}` },
         { status: 500 }
       )
     }
 
   } catch (error) {
-    console.error('Error in image generation endpoint:', error)
+    console.error('Error in Django image generation endpoint:', error)
     return NextResponse.json(
       { error: 'Failed to process image generation request' },
       { status: 500 }
@@ -202,68 +112,47 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// GET endpoint to check the status of the generation service and queue
+// GET endpoint to check Django backend status
 export async function GET() {
   try {
-    const availability = await dreamfastBridge.checkAvailability()
-    const queueManager = getQueueManager()
-    const queueStats = await queueManager.getStats()
-    const queueHealth = await queueManager.getHealth()
-
-    // Get available models from cache (non-blocking)
-    const availableModels = dreamfastBridge.getCachedModels()
-
-    if (availability.available) {
+    const healthResponse = await djangoApiClient.healthCheck()
+    
+    if (healthResponse.success && healthResponse.data) {
       return NextResponse.json({
         status: 'ready',
-        pipeline: 'dreamfast',
-        model: 'Hot-swappable models',
+        backend: 'django',
         available: true,
-        availableModels: availableModels.available_models,
-        modelCount: availableModels.model_count,
-        modelDirectory: availableModels.model_directory,
-        features: [
-          'Hot model switching',
-          'Optimized streaming pipeline',
-          '88.8% loading improvement',
-          '2.695s loading time',
-          '95% quality preservation',
-          '581MB memory usage',
-          'Queue-based job processing',
-          'Worker pool management',
-          'Priority job handling'
-        ],
+        models: {
+          total: healthResponse.data.models?.total || 0,
+          active: healthResponse.data.models?.active || 0
+        },
+        pipelines: {
+          total: healthResponse.data.pipelines?.total || 0,
+          ready: healthResponse.data.pipelines?.ready || 0
+        },
         queue: {
-          healthy: queueHealth.healthy,
-          stats: queueStats,
-          issues: queueHealth.issues
-        }
+          size: healthResponse.data.queue?.size || 0
+        },
+        features: [
+          'Django backend integration',
+          'Celery task processing',
+          'Waifu2x enhancement',
+          'Model management',
+          'User authentication'
+        ]
       })
     } else {
-      // Even when unavailable, show the fallback model that would be used
-      const fallbackModel = Object.values(availableModels.available_models)
-        .find((model: any) => model.is_fallback)?.name ||
-        Object.keys(availableModels.available_models)[0] ||
-        'No models available'
-
       return NextResponse.json({
         status: 'unavailable',
-        pipeline: 'dreamfast',
-        model: fallbackModel,
+        backend: 'django',
         available: false,
-        error: availability.error,
-        fallback: 'Using mock generation',
-        queue: {
-          healthy: queueHealth.healthy,
-          stats: queueStats,
-          issues: queueHealth.issues
-        }
+        error: healthResponse.error || 'Django backend not responding'
       }, { status: 503 })
     }
   } catch (error) {
-    console.error('Error checking generation service status:', error)
+    console.error('Error checking Django backend status:', error)
     return NextResponse.json(
-      { error: 'Failed to check service status' },
+      { error: 'Failed to check Django backend status' },
       { status: 500 }
     )
   }

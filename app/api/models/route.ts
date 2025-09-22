@@ -1,17 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { authenticateRequest } from '@/lib/authApi'
-import { db } from '@/db'
-import { aiModels } from '@/db/schema'
-import { parseModelImages } from '@/lib/types'
-import { eq, like, or, and } from 'drizzle-orm'
+import { djangoApiClient } from '@/lib/djangoApiClient'
 
-// GET /api/models - Get all models with images
+// GET /api/models - Get all models from Django backend
 export async function GET(request: NextRequest) {
   try {
     const auth = await authenticateRequest(request)
     
     if (!auth) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+      return NextResponse.json({ error: 'Unauthorized - Django token required' }, { status: 401 })
     }
 
     const { searchParams } = new URL(request.url)
@@ -19,74 +16,95 @@ export async function GET(request: NextRequest) {
     const category = searchParams.get('category')
     const modelType = searchParams.get('modelType')
 
-    // Build the query with conditions
-    let models
-    if (search || category || modelType) {
-      const conditions = []
-      
+    console.log('🐍 Fetching models from Django backend')
+    
+    // Set Django token
+    djangoApiClient.setAuthToken(auth.djangoToken)
+    
+    // Map frontend category to Django architecture
+    const architecture = category === 'anime' ? 'sd15' : 
+                        category === 'realistic' ? 'sdxl' : 
+                        category === 'furry' ? 'vpred' : undefined
+    
+    const djangoResponse = await djangoApiClient.getModels(architecture)
+    
+    if (djangoResponse.success && djangoResponse.data) {
+      // Transform Django models to frontend format
+      let transformedModels = djangoResponse.data.map(djangoModel => ({
+        id: djangoModel.id.toString(),
+        name: djangoModel.name,
+        creator: 'Django Backend',
+        category: djangoModel.architecture.name,
+        modelType: 'Checkpoint',
+        baseModel: djangoModel.architecture.display_name,
+        description: `${djangoModel.architecture.display_name} model`,
+        longDescription: `AI model for ${djangoModel.architecture.display_name} architecture. File size: ${djangoModel.file_size_gb}GB.`,
+        version: '1.0',
+        modelPath: djangoModel.file_path,
+        images: [], // Django models don't have preview images
+        tags: [],
+        trainedWords: [],
+        rating: 4.5,
+        ratingCount: 0,
+        favoriteCount: 0,
+        commentCount: 0,
+        nsfw: false,
+        isFeatured: djangoModel.is_fallback,
+        isEditorChoice: djangoModel.is_fallback,
+        isTrending: false,
+        isNewRelease: false,
+        releaseDate: new Date(djangoModel.created_at),
+        lastUpdated: new Date(djangoModel.updated_at),
+        createdAt: new Date(djangoModel.created_at),
+        updatedAt: new Date(djangoModel.updated_at),
+        // Django-specific fields
+        djangoModel: {
+          architecture: djangoModel.architecture,
+          recommendedResolutions: djangoModel.recommended_resolutions,
+          recommendedCfg: djangoModel.recommended_cfg,
+          recommendedSteps: djangoModel.recommended_steps,
+          recommendedSamplers: djangoModel.recommended_samplers,
+          predictionType: djangoModel.prediction_type,
+          defaultPrompts: djangoModel.default_prompts,
+          loadingTimeSeconds: djangoModel.loading_time_seconds,
+          memoryUsageMb: djangoModel.memory_usage_mb
+        }
+      }))
+
+      // Apply search filter if provided
       if (search) {
-        conditions.push(
-          or(
-            like(aiModels.name, `%${search}%`),
-            like(aiModels.description, `%${search}%`),
-            like(aiModels.creator, `%${search}%`)
-          )
+        const searchLower = search.toLowerCase()
+        transformedModels = transformedModels.filter(model => 
+          model.name.toLowerCase().includes(searchLower) ||
+          model.description.toLowerCase().includes(searchLower) ||
+          model.baseModel.toLowerCase().includes(searchLower)
         )
       }
 
-      if (category) {
-        conditions.push(eq(aiModels.category, category))
-      }
-
+      // Apply model type filter if provided
       if (modelType) {
-        conditions.push(eq(aiModels.modelType, modelType))
+        transformedModels = transformedModels.filter(model => 
+          model.modelType.toLowerCase() === modelType.toLowerCase()
+        )
       }
 
-      models = await db
-        .select()
-        .from(aiModels)
-        .where(conditions.length === 1 ? conditions[0] : and(...conditions))
+      return NextResponse.json({
+        models: transformedModels,
+        count: transformedModels.length,
+        backend: 'django',
+        source: 'django-backend',
+        user: auth.djangoUser.username
+      })
     } else {
-      models = await db.select().from(aiModels)
+      console.error('❌ Django models fetch failed:', djangoResponse.error)
+      return NextResponse.json({
+        error: `Django backend error: ${djangoResponse.error}`,
+        backend: 'django'
+      }, { status: 500 })
     }
 
-    // Parse JSON fields and format for frontend
-    const parsedModels = models.map(model => ({
-      id: model.id,
-      name: model.name,
-      creator: model.creator,
-      category: model.category,
-      modelType: model.modelType,
-      baseModel: model.baseModel,
-      description: model.description,
-      longDescription: model.longDescription,
-      version: model.version,
-      modelPath: model.modelPath,
-      images: parseModelImages(model.images),
-      tags: typeof model.tags === 'string' ? JSON.parse(model.tags) : model.tags,
-      trainedWords: typeof model.trainedWords === 'string' ? JSON.parse(model.trainedWords) : model.trainedWords,
-      rating: model.rating,
-      ratingCount: model.ratingCount,
-      favoriteCount: model.favoriteCount,
-      commentCount: model.commentCount,
-      nsfw: model.nsfw,
-      isFeatured: model.isFeatured,
-      isEditorChoice: model.isEditorChoice,
-      isTrending: model.isTrending,
-      isNewRelease: model.isNewRelease,
-      releaseDate: model.releaseDate,
-      lastUpdated: model.lastUpdated,
-      createdAt: model.createdAt,
-      updatedAt: model.updatedAt
-    }))
-
-    return NextResponse.json({
-      models: parsedModels,
-      count: parsedModels.length
-    })
-
   } catch (error) {
-    console.error('Error fetching models:', error)
+    console.error('Error fetching Django models:', error)
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

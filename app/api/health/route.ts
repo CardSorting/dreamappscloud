@@ -1,65 +1,54 @@
 import { NextResponse } from 'next/server'
-import { initializeServer, isServerInitialized } from '@/lib/serverInit'
-import { getQueueManager } from '@/lib/queue'
-import { getEventListenerCounts } from '@/lib/gracefulShutdown'
+import { djangoApiClient } from '@/lib/djangoApiClient'
 
 /**
- * Health check endpoint that also initializes server services
+ * Health check endpoint focused on Django backend
  */
 export async function GET() {
   try {
-    // Initialize server if not already done
-    if (!isServerInitialized()) {
-      await initializeServer()
+    // Check Django backend health
+    let djangoHealth: { healthy: boolean; error: string; data?: any } = { healthy: false, error: 'Not checked' }
+    
+    try {
+      const djangoResponse = await djangoApiClient.healthCheck()
+      if (djangoResponse.success) {
+        djangoHealth = {
+          healthy: true,
+          error: '',
+          data: djangoResponse.data
+        }
+      } else {
+        djangoHealth = {
+          healthy: false,
+          error: djangoResponse.error || 'Unknown error'
+        }
+      }
+    } catch (error) {
+      djangoHealth = {
+        healthy: false,
+        error: error instanceof Error ? error.message : 'Connection failed'
+      }
     }
 
-    // Get health status from various services
-    const queueManager = getQueueManager()
-    const queueHealth = await queueManager.getHealth()
-    const queueStats = await queueManager.getStats()
-    const workerDetails = await queueManager.getWorkerDetails()
-
     const healthData = {
-      status: 'healthy',
+      status: djangoHealth.healthy ? 'healthy' : 'unhealthy',
       timestamp: new Date().toISOString(),
+      backend: 'django',
       services: {
-        queue: {
-          healthy: queueHealth.healthy,
-          issues: queueHealth.issues,
-          stats: {
-            totalJobs: queueStats.totalJobs,
-            pendingJobs: queueStats.pendingJobs,
-            processingJobs: queueStats.processingJobs,
-            completedJobs: queueStats.completedJobs,
-            failedJobs: queueStats.failedJobs,
-            cancelledJobs: queueStats.cancelledJobs,
-            activeWorkers: queueStats.activeWorkers,
-            totalWorkers: queueStats.totalWorkers
-          },
-          workers: workerDetails.map(worker => ({
-            id: worker.id,
-            isAvailable: worker.isAvailable,
-            currentJobId: worker.currentJobId,
-            health: worker.health,
-            stats: {
-              totalJobsProcessed: worker.stats.totalJobsProcessed,
-              totalSuccessfulJobs: worker.stats.totalSuccessfulJobs,
-              totalFailedJobs: worker.stats.totalFailedJobs,
-              averageProcessingTime: worker.stats.averageProcessingTime,
-              memoryUsage: worker.stats.memoryUsage,
-              lastActiveAt: worker.stats.lastActiveAt
-            }
-          }))
+        django: {
+          healthy: djangoHealth.healthy,
+          url: process.env.DJANGO_API_URL || 'http://localhost:8000',
+          error: djangoHealth.error,
+          data: djangoHealth.data
         }
       },
       uptime: process.uptime(),
       memory: process.memoryUsage(),
-      version: process.env.npm_package_version || '1.0.0',
-      eventListeners: getEventListenerCounts()
+      version: process.env.npm_package_version || '1.0.0'
     }
 
     // Determine overall health
-    const isHealthy = queueHealth.healthy
+    const isHealthy = djangoHealth.healthy
     const statusCode = isHealthy ? 200 : 503
 
     return NextResponse.json(healthData, { status: statusCode })
@@ -70,6 +59,7 @@ export async function GET() {
     return NextResponse.json({
       status: 'unhealthy',
       timestamp: new Date().toISOString(),
+      backend: 'django',
       error: error instanceof Error ? error.message : 'Unknown error',
       uptime: process.uptime()
     }, { status: 503 })
