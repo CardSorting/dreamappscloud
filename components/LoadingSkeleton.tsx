@@ -174,3 +174,363 @@ export function AIModelsPageSkeleton() {
     </div>
   )
 }
+
+export function ModelsPageSkeleton() {
+  return (
+    <div className="animate-pulse">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Header skeleton */}
+        <div className="flex items-center justify-between mb-8">
+          <div className="h-8 w-48 bg-gray-300 rounded"></div>
+          <div className="h-8 w-24 bg-gray-300 rounded"></div>
+        </div>
+
+        {/* Search and filters skeleton */}
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">
+          <div className="flex flex-col lg:flex-row gap-4">
+            <div className="flex-1">
+              <div className="h-10 bg-gray-300 rounded-lg"></div>
+            </div>
+            <div className="flex gap-4">
+              <div className="h-10 w-32 bg-gray-300 rounded-lg"></div>
+              <div className="h-10 w-32 bg-gray-300 rounded-lg"></div>
+            </div>
+          </div>
+        </div>
+
+        {/* Models table skeleton */}
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-gray-200">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-6 py-3 text-left">
+                    <div className="h-4 w-16 bg-gray-300 rounded"></div>
+                  </th>
+                  <th className="px-6 py-3 text-left">
+                    <div className="h-4 w-12 bg-gray-300 rounded"></div>
+                  </th>
+                  <th className="px-6 py-3 text-left">
+                    <div className="h-4 w-16 bg-gray-300 rounded"></div>
+                  </th>
+                  <th className="px-6 py-3 text-left">
+                    <div className="h-4 w-16 bg-gray-300 rounded"></div>
+                  </th>
+                  <th className="px-6 py-3 text-left">
+                    <div className="h-4 w-12 bg-gray-300 rounded"></div>
+                  </th>
+                  <th className="px-6 py-3 text-left">
+                    <div className="h-4 w-16 bg-gray-300 rounded"></div>
+                  </th>
+                  <th className="px-6 py-3 text-right">
+                    <div className="h-4 w-16 bg-gray-300 rounded"></div>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="bg-white divide-y divide-gray-200">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <tr key={i}>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="flex items-center">
+                        <div className="h-12 w-12 bg-gray-300 rounded-lg"></div>
+                        <div className="ml-4 space-y-2">
+                          <div className="h-4 w-32 bg-gray-300 rounded"></div>
+                          <div className="h-3 w-48 bg-gray-300 rounded"></div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="h-6 w-20 bg-gray-300 rounded-full"></div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="h-4 w-24 bg-gray-300 rounded"></div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex gap-1">
+                        <div className="h-5 w-16 bg-gray-300 rounded-full"></div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="space-y-1">
+                        <div className="h-3 w-12 bg-gray-300 rounded"></div>
+                        <div className="h-3 w-8 bg-gray-300 rounded"></div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="h-3 w-20 bg-gray-300 rounded"></div>
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                      <div className="flex justify-end gap-2">
+                        <div className="h-4 w-4 bg-gray-300 rounded"></div>
+                        <div className="h-4 w-4 bg-gray-300 rounded"></div>
+                        <div className="h-4 w-4 bg-gray-300 rounded"></div>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function ModelDetailSkeleton() {
+  return (
+    <div className="animate-pulse">
+      <div className="space-y-6">
+        {/* Header skeleton */}
+        <div className="flex items-center justify-between">
+          <div className="h-6 w-32 bg-gray-300 rounded"></div>
+          <div className="flex gap-3">
+            <div className="h-10 w-24 bg-gray-300 rounded-lg"></div>
+            <div className="h-10 w-20 bg-gray-300 rounded-lg"></div>
+          </div>
+        </div>
+
+        {/* Main content skeleton */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2 space-y-6">
+            {/* Basic Information skeleton */}
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+              <div className="h-6 w-40 bg-gray-300 rounded mb-4"></div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div key={i} className="space-y-2">
+                    <div className="h-4 w-20 bg-gray-300 rounded"></div>
+                    <div className="h-10 w-full bg-gray-300 rounded"></div>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-4 space-y-2">
+                <div className="h-4 w-24 bg-gray-300 rounded"></div>
+                <div className="h-20 w-full bg-gray-300 rounded"></div>
+              </div>
+            </div>
+
+            {/* Tags skeleton */}
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+              <div className="h-6 w-16 bg-gray-300 rounded mb-4"></div>
+              <div className="flex flex-wrap gap-2 mb-4">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="h-6 w-16 bg-gray-300 rounded-full"></div>
+                ))}
+              </div>
+            </div>
+
+            {/* Trained Words skeleton */}
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+              <div className="h-6 w-24 bg-gray-300 rounded mb-4"></div>
+              <div className="flex flex-wrap gap-2">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <div key={i} className="h-6 w-20 bg-gray-300 rounded-full"></div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-6">
+            {/* Model Images skeleton */}
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+              <div className="h-6 w-24 bg-gray-300 rounded mb-4"></div>
+              <div className="grid grid-cols-2 gap-2">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="h-24 w-full bg-gray-300 rounded-lg"></div>
+                ))}
+              </div>
+            </div>
+
+            {/* Status Flags skeleton */}
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+              <div className="h-6 w-24 bg-gray-300 rounded mb-4"></div>
+              <div className="space-y-3">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <div key={i} className="flex items-center">
+                    <div className="h-4 w-4 bg-gray-300 rounded mr-3"></div>
+                    <div className="h-4 w-24 bg-gray-300 rounded"></div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Statistics skeleton */}
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+              <div className="h-6 w-20 bg-gray-300 rounded mb-4"></div>
+              <div className="space-y-3">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <div key={i} className="flex justify-between">
+                    <div className="h-4 w-16 bg-gray-300 rounded"></div>
+                    <div className="h-4 w-12 bg-gray-300 rounded"></div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function NewModelSkeleton() {
+  return (
+    <div className="animate-pulse">
+      <div className="space-y-6">
+        {/* Header skeleton */}
+        <div className="flex items-center justify-between">
+          <div className="h-6 w-32 bg-gray-300 rounded"></div>
+        </div>
+
+        {/* Form skeleton */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2 space-y-6">
+            {/* Basic Information skeleton */}
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+              <div className="h-6 w-40 bg-gray-300 rounded mb-4"></div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div key={i} className="space-y-2">
+                    <div className="h-4 w-20 bg-gray-300 rounded"></div>
+                    <div className="h-10 w-full bg-gray-300 rounded"></div>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-4 space-y-2">
+                <div className="h-4 w-24 bg-gray-300 rounded"></div>
+                <div className="h-20 w-full bg-gray-300 rounded"></div>
+              </div>
+            </div>
+
+            {/* Tags skeleton */}
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+              <div className="h-6 w-16 bg-gray-300 rounded mb-4"></div>
+              <div className="h-10 w-full bg-gray-300 rounded"></div>
+            </div>
+
+            {/* Trained Words skeleton */}
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+              <div className="h-6 w-24 bg-gray-300 rounded mb-4"></div>
+              <div className="h-10 w-full bg-gray-300 rounded"></div>
+            </div>
+          </div>
+
+          <div className="space-y-6">
+            {/* Model Images skeleton */}
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+              <div className="h-6 w-24 bg-gray-300 rounded mb-4"></div>
+              <div className="h-10 w-full bg-gray-300 rounded mb-4"></div>
+            </div>
+
+            {/* Status Flags skeleton */}
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+              <div className="h-6 w-24 bg-gray-300 rounded mb-4"></div>
+              <div className="space-y-3">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <div key={i} className="flex items-center">
+                    <div className="h-4 w-4 bg-gray-300 rounded mr-3"></div>
+                    <div className="h-4 w-24 bg-gray-300 rounded"></div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Submit Button skeleton */}
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+              <div className="h-10 w-full bg-gray-300 rounded"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function EditModelSkeleton() {
+  return (
+    <div className="animate-pulse">
+      <div className="space-y-6">
+        {/* Header skeleton */}
+        <div className="flex items-center justify-between">
+          <div className="h-6 w-48 bg-gray-300 rounded"></div>
+        </div>
+
+        {/* Form skeleton */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2 space-y-6">
+            {/* Basic Information skeleton */}
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+              <div className="h-6 w-40 bg-gray-300 rounded mb-4"></div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div key={i} className="space-y-2">
+                    <div className="h-4 w-20 bg-gray-300 rounded"></div>
+                    <div className="h-10 w-full bg-gray-300 rounded"></div>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-4 space-y-2">
+                <div className="h-4 w-24 bg-gray-300 rounded"></div>
+                <div className="h-20 w-full bg-gray-300 rounded"></div>
+              </div>
+            </div>
+
+            {/* Tags skeleton */}
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+              <div className="h-6 w-16 bg-gray-300 rounded mb-4"></div>
+              <div className="flex flex-wrap gap-2 mb-4">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <div key={i} className="h-6 w-16 bg-gray-300 rounded-full"></div>
+                ))}
+              </div>
+              <div className="h-10 w-full bg-gray-300 rounded"></div>
+            </div>
+
+            {/* Trained Words skeleton */}
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+              <div className="h-6 w-24 bg-gray-300 rounded mb-4"></div>
+              <div className="flex flex-wrap gap-2 mb-4">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="h-6 w-20 bg-gray-300 rounded-full"></div>
+                ))}
+              </div>
+              <div className="h-10 w-full bg-gray-300 rounded"></div>
+            </div>
+          </div>
+
+          <div className="space-y-6">
+            {/* Model Images skeleton */}
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+              <div className="h-6 w-24 bg-gray-300 rounded mb-4"></div>
+              <div className="grid grid-cols-2 gap-2 mb-4">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="h-24 w-full bg-gray-300 rounded-lg"></div>
+                ))}
+              </div>
+              <div className="h-10 w-full bg-gray-300 rounded"></div>
+            </div>
+
+            {/* Status Flags skeleton */}
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+              <div className="h-6 w-24 bg-gray-300 rounded mb-4"></div>
+              <div className="space-y-3">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <div key={i} className="flex items-center">
+                    <div className="h-4 w-4 bg-gray-300 rounded mr-3"></div>
+                    <div className="h-4 w-24 bg-gray-300 rounded"></div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Submit Button skeleton */}
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+              <div className="h-10 w-full bg-gray-300 rounded"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
