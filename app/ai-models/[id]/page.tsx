@@ -1,10 +1,9 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { Star, Share2, Heart, ArrowLeft } from 'lucide-react'
+import { Star, Share2, Heart, ArrowLeft, Code, ExternalLink } from 'lucide-react'
 import VideoPlayer from '@/components/VideoPlayer'
 import CachedImage from '@/components/CachedImage'
 import { ensureArray, getSafeImageUrl } from '@/lib/jsonUtils'
-import ApiDemoTab from '../../../components/ApiDemoTab'
 
 const isVideoUrl = (url?: string) => {
   if (!url || !url.trim()) {
@@ -159,8 +158,27 @@ export default async function AppDetailPage({ params }: AppDetailPageProps) {
             {/* Screenshot Carousel */}
             <ScreenshotCarousel screenshots={ensureArray(app.images)} appName={app.name} />
 
-            {/* API Demo Tab */}
-            <ApiDemoTab model={app} />
+            {/* API Documentation Link */}
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-4">
+                  <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl flex items-center justify-center flex-shrink-0">
+                    <Code className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-bold text-gray-900 mb-1">API Documentation</h2>
+                    <p className="text-gray-600">Complete API reference and code examples for {app.name}</p>
+                  </div>
+                </div>
+                <Link 
+                  href={`/ai-models/${app.id}/api-docs`}
+                  className="inline-flex items-center space-x-2 px-6 py-3 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white font-semibold rounded-xl transition-all duration-200 hover:scale-105 hover:shadow-lg group"
+                >
+                  <span>View API Docs</span>
+                  <ExternalLink className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-200" />
+                </Link>
+              </div>
+            </div>
 
             {/* App Tags & Category */}
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
