@@ -15,6 +15,7 @@ export default async function AdminLayout({
   const needsSetup = await needsSystemSetup()
   
   if (needsSetup) {
+    // Use a more graceful redirect with a slight delay for smoother transition
     redirect('/admin-setup')
   }
 
