@@ -3,6 +3,7 @@ import { db } from '@/db'
 import { aiModels } from '@/db/schema'
 import { getCurrentSession } from '@/lib/auth'
 import { hasPermission, PERMISSIONS } from '@/lib/rbac'
+import { parseModelImages } from '@/lib/types'
 import { eq, desc, asc, like, and, or } from 'drizzle-orm'
 
 // GET /api/admin/models - List all models with admin controls
@@ -87,7 +88,7 @@ export async function GET(request: NextRequest) {
     // Parse JSON fields
     const parsedModels = models.map(model => ({
       ...model,
-      images: typeof model.images === 'string' ? JSON.parse(model.images) : model.images,
+      images: parseModelImages(model.images),
       tags: typeof model.tags === 'string' ? JSON.parse(model.tags) : model.tags,
       trainedWords: typeof model.trainedWords === 'string' ? JSON.parse(model.trainedWords) : model.trainedWords,
     }))
@@ -177,12 +178,19 @@ export async function POST(request: NextRequest) {
       .values(modelData)
       .returning()
 
+    if (!newModel) {
+      return NextResponse.json(
+        { error: 'Failed to create model' },
+        { status: 500 }
+      )
+    }
+
     // Parse JSON fields for response
     const parsedModel = {
       ...newModel,
-      images: JSON.parse(newModel.images),
-      tags: JSON.parse(newModel.tags),
-      trainedWords: JSON.parse(newModel.trainedWords),
+      images: parseModelImages(newModel.images),
+      tags: newModel.tags ? JSON.parse(newModel.tags) : [],
+      trainedWords: newModel.trainedWords ? JSON.parse(newModel.trainedWords) : [],
     }
 
     return NextResponse.json(parsedModel, { status: 201 })

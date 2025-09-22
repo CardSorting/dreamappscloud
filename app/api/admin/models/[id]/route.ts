@@ -3,6 +3,7 @@ import { db } from '@/db'
 import { aiModels } from '@/db/schema'
 import { getCurrentSession } from '@/lib/auth'
 import { hasPermission, PERMISSIONS } from '@/lib/rbac'
+import { parseModelImages } from '@/lib/types'
 import { eq } from 'drizzle-orm'
 
 interface RouteParams {
@@ -38,7 +39,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     // Parse JSON fields
     const parsedModel = {
       ...model,
-      images: typeof model.images === 'string' ? JSON.parse(model.images) : model.images,
+      images: parseModelImages(model.images),
       tags: typeof model.tags === 'string' ? JSON.parse(model.tags) : model.tags,
       trainedWords: typeof model.trainedWords === 'string' ? JSON.parse(model.trainedWords) : model.trainedWords,
     }
@@ -124,7 +125,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     // Parse JSON fields for response
     const parsedModel = {
       ...updatedModel,
-      images: updatedModel.images ? JSON.parse(updatedModel.images) : [],
+      images: parseModelImages(updatedModel.images),
       tags: updatedModel.tags ? JSON.parse(updatedModel.tags) : [],
       trainedWords: updatedModel.trainedWords ? JSON.parse(updatedModel.trainedWords) : [],
     }
