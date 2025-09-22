@@ -1,23 +1,18 @@
 'use client'
 
 import { useState } from 'react'
-import { Copy, Check, Code, Zap, Settings, BookOpen, Key, Shield, Clock, Users } from 'lucide-react'
+import { Copy, Check, Code, Zap, Settings, BookOpen, Key, Shield, Clock, Users, Lightbulb } from 'lucide-react'
+import { ApiDocContent } from '@/lib/apiDocsGenerator'
 
 interface ApiDocumentationProps {
-  model: {
-    id: string
-    name: string
-    category: string
-    creator: string
-    description: string
-    trainedWords?: string[]
-    modelType: string
-    baseModel: string
-  }
+  content: ApiDocContent
 }
 
-export default function ApiDocumentation({ model }: ApiDocumentationProps) {
+export default function ApiDocumentation({ content }: ApiDocumentationProps) {
   const [copiedCode, setCopiedCode] = useState<string | null>(null)
+  
+  // Destructure the generated content
+  const { model, examples, parameters, features, triggerWords, modelSpecificTips } = content
 
   const copyToClipboard = async (code: string, id: string) => {
     try {
@@ -29,85 +24,8 @@ export default function ApiDocumentation({ model }: ApiDocumentationProps) {
     }
   }
 
-  const generateImageExample = `curl -X POST http://localhost:3000/api/generate-image \\
-  -H "Content-Type: application/json" \\
-  -H "Authorization: sk-abc12345-def67890ghijklmnop" \\
-  -d '{
-    "prompt": "a beautiful landscape with ${model.trainedWords?.[0] || 'mountains'} in the background, masterpiece, best quality",
-    "negativePrompt": "blurry, low quality, distorted",
-    "model": "${model.name}",
-    "width": 512,
-    "height": 512,
-    "samplingMethod": "Euler a",
-    "samplingSteps": 20,
-    "cfgScale": 7,
-    "seed": 42,
-    "useQueue": true
-  }'`
-
-  const listModelsExample = `curl -X GET http://localhost:3000/api/models \\
-  -H "Content-Type: application/json" \\
-  -H "Authorization: sk-abc12345-def67890ghijklmnop"`
-
-  const checkStatusExample = `curl -X GET http://localhost:3000/api/generate-image \\
-  -H "Content-Type: application/json" \\
-  -H "Authorization: sk-abc12345-def67890ghijklmnop"`
-
-  const createApiKeyExample = `curl -X POST http://localhost:3000/api/api-keys \\
-  -H "Content-Type: application/json" \\
-  -H "Cookie: your-session-cookie" \\
-  -d '{
-    "name": "My API Key",
-    "expiresAt": "2024-12-31T23:59:59Z"
-  }'`
-
-  const javascriptExample = `// Using fetch API
-const response = await fetch('http://localhost:3000/api/generate-image', {
-  method: 'POST',
-  headers: {
-    'Content-Type': 'application/json',
-    'Authorization': 'sk-abc12345-def67890ghijklmnop'
-  },
-  body: JSON.stringify({
-    prompt: "a beautiful landscape with ${model.trainedWords?.[0] || 'mountains'}, masterpiece, best quality",
-    negativePrompt: "blurry, low quality, distorted",
-    model: "${model.name}",
-    width: 512,
-    height: 512,
-    samplingMethod: "Euler a",
-    samplingSteps: 20,
-    cfgScale: 7,
-    seed: 42,
-    useQueue: true
-  })
-});
-
-const result = await response.json();
-console.log(result);`
-
-  const pythonExample = `import requests
-
-url = "http://localhost:3000/api/generate-image"
-headers = {
-    "Content-Type": "application/json",
-    "Authorization": "sk-abc12345-def67890ghijklmnop"
-}
-data = {
-    "prompt": "a beautiful landscape with ${model.trainedWords?.[0] || 'mountains'}, masterpiece, best quality",
-    "negativePrompt": "blurry, low quality, distorted",
-    "model": "${model.name}",
-    "width": 512,
-    "height": 512,
-    "samplingMethod": "Euler a",
-    "samplingSteps": 20,
-    "cfgScale": 7,
-    "seed": 42,
-    "useQueue": True
-}
-
-response = requests.post(url, json=data, headers=headers)
-result = response.json()
-print(result)`
+  // Use generated examples
+  const { generateImage, listModels, checkStatus, createApiKey, javascript, python } = examples
 
   const CodeBlock = ({ code, language, id, title }: { code: string, language: string, id: string, title?: string }) => (
     <div className="relative">
@@ -175,7 +93,7 @@ print(result)`
               First, you&apos;ll need to create an API key to authenticate your requests.
             </p>
             <CodeBlock 
-              code={createApiKeyExample} 
+              code={createApiKey} 
               language="bash" 
               id="create-api-key"
               title="Create API Key"
@@ -188,7 +106,7 @@ print(result)`
               Use your API key to generate images with the {model.name} model.
             </p>
             <CodeBlock 
-              code={generateImageExample} 
+              code={generateImage} 
               language="bash" 
               id="generate-image"
               title="Generate Image"
@@ -207,7 +125,7 @@ print(result)`
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           <div>
             <CodeBlock 
-              code={javascriptExample} 
+              code={javascript} 
               language="javascript" 
               id="js-example"
               title="JavaScript"
@@ -215,7 +133,7 @@ print(result)`
           </div>
           <div>
             <CodeBlock 
-              code={pythonExample} 
+              code={python} 
               language="python" 
               id="python-example"
               title="Python"
@@ -239,7 +157,7 @@ print(result)`
             </div>
             <p className="text-gray-600 mb-4">Generate images using AI models with queue-based processing.</p>
             <CodeBlock 
-              code={generateImageExample} 
+              code={generateImage} 
               language="bash" 
               id="endpoint-generate"
             />
@@ -252,7 +170,7 @@ print(result)`
             </div>
             <p className="text-gray-600 mb-4">List all available AI models with filtering options.</p>
             <CodeBlock 
-              code={listModelsExample} 
+              code={listModels} 
               language="bash" 
               id="endpoint-models"
             />
@@ -265,7 +183,7 @@ print(result)`
             </div>
             <p className="text-gray-600 mb-4">Check service status and queue health.</p>
             <CodeBlock 
-              code={checkStatusExample} 
+              code={checkStatus} 
               language="bash" 
               id="endpoint-status"
             />
@@ -274,7 +192,7 @@ print(result)`
       </div>
 
       {/* Model-Specific Features */}
-      {model.trainedWords && model.trainedWords.length > 0 && (
+      {triggerWords.length > 0 && (
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
           <div className="flex items-center space-x-3 mb-6">
             <span className="text-2xl">⚡</span>
@@ -284,10 +202,44 @@ print(result)`
             Include these keywords in your prompts for better results with the {model.name} model:
           </p>
           <div className="flex flex-wrap gap-2">
-            {model.trainedWords.slice(0, 10).map((word, index) => (
+            {triggerWords.map((word, index) => (
               <span key={index} className="px-3 py-1 bg-gradient-to-r from-green-100 to-emerald-100 text-green-800 text-sm rounded-full font-medium border border-green-200">
                 {word}
               </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Model Features */}
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
+        <div className="flex items-center space-x-3 mb-6">
+          <Settings className="w-6 h-6 text-indigo-500" />
+          <h2 className="text-2xl font-bold text-gray-900">Model Features</h2>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {features.map((feature, index) => (
+            <div key={index} className="flex items-center space-x-3 p-3 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-100">
+              <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+              <span className="text-blue-800 font-medium">{feature}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Model-Specific Tips */}
+      {modelSpecificTips.length > 0 && (
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
+          <div className="flex items-center space-x-3 mb-6">
+            <Lightbulb className="w-6 h-6 text-yellow-500" />
+            <h2 className="text-2xl font-bold text-gray-900">Model-Specific Tips</h2>
+          </div>
+          <div className="space-y-4">
+            {modelSpecificTips.map((tip, index) => (
+              <div key={index} className="flex items-start space-x-3 p-4 bg-gradient-to-r from-yellow-50 to-orange-50 rounded-lg border border-yellow-200">
+                <div className="w-2 h-2 bg-yellow-500 rounded-full mt-2 flex-shrink-0"></div>
+                <p className="text-yellow-800">{tip}</p>
+              </div>
             ))}
           </div>
         </div>
@@ -304,61 +256,37 @@ print(result)`
           <div>
             <h3 className="text-lg font-semibold text-gray-900 mb-4">Required Parameters</h3>
             <div className="space-y-3">
-              <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
-                <div className="flex items-center space-x-2 mb-2">
-                  <code className="bg-red-100 px-2 py-1 rounded text-sm font-mono">prompt</code>
-                  <span className="text-red-600 text-sm font-medium">Required</span>
+              {parameters.required.map((param, index) => (
+                <div key={index} className="p-4 bg-red-50 border border-red-200 rounded-lg">
+                  <div className="flex items-center space-x-2 mb-2">
+                    <code className="bg-red-100 px-2 py-1 rounded text-sm font-mono">{param.name}</code>
+                    <span className="text-red-600 text-sm font-medium">Required</span>
+                    <span className="text-red-500 text-xs font-mono">({param.type})</span>
+                  </div>
+                  <p className="text-red-800 text-sm mb-2">{param.description}</p>
+                  <code className="text-xs text-red-600 bg-red-100 px-2 py-1 rounded">{param.example}</code>
                 </div>
-                <p className="text-red-800 text-sm">Text description of the image you want to generate</p>
-              </div>
-              <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
-                <div className="flex items-center space-x-2 mb-2">
-                  <code className="bg-red-100 px-2 py-1 rounded text-sm font-mono">model</code>
-                  <span className="text-red-600 text-sm font-medium">Required</span>
-                </div>
-                <p className="text-red-800 text-sm">Model name: &quot;{model.name}&quot;</p>
-              </div>
+              ))}
             </div>
           </div>
 
           <div>
             <h3 className="text-lg font-semibold text-gray-900 mb-4">Optional Parameters</h3>
             <div className="space-y-3">
-              <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                <div className="flex items-center space-x-2 mb-2">
-                  <code className="bg-blue-100 px-2 py-1 rounded text-sm font-mono">negativePrompt</code>
-                  <span className="text-blue-600 text-sm font-medium">Optional</span>
+              {parameters.optional.map((param, index) => (
+                <div key={index} className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                  <div className="flex items-center space-x-2 mb-2">
+                    <code className="bg-blue-100 px-2 py-1 rounded text-sm font-mono">{param.name}</code>
+                    <span className="text-blue-600 text-sm font-medium">Optional</span>
+                    <span className="text-blue-500 text-xs font-mono">({param.type})</span>
+                  </div>
+                  <p className="text-blue-800 text-sm mb-1">{param.description}</p>
+                  <div className="flex items-center space-x-4 text-xs">
+                    <span className="text-blue-600">Default: <code className="bg-blue-100 px-1 rounded">{param.default}</code></span>
+                    <span className="text-blue-600">Example: <code className="bg-blue-100 px-1 rounded">{param.example}</code></span>
+                  </div>
                 </div>
-                <p className="text-blue-800 text-sm">What to avoid in the generated image</p>
-              </div>
-              <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                <div className="flex items-center space-x-2 mb-2">
-                  <code className="bg-blue-100 px-2 py-1 rounded text-sm font-mono">width/height</code>
-                  <span className="text-blue-600 text-sm font-medium">Optional</span>
-                </div>
-                <p className="text-blue-800 text-sm">Image dimensions (default: 512x512)</p>
-              </div>
-              <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                <div className="flex items-center space-x-2 mb-2">
-                  <code className="bg-blue-100 px-2 py-1 rounded text-sm font-mono">samplingSteps</code>
-                  <span className="text-blue-600 text-sm font-medium">Optional</span>
-                </div>
-                <p className="text-blue-800 text-sm">Quality level (default: 20, higher = better quality)</p>
-              </div>
-              <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                <div className="flex items-center space-x-2 mb-2">
-                  <code className="bg-blue-100 px-2 py-1 rounded text-sm font-mono">cfgScale</code>
-                  <span className="text-blue-600 text-sm font-medium">Optional</span>
-                </div>
-                <p className="text-blue-800 text-sm">Prompt adherence (default: 7)</p>
-              </div>
-              <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                <div className="flex items-center space-x-2 mb-2">
-                  <code className="bg-blue-100 px-2 py-1 rounded text-sm font-mono">seed</code>
-                  <span className="text-blue-600 text-sm font-medium">Optional</span>
-                </div>
-                <p className="text-blue-800 text-sm">For reproducible results</p>
-              </div>
+              ))}
             </div>
           </div>
         </div>

@@ -2,7 +2,8 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, Code, Copy, Check, Zap, Settings, BookOpen, ExternalLink } from 'lucide-react'
 import { getApp } from '@/lib/api'
-import ApiDocumentation from '@/components/ApiDocumentation'
+import { generateApiDocumentation, generateApiDocMeta } from '@/lib/apiDocsGenerator'
+import ApiDocumentation from '../../../../components/ApiDocumentation'
 
 interface ApiDocsPageProps {
   params: Promise<{
@@ -14,6 +15,9 @@ export default async function ApiDocsPage({ params }: ApiDocsPageProps) {
   try {
     const { id } = await params
     const { app } = await getApp(id)
+    
+    // Generate API documentation content
+    const apiDocContent = generateApiDocumentation(app)
     
     return (
       <div className="min-h-screen bg-gradient-to-br from-gray-50 to-white">
@@ -77,7 +81,7 @@ export default async function ApiDocsPage({ params }: ApiDocsPageProps) {
           </div>
 
           {/* API Documentation Component */}
-          <ApiDocumentation model={app} />
+          <ApiDocumentation content={apiDocContent} />
         </div>
       </div>
     )
@@ -91,11 +95,10 @@ export async function generateMetadata({ params }: ApiDocsPageProps) {
     const { id } = await params
     const { app } = await getApp(id)
     
-    return {
-      title: `${app.name} API Documentation | DreamApps Cloud`,
-      description: `Complete API reference and code examples for generating images with the ${app.name} AI model.`,
-      keywords: [`${app.name} API`, 'AI model API', 'image generation API', 'DreamApps Cloud'],
-    }
+    // Generate SEO-optimized meta information
+    const meta = generateApiDocMeta(app)
+    
+    return meta
   } catch (error) {
     return {
       title: 'API Documentation | DreamApps Cloud',
