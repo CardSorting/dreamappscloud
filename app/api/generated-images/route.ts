@@ -3,6 +3,7 @@ import { db } from '@/db'
 import { generatedImages } from '@/db/schema'
 import { getCurrentSession } from '@/lib/auth'
 import { desc, eq } from 'drizzle-orm'
+import crypto from 'crypto'
 
 // GET /api/generated-images - Get user's generated images
 export async function GET(_request: NextRequest) {

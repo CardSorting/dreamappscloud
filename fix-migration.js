@@ -1,28 +1,25 @@
-const { drizzle } = require('drizzle-orm/postgres-js')
-const postgres = require('postgres')
+const { drizzle } = require('drizzle-orm/better-sqlite3')
+const Database = require('better-sqlite3')
 require('dotenv').config({ path: '.env.local' })
 
 async function fixMigration() {
-  const client = postgres(process.env.DATABASE_URL)
-  const db = drizzle(client)
+  const dbPath = process.env.DATABASE_URL || './sqlite.db'
+  const sqlite = new Database(dbPath)
+  const db = drizzle(sqlite)
   
   try {
     // Check if __drizzle_migrations table exists
-    const result = await client`
-      SELECT EXISTS (
-        SELECT FROM information_schema.tables 
-        WHERE table_schema = 'drizzle' 
-        AND table_name = '__drizzle_migrations'
-      );
-    `
+    const result = sqlite.prepare(`
+      SELECT name FROM sqlite_master 
+      WHERE type='table' AND name='__drizzle_migrations'
+    `).get()
     
-    if (result[0].exists) {
+    if (result) {
       // Insert the migration record to mark it as applied
-      await client`
-        INSERT INTO drizzle.__drizzle_migrations (id, hash, created_at) 
-        VALUES ('0000_lush_moonstone', '${Date.now()}', ${Date.now()})
-        ON CONFLICT (id) DO NOTHING;
-      `
+      sqlite.prepare(`
+        INSERT OR IGNORE INTO __drizzle_migrations (id, hash, created_at) 
+        VALUES (?, ?, ?)
+      `).run('0000_black_sebastian_shaw', Date.now().toString(), Date.now())
       console.log('✅ Migration marked as applied')
     } else {
       console.log('ℹ️  Migration table does not exist, this is normal')
@@ -31,7 +28,7 @@ async function fixMigration() {
     console.log('ℹ️  Could not update migration table:', error.message)
     console.log('This is normal if the migration system is not initialized')
   } finally {
-    await client.end()
+    sqlite.close()
   }
 }
 

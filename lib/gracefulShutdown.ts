@@ -158,7 +158,7 @@ export function initializeGracefulShutdown(): void {
 
   // Register Database cleanup (if needed)
   shutdownManager.register('Database Connections', async () => {
-    // Drizzle ORM with pg doesn't require explicit cleanup in most cases
+    // Drizzle ORM with SQLite doesn't require explicit cleanup in most cases
     // But we can add it here if needed
     console.log('📊 Database connections will be cleaned up by the connection pool')
   }, 5000)
