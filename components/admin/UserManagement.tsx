@@ -4,7 +4,7 @@ import LoadingSkeleton from '@/components/LoadingSkeleton';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { DjangoAdminUser, useDjangoAdmin } from '@/lib/djangoAdmin';
+import type { DjangoAdminUser } from '@/lib/djangoAdmin';
 import {
   AlertCircle,
   Calendar,
@@ -20,16 +20,25 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 interface UserManagementProps {
-  // No longer need props - data comes from Django admin hook
+  currentUser: {
+    id: string | number;
+    is_staff?: boolean;
+  };
+  permissions: {
+    canCreateUsers: boolean;
+    canUpdateUsers: boolean;
+    canDeleteUsers: boolean;
+    canManageRoles: boolean;
+  };
 }
 
 // Use Django admin types
 type UserData = DjangoAdminUser;
 
-interface UsersResponse {
+interface _UsersResponse {
   users: UserData[];
   pagination: {
     page: number;
@@ -39,15 +48,11 @@ interface UsersResponse {
   };
 }
 
-export default function UserManagement({}: UserManagementProps) {
+export default function UserManagement({
+  currentUser,
+  permissions,
+}: UserManagementProps) {
   const router = useRouter();
-  const {
-    user: currentUser,
-    isAdmin,
-    isSuperUser,
-    getUsers,
-    deleteUser,
-  } = useDjangoAdmin();
 
   const [users, setUsers] = useState<UserData[]>([]);
   const [loading, setLoading] = useState(true);
@@ -58,36 +63,49 @@ export default function UserManagement({}: UserManagementProps) {
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Check permissions
-  const permissions = {
-    canCreateUsers: isSuperUser,
-    canUpdateUsers: isAdmin,
-    canDeleteUsers: isSuperUser,
-    canManageRoles: isSuperUser,
-  };
+  // Check if user has admin access
+  const isAdmin = currentUser?.is_staff || false;
 
   // Fetch users
-  const fetchUsers = async (page = 1, search = '') => {
+  const fetchUsers = useCallback(async (page = 1, search = '') => {
     try {
       setLoading(true);
       setError(null);
 
-      const result = await getUsers(page, 10, search);
+      const params = new URLSearchParams({
+        page: page.toString(),
+        limit: '10',
+        ...(search && { search }),
+      });
 
-      if (result) {
-        setUsers(result.users);
-        setTotalPages(result.pagination.pages);
-        setTotalUsers(result.pagination.total);
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/admin/users/?${params}`,
+        {
+          method: 'GET',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+        }
+      );
+
+      if (response.ok) {
+        const data = await response.json();
+        setUsers(data.users || []);
+        setTotalPages(data.pagination?.pages || 1);
+        setTotalUsers(data.pagination?.total || 0);
       } else {
         throw new Error('Failed to fetch users');
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error fetching users:', error);
-      setError(error.message || 'Failed to fetch users');
+      const errorMessage =
+        error instanceof Error ? error.message : 'Failed to fetch users';
+      setError(errorMessage);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   // Handle search
   const handleSearch = (term: string) => {
@@ -114,7 +132,9 @@ export default function UserManagement({}: UserManagementProps) {
 
   // Handle delete user
   const handleDeleteUser = async (userId: number) => {
-    if (!permissions.canDeleteUsers) return;
+    if (!permissions.canDeleteUsers) {
+      return;
+    }
 
     if (
       !confirm(
@@ -127,17 +147,29 @@ export default function UserManagement({}: UserManagementProps) {
     try {
       setActionLoading(userId.toString());
 
-      const result = await deleteUser(userId);
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/admin/users/${userId}/delete/`,
+        {
+          method: 'DELETE',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+        }
+      );
 
-      if (result.success) {
+      if (response.ok) {
         // Refresh the users list
         fetchUsers(currentPage, searchTerm);
       } else {
-        alert(result.error || 'Failed to delete user');
+        const errorData = await response.json();
+        alert(errorData.error || 'Failed to delete user');
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error deleting user:', error);
-      alert(error.message || 'Failed to delete user');
+      const errorMessage =
+        error instanceof Error ? error.message : 'Failed to delete user';
+      alert(errorMessage);
     } finally {
       setActionLoading(null);
     }
@@ -162,7 +194,7 @@ export default function UserManagement({}: UserManagementProps) {
     if (isAdmin) {
       fetchUsers();
     }
-  }, [isAdmin]);
+  }, [isAdmin, fetchUsers]);
 
   if (!isAdmin) {
     return (
@@ -173,7 +205,7 @@ export default function UserManagement({}: UserManagementProps) {
             Access Denied
           </h2>
           <p className='text-gray-600 dark:text-gray-400'>
-            You don't have admin access to manage users.
+            You don&apos;t have admin access to manage users.
           </p>
         </div>
       </div>
