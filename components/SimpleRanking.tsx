@@ -19,7 +19,7 @@ export default function SimpleRanking({
   const topApps = topCharts.slice(0, 5).filter(app => app && app.name);
 
   const formatCount = (count: number | null | undefined): string => {
-    if (!count || isNaN(count)) return '0';
+    if (!count ?? isNaN(count)) return '0';
     if (count >= 1000000) {
       return `${(count / 1000000).toFixed(1)}M`;
     }
@@ -30,7 +30,7 @@ export default function SimpleRanking({
   };
 
   const formatRating = (rating: number | null | undefined): string => {
-    if (!rating || isNaN(rating)) return '0.0';
+    if (!rating ?? isNaN(rating)) return '0.0';
     return Math.max(0, Math.min(5, rating)).toFixed(1);
   };
 
@@ -93,10 +93,10 @@ export default function SimpleRanking({
                 {/* App Info */}
                 <div className='flex-1 min-w-0'>
                   <h4 className='font-bold text-gray-900 truncate group-hover:text-primary-600 transition-colors'>
-                    {app.name || 'Unknown App'}
+                    {app.name ?? 'Unknown App'}
                   </h4>
                   <p className='text-gray-600 truncate text-sm'>
-                    {app.creator || 'Unknown Creator'}
+                    {app.creator ?? 'Unknown Creator'}
                   </p>
                   <div className='flex items-center space-x-4 mt-1'>
                     <div className='flex items-center space-x-1'>
@@ -117,7 +117,7 @@ export default function SimpleRanking({
                 {/* Category */}
                 <div className='flex-shrink-0'>
                   <span className='text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded-full'>
-                    {app.category?.name || 'App'}
+                    {app.category?.name ?? 'App'}
                   </span>
                 </div>
               </Link>

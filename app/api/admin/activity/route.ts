@@ -28,7 +28,7 @@ export async function GET(
 
     if (response.success) {
       console.log(
-        `✅ Admin activity fetched successfully: ${response.activities?.length || 0} activities`
+        `✅ Admin activity fetched successfully: ${response.activities?.length ?? 0} activities`
       );
       return NextResponse.json({
         success: true,
@@ -39,7 +39,7 @@ export async function GET(
       return NextResponse.json(
         {
           success: false,
-          error: response.error || 'Failed to fetch admin activity',
+          error: response.error ?? 'Failed to fetch admin activity',
         },
         { status: 403 }
       );

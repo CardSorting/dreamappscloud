@@ -73,7 +73,7 @@ export default function ApiDocumentation({ content }: ApiDocumentationProps) {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to create API key');
+        throw new Error(data.error ?? 'Failed to create API key');
       }
 
       setGeneratedApiKey(data.key);
@@ -244,7 +244,7 @@ export default function ApiDocumentation({ content }: ApiDocumentationProps) {
                       <div className='flex items-center space-x-3'>
                         <button
                           onClick={createApiKey}
-                          disabled={isCreatingApiKey || !apiKeyName.trim()}
+                          disabled={isCreatingApiKey ?? !apiKeyName.trim()}
                           className='inline-flex items-center space-x-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors text-sm font-medium'
                         >
                           {isCreatingApiKey ? (

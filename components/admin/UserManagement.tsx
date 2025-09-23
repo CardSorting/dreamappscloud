@@ -64,7 +64,7 @@ export default function UserManagement({
   const [error, setError] = useState<string | null>(null);
 
   // Check if user has admin access
-  const isAdmin = currentUser?.is_staff || false;
+  const isAdmin = currentUser?.is_staff ?? false;
 
   // Fetch users
   const fetchUsers = useCallback(async (page = 1, search = '') => {
@@ -79,7 +79,7 @@ export default function UserManagement({
       });
 
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/admin/users/?${params}`,
+        `${process.env.NEXT_PUBLIC_DJANGO_API_URL ?? 'http://localhost:8000'}/api/admin/users/?${params}`,
         {
           method: 'GET',
           credentials: 'include',
@@ -91,9 +91,9 @@ export default function UserManagement({
 
       if (response.ok) {
         const data = await response.json();
-        setUsers(data.users || []);
-        setTotalPages(data.pagination?.pages || 1);
-        setTotalUsers(data.pagination?.total || 0);
+        setUsers(data.users ?? []);
+        setTotalPages(data.pagination?.pages ?? 1);
+        setTotalUsers(data.pagination?.total ?? 0);
       } else {
         throw new Error('Failed to fetch users');
       }
@@ -148,7 +148,7 @@ export default function UserManagement({
       setActionLoading(userId.toString());
 
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/admin/users/${userId}/delete/`,
+        `${process.env.NEXT_PUBLIC_DJANGO_API_URL ?? 'http://localhost:8000'}/api/admin/users/${userId}/delete/`,
         {
           method: 'DELETE',
           credentials: 'include',
@@ -163,7 +163,7 @@ export default function UserManagement({
         fetchUsers(currentPage, searchTerm);
       } else {
         const errorData = await response.json();
-        alert(errorData.error || 'Failed to delete user');
+        alert(errorData.error ?? 'Failed to delete user');
       }
     } catch (error: unknown) {
       console.error('Error deleting user:', error);
@@ -315,7 +315,7 @@ export default function UserManagement({
                     <div className='flex items-center'>
                       <div className='w-10 h-10 bg-gray-300 dark:bg-gray-600 rounded-full flex items-center justify-center'>
                         <span className='text-sm font-medium text-gray-700 dark:text-gray-300'>
-                          {(user.first_name || user.username)
+                          {(user.first_name ?? user.username)
                             ?.charAt(0)
                             ?.toUpperCase() || 'U'}
                         </span>

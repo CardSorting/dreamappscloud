@@ -58,7 +58,7 @@ export async function GET(request: Request) {
 
       default:
         const modelsResponse = await djangoApiClient.getModels();
-        if (!modelsResponse.success || !modelsResponse.data) {
+        if (!modelsResponse.success ?? !modelsResponse.data) {
           return NextResponse.json([]);
         }
 

@@ -49,7 +49,7 @@ export default function EditModelClient({
     try {
       setLoading(true);
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/admin/models/${modelId}/`
+        `${process.env.NEXT_PUBLIC_DJANGO_API_URL ?? 'http://localhost:8000'}/api/admin/models/${modelId}/`
       );
 
       if (!response.ok) {
@@ -95,7 +95,7 @@ export default function EditModelClient({
       };
 
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/admin/models/${modelId}/`,
+        `${process.env.NEXT_PUBLIC_DJANGO_API_URL ?? 'http://localhost:8000'}/api/admin/models/${modelId}/`,
         {
           method: 'PUT',
           headers: {
@@ -107,7 +107,7 @@ export default function EditModelClient({
 
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.error || 'Failed to update model');
+        throw new Error(error.error ?? 'Failed to update model');
       }
 
       const updatedModel = await response.json();
@@ -133,7 +133,7 @@ export default function EditModelClient({
     if (tag.trim() && !formData.tags?.includes(tag.trim())) {
       setFormData(prev => ({
         ...prev,
-        tags: [...(prev.tags || []), tag.trim()],
+        tags: [...(prev.tags ?? []), tag.trim()],
       }));
     }
   };
@@ -141,7 +141,7 @@ export default function EditModelClient({
   const removeTag = (tagToRemove: string) => {
     setFormData(prev => ({
       ...prev,
-      tags: (prev.tags || []).filter(tag => tag !== tagToRemove),
+      tags: (prev.tags ?? []).filter(tag => tag !== tagToRemove),
     }));
   };
 
@@ -149,7 +149,7 @@ export default function EditModelClient({
     if (word.trim() && !formData.trainedWords?.includes(word.trim())) {
       setFormData(prev => ({
         ...prev,
-        trainedWords: [...(prev.trainedWords || []), word.trim()],
+        trainedWords: [...(prev.trainedWords ?? []), word.trim()],
       }));
     }
   };
@@ -157,7 +157,7 @@ export default function EditModelClient({
   const removeTrainedWord = (wordToRemove: string) => {
     setFormData(prev => ({
       ...prev,
-      trainedWords: (prev.trainedWords || []).filter(
+      trainedWords: (prev.trainedWords ?? []).filter(
         word => word !== wordToRemove
       ),
     }));
@@ -174,7 +174,7 @@ export default function EditModelClient({
           carousel: [],
           gallery: [],
         };
-        const currentTypeImages = currentImages[imageType] || [];
+        const currentTypeImages = currentImages[imageType] ?? [];
 
         // Check if image already exists in any category
         const allImages = getAllImages(currentImages);
@@ -207,7 +207,7 @@ export default function EditModelClient({
         ...prev,
         images: {
           ...currentImages,
-          [imageType]: (currentImages[imageType] || []).filter(
+          [imageType]: (currentImages[imageType] ?? []).filter(
             image => image !== imageToRemove
           ),
         },
@@ -230,7 +230,7 @@ export default function EditModelClient({
       // Remove from source
       const updatedSource = {
         ...currentImages,
-        [fromType]: (currentImages[fromType] || []).filter(
+        [fromType]: (currentImages[fromType] ?? []).filter(
           image => image !== imageUrl
         ),
       };
@@ -240,7 +240,7 @@ export default function EditModelClient({
         ...prev,
         images: {
           ...updatedSource,
-          [toType]: [...(updatedSource[toType] || []), imageUrl],
+          [toType]: [...(updatedSource[toType] ?? []), imageUrl],
         },
       };
     });
@@ -274,7 +274,7 @@ export default function EditModelClient({
       formData.append('image', file);
 
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/admin/upload-model-image/`,
+        `${process.env.NEXT_PUBLIC_DJANGO_API_URL ?? 'http://localhost:8000'}/api/admin/upload-model-image/`,
         {
           method: 'POST',
           body: formData,
@@ -283,7 +283,7 @@ export default function EditModelClient({
 
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.error || 'Failed to upload image');
+        throw new Error(error.error ?? 'Failed to upload image');
       }
 
       const result = await response.json();
@@ -375,7 +375,7 @@ export default function EditModelClient({
                   <input
                     type='text'
                     required
-                    value={formData.name || ''}
+                    value={formData.name ?? ''}
                     onChange={e => handleInputChange('name', e.target.value)}
                     className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white'
                   />
@@ -388,7 +388,7 @@ export default function EditModelClient({
                   <input
                     type='text'
                     required
-                    value={formData.creator || ''}
+                    value={formData.creator ?? ''}
                     onChange={e => handleInputChange('creator', e.target.value)}
                     className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white'
                   />
@@ -406,7 +406,7 @@ export default function EditModelClient({
                   <select
                     required
                     disabled={!canChangeModelType}
-                    value={formData.modelType || ''}
+                    value={formData.modelType ?? ''}
                     onChange={e =>
                       handleInputChange('modelType', e.target.value)
                     }
@@ -428,7 +428,7 @@ export default function EditModelClient({
                   <input
                     type='text'
                     required
-                    value={formData.baseModel || ''}
+                    value={formData.baseModel ?? ''}
                     onChange={e =>
                       handleInputChange('baseModel', e.target.value)
                     }
@@ -442,7 +442,7 @@ export default function EditModelClient({
                   </label>
                   <input
                     type='text'
-                    value={formData.version || ''}
+                    value={formData.version ?? ''}
                     onChange={e => handleInputChange('version', e.target.value)}
                     className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white'
                   />
@@ -459,7 +459,7 @@ export default function EditModelClient({
                   </label>
                   <textarea
                     readOnly={!canChangeModelType}
-                    value={formData.modelPath || ''}
+                    value={formData.modelPath ?? ''}
                     onChange={
                       canChangeModelType
                         ? e => handleInputChange('modelPath', e.target.value)
@@ -487,7 +487,7 @@ export default function EditModelClient({
                 </label>
                 <textarea
                   required
-                  value={formData.description || ''}
+                  value={formData.description ?? ''}
                   onChange={e =>
                     handleInputChange('description', e.target.value)
                   }
@@ -501,7 +501,7 @@ export default function EditModelClient({
                   Long Description
                 </label>
                 <textarea
-                  value={formData.longDescription || ''}
+                  value={formData.longDescription ?? ''}
                   onChange={e =>
                     handleInputChange('longDescription', e.target.value)
                   }
@@ -519,7 +519,7 @@ export default function EditModelClient({
 
               <div className='space-y-4'>
                 <div className='flex flex-wrap gap-2'>
-                  {(formData.tags || []).map((tag, index) => (
+                  {(formData.tags ?? []).map((tag, index) => (
                     <span
                       key={index}
                       className='inline-flex items-center px-3 py-1 rounded-full text-sm bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200'
@@ -573,7 +573,7 @@ export default function EditModelClient({
 
               <div className='space-y-4'>
                 <div className='flex flex-wrap gap-2'>
-                  {(formData.trainedWords || []).map((word, index) => (
+                  {(formData.trainedWords ?? []).map((word, index) => (
                     <span
                       key={index}
                       className='inline-flex items-center px-3 py-1 rounded-full text-sm bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
@@ -808,7 +808,7 @@ export default function EditModelClient({
                 <label className='flex items-center'>
                   <input
                     type='checkbox'
-                    checked={formData.isFeatured || false}
+                    checked={formData.isFeatured ?? false}
                     onChange={e =>
                       handleInputChange('isFeatured', e.target.checked)
                     }
@@ -822,21 +822,21 @@ export default function EditModelClient({
                 <label className='flex items-center'>
                   <input
                     type='checkbox'
-                    checked={formData.isEditorChoice || false}
+                    checked={formData.isEditorChoice ?? false}
                     onChange={e =>
                       handleInputChange('isEditorChoice', e.target.checked)
                     }
                     className='mr-3'
                   />
                   <span className='text-gray-900 dark:text-white'>
-                    Editor's Choice
+                    Editor&apos;s Choice
                   </span>
                 </label>
 
                 <label className='flex items-center'>
                   <input
                     type='checkbox'
-                    checked={formData.isTrending || false}
+                    checked={formData.isTrending ?? false}
                     onChange={e =>
                       handleInputChange('isTrending', e.target.checked)
                     }
@@ -850,7 +850,7 @@ export default function EditModelClient({
                 <label className='flex items-center'>
                   <input
                     type='checkbox'
-                    checked={formData.isNewRelease || false}
+                    checked={formData.isNewRelease ?? false}
                     onChange={e =>
                       handleInputChange('isNewRelease', e.target.checked)
                     }
@@ -864,7 +864,7 @@ export default function EditModelClient({
                 <label className='flex items-center'>
                   <input
                     type='checkbox'
-                    checked={formData.nsfw || false}
+                    checked={formData.nsfw ?? false}
                     onChange={e => handleInputChange('nsfw', e.target.checked)}
                     className='mr-3'
                   />

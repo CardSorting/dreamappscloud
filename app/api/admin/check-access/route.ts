@@ -47,7 +47,7 @@ export async function GET(
       return NextResponse.json(
         {
           success: false,
-          error: response.error || 'Failed to check admin access',
+          error: response.error ?? 'Failed to check admin access',
         },
         { status: 403 }
       );

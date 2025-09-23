@@ -269,7 +269,7 @@ export default function Header() {
                       {session.user?.image ? (
                         <img
                           src={session.user.image}
-                          alt={session.user.name || 'User'}
+                          alt={session.user.name ?? 'User'}
                           className='w-8 h-8 rounded-full border-2 border-gray-200 group-hover:border-purple-300 transition-colors duration-200'
                         />
                       ) : (
@@ -281,7 +281,7 @@ export default function Header() {
                     </div>
                     <div className='flex flex-col items-start'>
                       <span className='text-sm font-medium text-gray-900'>
-                        {session.user?.name || 'dreamer'}
+                        {session.user?.name ?? 'dreamer'}
                       </span>
                       <span className='text-xs text-gray-500'>Pro Member</span>
                     </div>
@@ -298,7 +298,7 @@ export default function Header() {
                           {session.user?.image ? (
                             <img
                               src={session.user.image}
-                              alt={session.user.name || 'User'}
+                              alt={session.user.name ?? 'User'}
                               className='w-10 h-10 rounded-full'
                             />
                           ) : (
@@ -308,7 +308,7 @@ export default function Header() {
                           )}
                           <div>
                             <p className='text-sm font-medium text-gray-900'>
-                              {session.user?.name || 'dreamer'}
+                              {session.user?.name ?? 'dreamer'}
                             </p>
                             <p className='text-xs text-gray-500'>Local User</p>
                           </div>
@@ -431,7 +431,7 @@ export default function Header() {
                   {session.user?.image ? (
                     <img
                       src={session.user.image}
-                      alt={session.user.name || 'User'}
+                      alt={session.user.name ?? 'User'}
                       className='w-10 h-10 rounded-full border-2 border-white shadow-sm'
                     />
                   ) : (
@@ -441,7 +441,7 @@ export default function Header() {
                   )}
                   <div className='flex-1'>
                     <p className='text-sm font-medium text-gray-900'>
-                      {session.user?.name || 'dreamer'}
+                      {session.user?.name ?? 'dreamer'}
                     </p>
                     <p className='text-xs text-gray-500'>Pro Member</p>
                   </div>

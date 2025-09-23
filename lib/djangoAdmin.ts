@@ -84,7 +84,7 @@ export function useDjangoAdmin() {
 
       if (response.ok) {
         const data = await response.json();
-        return data.hasAdminAccess || false;
+        return data.hasAdminAccess ?? false;
       }
 
       return false;
@@ -289,7 +289,7 @@ export function useDjangoAdmin() {
         } else {
           return {
             success: false,
-            error: data.error || 'Failed to create user',
+            error: data.error ?? 'Failed to create user',
           };
         }
       } catch (error) {
@@ -326,7 +326,7 @@ export function useDjangoAdmin() {
         } else {
           return {
             success: false,
-            error: data.error || 'Failed to update user',
+            error: data.error ?? 'Failed to update user',
           };
         }
       } catch (error) {
@@ -355,7 +355,7 @@ export function useDjangoAdmin() {
         } else {
           return {
             success: false,
-            error: data.error || 'Failed to delete user',
+            error: data.error ?? 'Failed to delete user',
           };
         }
       } catch (error) {
@@ -401,7 +401,7 @@ export function useDjangoAdmin() {
     deleteUser,
 
     // Computed values
-    isAdmin: (user as any)?.is_staff || false,
-    isSuperUser: (user as any)?.is_superuser || false,
+    isAdmin: (user as any)?.is_staff ?? false,
+    isSuperUser: (user as any)?.is_superuser ?? false,
   };
 }

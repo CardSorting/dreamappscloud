@@ -49,7 +49,7 @@ export default function SignUpPage() {
 
         // Check Django backend health
         const healthResponse = await fetch(
-          `${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/v1/health/`
+          `${process.env.NEXT_PUBLIC_DJANGO_API_URL ?? 'http://localhost:8000'}/api/v1/health/`
         );
 
         if (!healthResponse.ok) {
@@ -174,7 +174,7 @@ export default function SignUpPage() {
           router.push('/auth/signin');
         }, 2000);
       } else {
-        setError(data.error || 'An error occurred during registration');
+        setError(data.error ?? 'An error occurred during registration');
       }
     } catch (error) {
       setError('Network error. Please try again.');

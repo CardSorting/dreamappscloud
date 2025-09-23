@@ -18,7 +18,7 @@ const nextConfig = {
   },
   webpack: (config, { isServer }) => {
     if (!isServer) {
-      // Don't resolve 'fs' module on the client to prevent this error on build
+      // Don&apos;t resolve 'fs' module on the client to prevent this error on build
       config.resolve.fallback = {
         ...config.resolve.fallback,
         fs: false,
@@ -26,24 +26,25 @@ const nextConfig = {
         tls: false,
         crypto: false,
         'pg-native': false,
-      }
+      };
     }
 
     // Exclude pg-native from being bundled
-    config.externals = config.externals || []
-    config.externals.push('pg-native')
+    config.externals = config.externals ?? [];
+    config.externals.push('pg-native');
 
     // Suppress BullMQ critical dependency warnings
     config.ignoreWarnings = [
-      ...(config.ignoreWarnings || []),
+      ...(config.ignoreWarnings ?? []),
       {
         module: /node_modules\/bullmq\/dist\/esm\/classes\/child-processor\.js/,
-        message: /Critical dependency: the request of a dependency is an expression/,
+        message:
+          /Critical dependency: the request of a dependency is an expression/,
       },
-    ]
+    ];
 
-    return config
+    return config;
   },
-}
+};
 
-export default nextConfig
+export default nextConfig;

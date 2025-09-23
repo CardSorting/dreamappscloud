@@ -15,8 +15,8 @@ export default function AdminHeader({}: AdminHeaderProps) {
   const { signOut } = useSession();
   const { user, isAdmin, isSuperUser } = useDjangoAdmin();
 
-  // Don't render if no user or not admin
-  if (!user || !isAdmin) {
+  // Don&apos;t render if no user or not admin
+  if (!user ?? !isAdmin) {
     return null;
   }
 
@@ -54,7 +54,7 @@ export default function AdminHeader({}: AdminHeaderProps) {
               </div>
               <div className='text-left'>
                 <p className='text-sm font-medium text-gray-900 dark:text-white'>
-                  {user.name || (user as any).username || 'Admin User'}
+                  {user.name ?? (user as any).username ?? 'Admin User'}
                 </p>
                 <p className='text-xs text-gray-500 dark:text-gray-400'>
                   {isSuperUser ? 'Super Admin' : isAdmin ? 'Admin' : 'User'}
@@ -68,7 +68,7 @@ export default function AdminHeader({}: AdminHeaderProps) {
                 <div className='py-1'>
                   <div className='px-4 py-2 border-b border-gray-200 dark:border-gray-700'>
                     <p className='text-sm font-medium text-gray-900 dark:text-white'>
-                      {user.name || (user as any).username}
+                      {user.name ?? (user as any).username}
                     </p>
                     <p className='text-xs text-gray-500 dark:text-gray-400'>
                       {user.email}

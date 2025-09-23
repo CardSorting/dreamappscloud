@@ -44,7 +44,7 @@ export async function GET(
       return NextResponse.json(
         {
           success: false,
-          error: response.error || 'Failed to fetch admin statistics',
+          error: response.error ?? 'Failed to fetch admin statistics',
         },
         { status: 403 }
       );

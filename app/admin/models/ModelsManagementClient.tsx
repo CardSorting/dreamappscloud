@@ -1,6 +1,6 @@
 'use client';
 
-import { AIModel } from '@/lib/types';
+import type { AIModel } from '@/lib/types';
 import {
   AlertCircle,
   Award,
@@ -77,8 +77,12 @@ export default function ModelsManagementClient() {
           sortOrder,
         });
 
-        if (searchQuery) params.set('search', searchQuery);
-        if (selectedType !== 'all') params.set('category', selectedType);
+        if (searchQuery) {
+          params.set('search', searchQuery);
+        }
+        if (selectedType !== 'all') {
+          params.set('category', selectedType);
+        }
 
         const response = await fetch(`/api/admin/models?${params}`);
 
@@ -100,7 +104,9 @@ export default function ModelsManagementClient() {
         setPagination(data.pagination);
         setError(null);
 
-        if (!reset) setPage(prev => prev + 1);
+        if (!reset) {
+          setPage(prev => prev + 1);
+        }
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to load models');
         console.error('Error fetching models:', err);
@@ -113,7 +119,7 @@ export default function ModelsManagementClient() {
 
   useEffect(() => {
     fetchModels(true);
-  }, [selectedType, sortBy, sortOrder, searchQuery]);
+  }, [fetchModels, selectedType, sortBy, sortOrder, searchQuery]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -183,7 +189,7 @@ export default function ModelsManagementClient() {
           className='inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
         >
           <Award className='w-3 h-3 mr-1' />
-          Editor's Choice
+          Editor&apos;s Choice
         </span>
       );
     }
@@ -306,8 +312,8 @@ export default function ModelsManagementClient() {
               value={`${sortBy}-${sortOrder}`}
               onChange={e => {
                 const [newSortBy, newSortOrder] = e.target.value.split('-');
-                setSortBy(newSortBy || 'createdAt');
-                setSortOrder(newSortOrder || 'desc');
+                setSortBy(newSortBy ?? 'createdAt');
+                setSortOrder(newSortOrder ?? 'desc');
               }}
               className='px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white'
             >
@@ -514,11 +520,11 @@ export default function ModelsManagementClient() {
               <Filter className='w-12 h-12 mx-auto mb-4' />
               <p className='text-lg font-medium mb-2'>No models found</p>
               <p className='text-sm mb-4'>
-                {searchQuery || selectedType !== 'all'
+                {(searchQuery ?? selectedType !== 'all')
                   ? 'Try adjusting your search or filters'
                   : 'Get started by adding your first AI model'}
               </p>
-              {searchQuery || selectedType !== 'all' ? (
+              {(searchQuery ?? selectedType !== 'all') ? (
                 <button
                   onClick={() => {
                     setSearchQuery('');

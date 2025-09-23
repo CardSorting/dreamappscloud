@@ -45,7 +45,7 @@ export async function auth(): Promise<Session | null> {
             avatar: null,
           },
           expires:
-            data.expires ||
+            data.expires ??
             new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
         };
       }
@@ -80,7 +80,7 @@ export async function signIn(credentials: {
     if (response.ok && data.success) {
       return { success: true };
     } else {
-      return { success: false, error: data.error || 'Authentication failed' };
+      return { success: false, error: data.error ?? 'Authentication failed' };
     }
   } catch (error) {
     return {

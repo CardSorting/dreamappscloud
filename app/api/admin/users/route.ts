@@ -78,7 +78,7 @@ export async function GET(
 
     if (response.success) {
       console.log(
-        `✅ Admin users fetched successfully: ${response.data?.users.length || 0} users`
+        `✅ Admin users fetched successfully: ${response.data?.users.length ?? 0} users`
       );
       return NextResponse.json({
         success: true,
@@ -89,7 +89,7 @@ export async function GET(
       return NextResponse.json(
         {
           success: false,
-          error: response.error || 'Failed to fetch users',
+          error: response.error ?? 'Failed to fetch users',
         },
         { status: 403 }
       );
@@ -124,7 +124,7 @@ export async function POST(
       is_active,
     } = body;
 
-    if (!username || !email || !first_name || !last_name || !password) {
+    if (!username ?? !email ?? (!first_name || !last_name || !password)) {
       return NextResponse.json(
         {
           success: false,
@@ -143,7 +143,7 @@ export async function POST(
       first_name,
       last_name,
       password,
-      is_staff: is_staff || false,
+      is_staff: is_staff ?? false,
       is_active: is_active !== false,
     });
 
@@ -161,7 +161,7 @@ export async function POST(
       return NextResponse.json(
         {
           success: false,
-          error: response.error || 'Failed to create user',
+          error: response.error ?? 'Failed to create user',
         },
         { status: 400 }
       );

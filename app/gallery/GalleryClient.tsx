@@ -47,7 +47,7 @@ function GalleryImageCard({
 
   // Construct image URL from task data using Django API client
   const imageUrl =
-    task.output_image_url || djangoApiClient.getImageUrl(task.id);
+    task.output_image_url ?? djangoApiClient.getImageUrl(task.id);
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
@@ -341,10 +341,10 @@ export default function GalleryClient() {
       );
 
       if (!historyResponse.success) {
-        throw new Error(historyResponse.error || 'Failed to load images');
+        throw new Error(historyResponse.error ?? 'Failed to load images');
       }
 
-      if (!historyResponse.data || historyResponse.data.length === 0) {
+      if (!historyResponse.data ?? historyResponse.data.length === 0) {
         setImages([]);
         return;
       }
@@ -432,7 +432,7 @@ export default function GalleryClient() {
           'success'
         );
       } else {
-        throw new Error(response.error || 'Failed to update favorite status');
+        throw new Error(response.error ?? 'Failed to update favorite status');
       }
     } catch (err) {
       console.error('Error toggling favorite:', err);
@@ -477,7 +477,7 @@ export default function GalleryClient() {
         window.URL.revokeObjectURL(url);
         showToast('Image downloaded successfully', 'success');
       } else {
-        throw new Error(response.error || 'Download failed');
+        throw new Error(response.error ?? 'Download failed');
       }
     } catch (err) {
       console.error('Error downloading image:', err);
@@ -523,19 +523,19 @@ export default function GalleryClient() {
                       ...img.history,
                       is_public: true,
                       share_token:
-                        response.data?.share_token || img.history.share_token,
+                        response.data?.share_token ?? img.history.share_token,
                     },
                   }
                 : img
             )
           );
         } else {
-          throw new Error(response.error || 'Failed to make image public');
+          throw new Error(response.error ?? 'Failed to make image public');
         }
       }
 
       // Create share URL
-      const shareUrl = `${window.location.origin}/shared/${currentImage.history.share_token || id}`;
+      const shareUrl = `${window.location.origin}/shared/${currentImage.history.share_token ?? id}`;
 
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(shareUrl);
@@ -578,7 +578,7 @@ export default function GalleryClient() {
         setImages(prev => prev.filter(img => img.history.id !== id));
         showToast('Image deleted successfully', 'success');
       } else {
-        throw new Error(response.error || 'Failed to delete image');
+        throw new Error(response.error ?? 'Failed to delete image');
       }
     } catch (err) {
       console.error('Error deleting image:', err);
@@ -625,7 +625,7 @@ export default function GalleryClient() {
             new Date(b.history.created_at).getTime()
           );
         case 'rating':
-          return (b.history.rating || 0) - (a.history.rating || 0);
+          return (b.history.rating ?? 0) - (a.history.rating ?? 0);
         default:
           return 0;
       }

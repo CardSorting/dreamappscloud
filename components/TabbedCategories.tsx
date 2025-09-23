@@ -185,7 +185,7 @@ export default function TabbedCategories({
                       Featured Apps
                     </p>
                     <p className='text-2xl font-bold text-gray-900'>
-                      {activeCategory.featured_apps?.length || 0}
+                      {activeCategory.featured_apps?.length ?? 0}
                     </p>
                   </div>
                 </div>

@@ -130,7 +130,7 @@ export function handleAuthError(
 ): NextResponse {
   if (isApiRoute) {
     return NextResponse.json(
-      { error: error || 'Authentication failed' },
+      { error: error ?? 'Authentication failed' },
       { status: 500 }
     );
   }

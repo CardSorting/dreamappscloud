@@ -12,12 +12,12 @@ interface SimpleAppCardProps {
 
 export default function SimpleAppCard({ app }: SimpleAppCardProps) {
   const formatRating = (rating: number | null | undefined): string => {
-    if (!rating || isNaN(rating)) return '0.0';
+    if (!rating ?? isNaN(rating)) return '0.0';
     return Math.max(0, Math.min(5, rating)).toFixed(1);
   };
 
   const formatCount = (count: number | null | undefined): string => {
-    if (!count || isNaN(count)) return '0';
+    if (!count ?? isNaN(count)) return '0';
     if (count >= 1000000) {
       return `${(count / 1000000).toFixed(1)}M`;
     }
@@ -76,11 +76,11 @@ export default function SimpleAppCard({ app }: SimpleAppCardProps) {
             <div className='flex items-start justify-between'>
               <div className='flex-1 min-w-0'>
                 <h3 className='font-bold text-lg text-gray-900 truncate group-hover:text-primary-600 transition-colors mb-1'>
-                  {app.name || 'Unknown App'}
+                  {app.name ?? 'Unknown App'}
                 </h3>
 
                 <p className='text-sm text-gray-500 truncate mb-2'>
-                  {app.creator || 'Unknown Creator'}
+                  {app.creator ?? 'Unknown Creator'}
                 </p>
 
                 {/* Rating and Category Row */}
@@ -98,7 +98,7 @@ export default function SimpleAppCard({ app }: SimpleAppCardProps) {
 
                   {/* Category Badge */}
                   <span className='text-xs bg-gradient-to-r from-primary-50 to-primary-100 text-primary-700 px-3 py-1 rounded-full font-medium border border-primary-200'>
-                    {app.category?.name || 'App'}
+                    {app.category?.name ?? 'App'}
                   </span>
                 </div>
 

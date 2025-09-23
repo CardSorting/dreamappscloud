@@ -10,7 +10,7 @@ export async function GET(
 
     // Get models from Django API
     const modelsResponse = await djangoApiClient.getModels();
-    if (!modelsResponse.success || !modelsResponse.data) {
+    if (!modelsResponse.success ?? !modelsResponse.data) {
       return NextResponse.json(
         { error: 'Failed to fetch models' },
         { status: 500 }
@@ -33,7 +33,7 @@ export async function GET(
       )
       .slice(0, 4);
 
-    // For now, return empty reviews array since Django API doesn't have reviews endpoint
+    // For now, return empty reviews array since Django API doesn&apos;t have reviews endpoint
     // This would need to be implemented in Django if reviews are needed
     const appReviews: any[] = [];
 

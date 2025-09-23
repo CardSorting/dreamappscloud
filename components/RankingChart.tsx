@@ -28,8 +28,8 @@ export default function RankingChart({
         // Most popular based on favorites and rating
         return [...topCharts]
           .sort((a, b) => {
-            const aScore = (a.favorite_count || 0) + (a.rating || 0) * 100;
-            const bScore = (b.favorite_count || 0) + (b.rating || 0) * 100;
+            const aScore = (a.favorite_count ?? 0) + (a.rating ?? 0) * 100;
+            const bScore = (b.favorite_count ?? 0) + (b.rating ?? 0) * 100;
             return bScore - aScore;
           })
           .slice(0, 10);
@@ -37,10 +37,10 @@ export default function RankingChart({
         // Highest rated apps
         return [...topCharts]
           .sort((a, b) => {
-            const aRating = a.rating || a.rating;
-            const bRating = b.rating || b.rating;
+            const aRating = a.rating ?? a.rating;
+            const bRating = b.rating ?? b.rating;
             if (aRating === bRating) {
-              return (b.rating_count || 0) - (a.rating_count || 0);
+              return (b.rating_count ?? 0) - (a.rating_count ?? 0);
             }
             return bRating - aRating;
           })
@@ -49,15 +49,15 @@ export default function RankingChart({
         // Featured apps
         return [...topCharts]
           .filter(app => app.is_featured)
-          .sort((a, b) => (b.favorite_count || 0) - (a.favorite_count || 0))
+          .sort((a, b) => (b.favorite_count ?? 0) - (a.favorite_count ?? 0))
           .slice(0, 10);
       case 'new':
         // New releases
         return [...topCharts]
           .filter(app => app.isNewRelease)
           .sort((a, b) => {
-            const aDate = new Date(a.releaseDate || a.createdAt);
-            const bDate = new Date(b.releaseDate || b.createdAt);
+            const aDate = new Date(a.releaseDate ?? a.createdAt);
+            const bDate = new Date(b.releaseDate ?? b.createdAt);
             return bDate.getTime() - aDate.getTime();
           })
           .slice(0, 10);
@@ -121,7 +121,7 @@ export default function RankingChart({
           <div>
             <h2 className='text-3xl font-bold text-gray-900'>App Rankings</h2>
             <p className='text-lg text-gray-600'>
-              {activeTabConfig?.description || 'Discover the best apps'}
+              {activeTabConfig?.description ?? 'Discover the best apps'}
             </p>
           </div>
         </div>
@@ -262,7 +262,7 @@ export default function RankingChart({
                     <div className='flex items-center space-x-1'>
                       <Star className='w-4 h-4 text-yellow-500 fill-current' />
                       <span className='text-sm font-medium text-gray-700'>
-                        {(app.rating || app.rating).toFixed(1)}
+                        {(app.rating ?? app.rating).toFixed(1)}
                       </span>
                     </div>
                     <div className='flex items-center space-x-1'>
@@ -302,8 +302,8 @@ export default function RankingChart({
               <div className='text-2xl font-bold text-gray-900'>
                 {currentApps.length > 0
                   ? (
-                      currentApps[0]?.rating ||
-                      currentApps[0]?.rating ||
+                      currentApps[0]?.rating ??
+                      currentApps[0]?.rating ??
                       0
                     ).toFixed(1)
                   : '0.0'}
@@ -327,7 +327,7 @@ export default function RankingChart({
             <div>
               <div className='text-2xl font-bold text-gray-900'>
                 {currentApps
-                  .reduce((sum, app) => sum + (app.favorite_count || 0), 0)
+                  .reduce((sum, app) => sum + (app.favorite_count ?? 0), 0)
                   .toLocaleString()}
               </div>
               <div className='text-xs text-gray-600'>Total Favorites</div>

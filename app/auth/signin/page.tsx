@@ -28,7 +28,7 @@ export default function SignInPage() {
 
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get('callbackUrl') || '/';
+  const callbackUrl = searchParams.get('callbackUrl') ?? '/';
   const { signIn, user, status } = useSession();
 
   // Check system status and admin setup requirements
@@ -39,7 +39,7 @@ export default function SignInPage() {
 
         // Check Django backend health
         const healthResponse = await fetch(
-          `${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/v1/health/`
+          `${process.env.NEXT_PUBLIC_DJANGO_API_URL ?? 'http://localhost:8000'}/api/v1/health/`
         );
 
         if (!healthResponse.ok) {
@@ -52,7 +52,7 @@ export default function SignInPage() {
 
         // Check if admin setup is needed
         const setupResponse = await fetch(
-          `${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/admin/setup/check/`
+          `${process.env.NEXT_PUBLIC_DJANGO_API_URL ?? 'http://localhost:8000'}/api/admin/setup/check/`
         );
 
         if (setupResponse.ok) {
@@ -87,7 +87,7 @@ export default function SignInPage() {
       const checkAdminAccess = async () => {
         try {
           const response = await fetch(
-            `${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/auth/check-admin-access/`,
+            `${process.env.NEXT_PUBLIC_DJANGO_API_URL ?? 'http://localhost:8000'}/api/auth/check-admin-access/`,
             {
               credentials: 'include',
             }
@@ -143,7 +143,7 @@ export default function SignInPage() {
         // Check admin access after successful sign in
         try {
           const response = await fetch(
-            `${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/auth/check-admin-access/`,
+            `${process.env.NEXT_PUBLIC_DJANGO_API_URL ?? 'http://localhost:8000'}/api/auth/check-admin-access/`,
             {
               credentials: 'include',
             }
@@ -167,7 +167,7 @@ export default function SignInPage() {
         }
       } else {
         setError(
-          result.error || 'Sign in failed. Please check your credentials.'
+          result.error ?? 'Sign in failed. Please check your credentials.'
         );
       }
     } catch (error) {
@@ -373,7 +373,7 @@ export default function SignInPage() {
           {/* Sign Up Link */}
           <div className='mt-6 text-center'>
             <p className='text-sm text-gray-600'>
-              Don't have an account?{' '}
+              Don&apos;t have an account?{' '}
               <Link
                 href='/auth/signup'
                 className='font-medium text-blue-600 hover:text-blue-500 transition-colors'

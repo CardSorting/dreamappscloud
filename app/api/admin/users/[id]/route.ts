@@ -68,7 +68,7 @@ export async function PATCH(
       return NextResponse.json(
         {
           success: false,
-          error: response.error || 'Failed to update user',
+          error: response.error ?? 'Failed to update user',
         },
         { status: 400 }
       );
@@ -121,7 +121,7 @@ export async function DELETE(
       return NextResponse.json(
         {
           success: false,
-          error: response.error || 'Failed to delete user',
+          error: response.error ?? 'Failed to delete user',
         },
         { status: 400 }
       );

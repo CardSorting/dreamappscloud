@@ -148,7 +148,7 @@ export default function AdminSidebar({}: AdminSidebarProps) {
         <div className='border-t border-gray-200 dark:border-gray-700 pt-2'>
           {filteredNavigation.map(item => {
             const isActive =
-              pathname === item.href ||
+              pathname === item.href ??
               (item.href !== '/admin' && pathname.startsWith(item.href));
 
             return (

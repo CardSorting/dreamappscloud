@@ -60,7 +60,7 @@ export interface ApiDocContent {
  */
 export function generateApiDocumentation(model: AIModel): ApiDocContent {
   const baseUrl =
-    process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000';
+    process.env.NEXT_PUBLIC_DJANGO_API_URL ?? 'http://localhost:8000';
 
   // OpenAI-style simple examples
   const createExample = `curl https://api.dreamfast.com/v1/images/generations \\

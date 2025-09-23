@@ -29,7 +29,7 @@ export async function GET(
 
     if (response.success) {
       console.log(
-        `✅ Admin permissions fetched successfully: ${response.permissions?.length || 0} permissions`
+        `✅ Admin permissions fetched successfully: ${response.permissions?.length ?? 0} permissions`
       );
       return NextResponse.json({
         success: true,
@@ -40,7 +40,7 @@ export async function GET(
       return NextResponse.json(
         {
           success: false,
-          error: response.error || 'Failed to fetch permissions',
+          error: response.error ?? 'Failed to fetch permissions',
         },
         { status: 403 }
       );

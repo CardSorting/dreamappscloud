@@ -13,7 +13,7 @@ export function useSession() {
           id: djangoSession.session.user.id.toString(),
           name: djangoSession.session.user.username,
           email: djangoSession.session.user.email,
-          image: null, // Django doesn't provide profile images by default
+          image: null, // Django doesn&apos;t provide profile images by default
           avatar: null,
         },
         expires: djangoSession.session.expires,
@@ -22,7 +22,7 @@ export function useSession() {
 
   return {
     session: transformedSession,
-    user: transformedSession?.user || null,
+    user: transformedSession?.user ?? null,
     status: djangoSession.status,
     error: djangoSession.error,
     signIn: djangoSession.signIn,

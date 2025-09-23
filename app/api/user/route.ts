@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
           `${auth.djangoUser.first_name} ${auth.djangoUser.last_name}`.trim() ||
           auth.djangoUser.username,
         email: auth.djangoUser.email,
-        image: undefined, // Django doesn't have user images yet
+        image: undefined, // Django doesn&apos;t have user images yet
         djangoUserId: auth.djangoUser.id,
         djangoUser: auth.djangoUser,
         djangoProfile: profile,

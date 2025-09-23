@@ -72,7 +72,7 @@ export default function AppListItem({ app }: AppListItemProps) {
             </div>
 
             <div className='text-sm text-gray-500'>
-              {app.category?.name || 'Uncategorized'}
+              {app.category?.name ?? 'Uncategorized'}
             </div>
           </div>
 

@@ -23,9 +23,9 @@ export async function GET(
     ]);
 
     if (
-      !categoriesResponse.success ||
-      !categoriesResponse.data ||
-      !modelsResponse.success ||
+      !categoriesResponse.success ??
+      !categoriesResponse.data ??
+      !modelsResponse.success ??
       !modelsResponse.data
     ) {
       return NextResponse.json(
@@ -105,7 +105,7 @@ export async function GET(
     const paginatedModels = categoryModels.slice(offset, offset + limit);
 
     // Get featured apps (if any)
-    const featuredAppsIds = ensureArray(category.featured_apps || []);
+    const featuredAppsIds = ensureArray(category.featured_apps ?? []);
     const featuredApps =
       featuredAppsIds.length > 0
         ? modelsResponse.data.filter(model =>

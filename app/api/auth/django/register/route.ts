@@ -34,7 +34,7 @@ export async function POST(
     const { username, email, first_name, last_name, password } = body;
 
     // Validate required fields
-    if (!username || !email || !first_name || !last_name || !password) {
+    if (!username ?? !email ?? (!first_name || !last_name || !password)) {
       return NextResponse.json(
         {
           success: false,
@@ -104,7 +104,7 @@ export async function POST(
     );
 
     // Register user with Django backend
-    const djangoUrl = process.env.DJANGO_API_URL || 'http://localhost:8000';
+    const djangoUrl = process.env.DJANGO_API_URL ?? 'http://localhost:8000';
 
     const registerResponse = await fetch(`${djangoUrl}/api/v1/auth/register/`, {
       method: 'POST',
@@ -171,7 +171,7 @@ export async function POST(
       return NextResponse.json(
         {
           success: false,
-          error: registerData.detail || 'Registration failed',
+          error: registerData.detail ?? 'Registration failed',
         },
         { status: registerResponse.status }
       );
@@ -187,7 +187,7 @@ export async function POST(
         email: registerData.email,
         first_name: registerData.first_name,
         last_name: registerData.last_name,
-        is_staff: registerData.is_staff || false,
+        is_staff: registerData.is_staff ?? false,
         is_active: registerData.is_active !== false,
       },
     });

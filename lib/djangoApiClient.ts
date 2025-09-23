@@ -30,9 +30,9 @@ export class DjangoApiClient {
 
   constructor(config?: Partial<DjangoApiConfig>) {
     this.config = {
-      baseUrl: process.env.DJANGO_API_URL || 'http://localhost:8000',
+      baseUrl: process.env.DJANGO_API_URL ?? 'http://localhost:8000',
       apiVersion: 'v1',
-      timeout: parseInt(process.env.DJANGO_API_TIMEOUT || '30000'),
+      timeout: parseInt(process.env.DJANGO_API_TIMEOUT ?? '30000'),
       ...config,
     };
   }
@@ -90,7 +90,7 @@ export class DjangoApiClient {
       if (!response.ok) {
         return {
           success: false,
-          error: data.error || data.detail || `HTTP ${response.status}`,
+          error: data.error ?? data.detail ?? `HTTP ${response.status}`,
           status: response.status,
         };
       }
@@ -379,7 +379,7 @@ export class DjangoApiClient {
         return {
           success: false,
           error:
-            errorData.error || errorData.detail || `HTTP ${response.status}`,
+            errorData.error ?? errorData.detail ?? `HTTP ${response.status}`,
           status: response.status,
         };
       }

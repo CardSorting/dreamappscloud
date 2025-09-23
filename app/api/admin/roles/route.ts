@@ -38,7 +38,7 @@ export async function GET(
 
     if (response.success) {
       console.log(
-        `✅ Admin roles fetched successfully: ${response.roles?.length || 0} roles`
+        `✅ Admin roles fetched successfully: ${response.roles?.length ?? 0} roles`
       );
       return NextResponse.json({
         success: true,
@@ -49,7 +49,7 @@ export async function GET(
       return NextResponse.json(
         {
           success: false,
-          error: response.error || 'Failed to fetch roles',
+          error: response.error ?? 'Failed to fetch roles',
         },
         { status: 403 }
       );

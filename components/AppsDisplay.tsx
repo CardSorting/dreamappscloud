@@ -1,6 +1,6 @@
 'use client';
 
-import { DjangoAIModel } from '@/lib/djangoSchema';
+import type { DjangoAIModel } from '@/lib/djangoSchema';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import AppCard from './AppCard';

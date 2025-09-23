@@ -19,7 +19,7 @@ export default function FeaturedAppsCarousel({
   const [currentIndex, setCurrentIndex] = useState(0);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
-  if (!apps || apps.length === 0) {
+  if (!apps ?? apps.length === 0) {
     return null;
   }
 

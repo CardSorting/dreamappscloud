@@ -89,7 +89,7 @@ export default function UserForm({ mode, userId, permissions }: UserFormProps) {
   const fetchUser = async () => {
     try {
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/admin/users/${userId}/`
+        `${process.env.NEXT_PUBLIC_DJANGO_API_URL ?? 'http://localhost:8000'}/api/admin/users/${userId}/`
       );
       if (response.ok) {
         const data = await response.json();
@@ -99,7 +99,7 @@ export default function UserForm({ mode, userId, permissions }: UserFormProps) {
           email: user.email,
           first_name: user.first_name,
           last_name: user.last_name,
-          password: '', // Don't populate password for edit mode
+          password: '', // Don&apos;t populate password for edit mode
           is_staff: user.is_staff,
           is_active: user.is_active,
           roles: user.roles.map((r: any) => r.roleName),
@@ -115,11 +115,11 @@ export default function UserForm({ mode, userId, permissions }: UserFormProps) {
   const fetchRoles = async () => {
     try {
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/admin/roles/`
+        `${process.env.NEXT_PUBLIC_DJANGO_API_URL ?? 'http://localhost:8000'}/api/admin/roles/`
       );
       if (response.ok) {
         const data = await response.json();
-        setAvailableRoles(data.roles || []);
+        setAvailableRoles(data.roles ?? []);
       }
     } catch (error) {
       console.error('Error fetching roles:', error);
@@ -189,8 +189,8 @@ export default function UserForm({ mode, userId, permissions }: UserFormProps) {
 
       const url =
         mode === 'create'
-          ? `${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/admin/users/create/`
-          : `${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/admin/users/${userId}/`;
+          ? `${process.env.NEXT_PUBLIC_DJANGO_API_URL ?? 'http://localhost:8000'}/api/admin/users/create/`
+          : `${process.env.NEXT_PUBLIC_DJANGO_API_URL ?? 'http://localhost:8000'}/api/admin/users/${userId}/`;
 
       const method = mode === 'create' ? 'POST' : 'PATCH';
 
@@ -226,14 +226,14 @@ export default function UserForm({ mode, userId, permissions }: UserFormProps) {
 
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.error || `Failed to ${mode} user`);
+        throw new Error(error.error ?? `Failed to ${mode} user`);
       }
 
       // Handle role assignment separately if roles are provided
       if (formData.roles.length > 0) {
         try {
           const roleResponse = await fetch(
-            `${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/admin/users/${mode === 'create' ? 'new' : userId}/roles/`,
+            `${process.env.NEXT_PUBLIC_DJANGO_API_URL ?? 'http://localhost:8000'}/api/admin/users/${mode === 'create' ? 'new' : userId}/roles/`,
             {
               method: 'PUT',
               headers: {

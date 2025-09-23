@@ -1,7 +1,7 @@
 'use client';
 
 import CachedImage from '@/components/CachedImage';
-import { DjangoAIModel } from '@/lib/djangoSchema';
+import type { DjangoAIModel } from '@/lib/djangoSchema';
 import { getSafeImageUrl } from '@/lib/jsonUtils';
 import { Heart, Share2, Star } from 'lucide-react';
 import Link from 'next/link';
@@ -18,12 +18,16 @@ export default function AppCard({
   variant = 'default',
 }: AppCardProps) {
   const formatRating = (rating: number | null | undefined) => {
-    if (!rating || isNaN(rating)) return '0.0';
+    if (!rating || isNaN(rating)) {
+      return '0.0';
+    }
     return Math.max(0, Math.min(5, rating)).toFixed(1);
   };
 
   const formatReviewCount = (count: number | null | undefined) => {
-    if (!count || isNaN(count)) return '0';
+    if (!count || isNaN(count)) {
+      return '0';
+    }
     if (count >= 1000000) {
       return `${(count / 1000000).toFixed(1)}M`;
     } else if (count >= 1000) {
@@ -36,14 +40,14 @@ export default function AppCard({
     e.preventDefault();
     e.stopPropagation();
     // In a real app, this would toggle wishlist status
-    console.log('Toggle wishlist for:', app.name);
+    console.warn('Toggle wishlist for:', app.name);
   };
 
   const handleShare = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
     // In a real app, this would open share dialog
-    console.log('Share app:', app.name);
+    console.warn('Share app:', app.name);
   };
 
   if (variant === 'compact') {
@@ -124,7 +128,7 @@ export default function AppCard({
                   <p className='text-gray-600 truncate'>{app.creator}</p>
                   {showCategory && (
                     <p className='text-sm text-gray-500 mt-1'>
-                      {app.category?.name || 'Uncategorized'}
+                      {app.category?.name ?? 'Uncategorized'}
                     </p>
                   )}
                 </Link>
@@ -170,7 +174,7 @@ export default function AppCard({
               <div className='flex items-center justify-between mt-4'>
                 <Link
                   href={`/?model=${app.id}`}
-                  className='btn-primary flex items-center space-x-2 hover:scale-105 transition-transform inline-block'
+                  className='btn-primary flex items-center space-x-2 hover:scale-105 transition-transform'
                 >
                   <span>Use Model</span>
                 </Link>
@@ -221,7 +225,7 @@ export default function AppCard({
                 <p className='text-sm text-gray-600 truncate'>{app.creator}</p>
                 {showCategory && (
                   <p className='text-xs text-gray-500 mt-1'>
-                    {app.category?.name || 'Uncategorized'}
+                    {app.category?.name ?? 'Uncategorized'}
                   </p>
                 )}
               </Link>

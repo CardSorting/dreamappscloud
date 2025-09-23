@@ -237,7 +237,7 @@ export default function CategoriesClient({
       <div className='mt-16 text-center'>
         <div className='bg-white rounded-2xl shadow-lg p-8 border border-gray-200'>
           <h3 className='text-2xl font-bold text-gray-900 mb-4'>
-            Can't find what you're looking for?
+            Can&apos;t find what you're looking for?
           </h3>
           <p className='text-gray-600 mb-6'>
             Try our advanced search to find apps by name, developer, or features

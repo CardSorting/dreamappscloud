@@ -22,7 +22,7 @@ export function transformDjangoModelToFrontend(
     id: djangoModel.id,
     name: djangoModel.name,
     creator: djangoModel.creator,
-    category: djangoModel.category?.name || 'Uncategorized',
+    category: djangoModel.category?.name ?? 'Uncategorized',
     modelType: djangoModel.model_type,
     baseModel: djangoModel.base_model,
     description: djangoModel.description,
@@ -92,7 +92,7 @@ export function isApiResponseSuccess<T>(
  * Get error message from API response
  */
 export function getApiErrorMessage<T>(response: DjangoAPIResponse<T>): string {
-  return response.error || 'Unknown error occurred';
+  return response.error ?? 'Unknown error occurred';
 }
 
 /**
@@ -118,8 +118,8 @@ export async function searchApps(params: {
 
     if (response.success && response.data) {
       return {
-        results: response.data.models || [],
-        total: response.data.total_results || 0,
+        results: response.data.models ?? [],
+        total: response.data.total_results ?? 0,
         query: params.q,
       };
     }
@@ -153,7 +153,7 @@ export async function getApp(id: string): Promise<{
     // Get the main app/model
     const appResponse = await djangoApiClient.getModel(parseInt(id, 10));
 
-    if (!appResponse.success || !appResponse.data) {
+    if (!appResponse.success ?? !appResponse.data) {
       return null;
     }
 

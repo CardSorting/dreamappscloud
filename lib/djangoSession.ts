@@ -61,7 +61,7 @@ export function useDjangoSession() {
             session: {
               user: data.user,
               expires:
-                data.expires ||
+                data.expires ??
                 new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
             },
             user: data.user,
@@ -101,7 +101,7 @@ export function useDjangoSession() {
           session: {
             user: data.user,
             expires:
-              data.expires ||
+              data.expires ??
               new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
           },
           user: data.user,
@@ -110,7 +110,7 @@ export function useDjangoSession() {
         });
         return { success: true };
       } else {
-        const error = data.error || 'Authentication failed';
+        const error = data.error ?? 'Authentication failed';
         setState(prev => ({
           ...prev,
           status: 'unauthenticated',
@@ -168,7 +168,7 @@ export function useDjangoSession() {
             session: {
               user: data.user,
               expires:
-                data.expires ||
+                data.expires ??
                 new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
             },
             user: data.user,
@@ -229,7 +229,7 @@ export async function getDjangoSession(): Promise<DjangoSession | null> {
         return {
           user: data.user,
           expires:
-            data.expires ||
+            data.expires ??
             new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
         };
       }
@@ -248,7 +248,7 @@ export async function getDjangoSession(): Promise<DjangoSession | null> {
 export async function getDjangoUser(): Promise<DjangoUser | null> {
   try {
     const session = await getDjangoSession();
-    return session?.user || null;
+    return session?.user ?? null;
   } catch (error) {
     console.error('Error getting Django user:', error);
     return null;

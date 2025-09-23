@@ -107,7 +107,7 @@ export default async function AppDetailPage({ params }: AppDetailPageProps) {
                     <div className='relative w-24 h-24 sm:w-28 sm:h-28 lg:w-32 lg:h-32 rounded-3xl overflow-hidden flex-shrink-0 shadow-2xl ring-4 ring-white/20 backdrop-blur-sm'>
                       {isVideoUrl(getSafeImageUrl(app.images)) ? (
                         <VideoPlayer
-                          src={getSafeImageUrl(app.images) || ''}
+                          src={getSafeImageUrl(app.images) ?? ''}
                           alt={app.name}
                           className='w-full h-full'
                           autoPlay
@@ -268,7 +268,7 @@ export default async function AppDetailPage({ params }: AppDetailPageProps) {
                       <div className='relative w-14 h-14 rounded-2xl overflow-hidden flex-shrink-0 shadow-sm group-hover:shadow-md transition-shadow duration-200'>
                         {isVideoUrl(getSafeImageUrl(relatedApp.images)) ? (
                           <VideoPlayer
-                            src={getSafeImageUrl(relatedApp.images) || ''}
+                            src={getSafeImageUrl(relatedApp.images) ?? ''}
                             alt={relatedApp.name}
                             className='w-full h-full'
                             autoPlay

@@ -31,7 +31,7 @@ export async function POST(
     const body: DjangoSessionRequest = await request.json();
     const { username, password } = body;
 
-    if (!username || !password) {
+    if (!username ?? !password) {
       return NextResponse.json(
         {
           success: false,
@@ -46,7 +46,7 @@ export async function POST(
     );
 
     // Authenticate with Django backend using session-based authentication
-    const djangoUrl = process.env.DJANGO_API_URL || 'http://localhost:8000';
+    const djangoUrl = process.env.DJANGO_API_URL ?? 'http://localhost:8000';
 
     // First, authenticate with Django to get session cookie
     const authResponse = await fetch(`${djangoUrl}/api/v1/auth/login/`, {
@@ -161,7 +161,7 @@ export async function GET(
       );
     }
 
-    const djangoUrl = process.env.DJANGO_API_URL || 'http://localhost:8000';
+    const djangoUrl = process.env.DJANGO_API_URL ?? 'http://localhost:8000';
 
     // Verify session with Django backend
     const userResponse = await fetch(`${djangoUrl}/api/v1/user/`, {
@@ -230,7 +230,7 @@ export async function DELETE(
       );
     }
 
-    const djangoUrl = process.env.DJANGO_API_URL || 'http://localhost:8000';
+    const djangoUrl = process.env.DJANGO_API_URL ?? 'http://localhost:8000';
 
     // Sign out from Django backend
     const logoutResponse = await fetch(`${djangoUrl}/api/v1/auth/logout/`, {
