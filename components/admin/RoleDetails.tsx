@@ -58,7 +58,7 @@ export default function RoleDetails({ roleId, permissions }: RoleDetailsProps) {
 
   const fetchRole = async () => {
     try {
-      const response = await fetch(`/api/admin/roles/${roleId}`)
+      const response = await fetch(`${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/admin/roles/${roleId}/`)
       if (response.ok) {
         const data = await response.json()
         setRole(data.role)
@@ -82,7 +82,7 @@ export default function RoleDetails({ roleId, permissions }: RoleDetailsProps) {
 
     try {
       setActionLoading(true)
-      const response = await fetch(`/api/admin/roles/${roleId}`, {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/admin/roles/${roleId}/`, {
         method: 'DELETE',
       })
 

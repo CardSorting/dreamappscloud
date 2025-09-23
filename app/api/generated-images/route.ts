@@ -89,8 +89,8 @@ export async function POST(request: NextRequest) {
 
     // Redirect to the generate-image endpoint
     return NextResponse.json({
-      message: 'Please use /api/generate-image endpoint for image generation',
-      redirect: '/api/generate-image'
+      message: 'Please use Django backend /api/generate/ endpoint for image generation',
+      redirect: `${process.env.DJANGO_API_URL || 'http://localhost:8000'}/api/generate/`
     }, { status: 301 })
 
   } catch (error) {

@@ -64,7 +64,7 @@ export default function RoleForm({ mode, roleId, permissions }: RoleFormProps) {
 
   const fetchRole = async () => {
     try {
-      const response = await fetch(`/api/admin/roles/${roleId}`)
+      const response = await fetch(`${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/admin/roles/${roleId}/`)
       if (response.ok) {
         const data = await response.json()
         const role: RoleData = data.role
@@ -83,7 +83,7 @@ export default function RoleForm({ mode, roleId, permissions }: RoleFormProps) {
 
   const fetchPermissions = async () => {
     try {
-      const response = await fetch('/api/admin/roles')
+      const response = await fetch(`${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/admin/roles/`)
       if (response.ok) {
         const data = await response.json()
         setAvailablePermissions(data.availablePermissions || [])
@@ -157,8 +157,8 @@ export default function RoleForm({ mode, roleId, permissions }: RoleFormProps) {
       setSaving(true)
 
       const url = mode === 'create' 
-        ? '/api/admin/roles' 
-        : `/api/admin/roles/${roleId}`
+        ? `${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/admin/roles/` 
+        : `${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/admin/roles/${roleId}/`
       
       const method = mode === 'create' ? 'POST' : 'PUT'
 
@@ -192,10 +192,11 @@ export default function RoleForm({ mode, roleId, permissions }: RoleFormProps) {
   // Group permissions by resource
   const groupPermissionsByResource = (perms: Permission[]) => {
     return perms.reduce((acc, perm) => {
-      if (!acc[perm.resource]) {
-        acc[perm.resource] = []
+      const resource = perm.resource || 'unknown'
+      if (!acc[resource]) {
+        acc[resource] = []
       }
-      acc[perm.resource].push(perm)
+      acc[resource].push(perm)
       return acc
     }, {} as Record<string, Permission[]>)
   }

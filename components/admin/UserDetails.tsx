@@ -58,7 +58,7 @@ export default function UserDetails({ userId, currentUser, permissions }: UserDe
 
   const fetchUser = async () => {
     try {
-      const response = await fetch(`/api/admin/users/${userId}`)
+      const response = await fetch(`${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/admin/users/${userId}/`)
       if (response.ok) {
         const data = await response.json()
         setUser(data.user)
@@ -82,7 +82,7 @@ export default function UserDetails({ userId, currentUser, permissions }: UserDe
 
     try {
       setActionLoading(true)
-      const response = await fetch(`/api/admin/users/${userId}`, {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/admin/users/${userId}/`, {
         method: 'DELETE',
       })
 

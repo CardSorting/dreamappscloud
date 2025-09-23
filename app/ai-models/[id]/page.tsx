@@ -19,7 +19,7 @@ const isVideoUrl = (url?: string) => {
 // Fetch model data from Django backend
 async function getModel(id: string) {
   try {
-    const response = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/api/models`, {
+    const response = await fetch(`${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/v1/models/`, {
       cache: 'no-store',
       headers: {
         'Cache-Control': 'no-cache'

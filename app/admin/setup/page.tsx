@@ -36,7 +36,7 @@ export default function AdminSetupPage() {
 
   const checkSetupStatus = async () => {
     try {
-      const response = await fetch('/api/admin/setup/check')
+      const response = await fetch(`${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/admin/setup/check/`)
       const data = await response.json()
       setSetupStatus(data)
     } catch (error) {
@@ -59,7 +59,7 @@ export default function AdminSetupPage() {
     }
 
     try {
-      const response = await fetch('/api/admin/setup/create-super-admin', {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/admin/setup/create-super-admin/`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

@@ -117,7 +117,7 @@ export default function AIModelsClient() {
 
       console.log('🐍 Fetching AI models from Django backend...')
 
-      const response = await fetch(`/api/models?${params}`, {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/v1/models/?${params}`, {
         cache: 'no-store',
         headers: {
           'Cache-Control': 'no-cache',

@@ -41,14 +41,11 @@ export const ROUTE_CONFIG = {
 
   // Admin setup API routes that don't require admin access
   adminSetupApi: [
-    '/api/admin/setup/check',
-    '/api/admin/setup/create-super-admin',
   ],
 
   // Protected API routes that require authentication
   protectedApi: [
     '/api/user',
-    '/api/generate-image',
     '/api/jobs',
   ],
 
@@ -58,7 +55,6 @@ export const ROUTE_CONFIG = {
     '/api/search',
     '/api/rankings',
     '/api/categories',
-    '/api/health',
   ],
 
   // Routes that should be skipped entirely

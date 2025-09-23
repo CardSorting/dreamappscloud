@@ -107,8 +107,8 @@ export default function TextToImageGenerator() {
   useEffect(() => {
     const fetchModels = async () => {
       try {
-        // First try to get models from database with images
-        const modelsResponse = await fetch('/api/models')
+        // First try to get models from Django backend
+        const modelsResponse = await fetch(`${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/v1/models/`)
         if (modelsResponse.ok) {
           const modelsData = await modelsResponse.json()
           if (modelsData.models && modelsData.models.length > 0) {
@@ -141,8 +141,8 @@ export default function TextToImageGenerator() {
           }
         }
         
-        // Fallback to generate-image API if models API fails
-        const response = await fetch('/api/generate-image')
+        // Fallback to Django generate API if models API fails
+        const response = await fetch(`${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/generate/`)
         if (response.ok) {
           const data = await response.json()
           if (data.availableModels && Object.keys(data.availableModels).length > 0) {
@@ -253,8 +253,8 @@ export default function TextToImageGenerator() {
     setIsGenerating(true)
 
     try {
-      // Generate image using the queue system
-      const response = await fetch('/api/generate-image', {
+      // Generate image using Django backend
+      const response = await fetch(`${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/generate/`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

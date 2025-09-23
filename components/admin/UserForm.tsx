@@ -69,7 +69,7 @@ export default function UserForm({ mode, userId, permissions }: UserFormProps) {
 
   const fetchUser = async () => {
     try {
-      const response = await fetch(`/api/admin/users/${userId}`)
+      const response = await fetch(`${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/admin/users/${userId}/`)
       if (response.ok) {
         const data = await response.json()
         const user: UserData = data.user
@@ -88,7 +88,7 @@ export default function UserForm({ mode, userId, permissions }: UserFormProps) {
 
   const fetchRoles = async () => {
     try {
-      const response = await fetch('/api/admin/roles')
+      const response = await fetch(`${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/admin/roles/`)
       if (response.ok) {
         const data = await response.json()
         setAvailableRoles(data.roles || [])
@@ -148,8 +148,8 @@ export default function UserForm({ mode, userId, permissions }: UserFormProps) {
       setSaving(true)
 
       const url = mode === 'create' 
-        ? '/api/admin/users' 
-        : `/api/admin/users/${userId}`
+        ? `${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/admin/users/` 
+        : `${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/admin/users/${userId}/`
       
       const method = mode === 'create' ? 'POST' : 'PUT'
 

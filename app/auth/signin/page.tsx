@@ -21,7 +21,7 @@ export default function SignInPage() {
   useEffect(() => {
     const checkSystemSetup = async () => {
       try {
-        const response = await fetch('/api/admin/setup/check')
+        const response = await fetch(`${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/admin/setup/check/`)
         const data = await response.json()
         if (response.ok && data.needsSetup) {
           setNeedsAdminSetup(true)
@@ -65,7 +65,7 @@ export default function SignInPage() {
       if (oauthParam === 'true') {
         // Check if user has admin access after OAuth sign-in
         try {
-          const response = await fetch('/api/auth/check-admin-access')
+          const response = await fetch(`${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/auth/check-admin-access/`)
           const data = await response.json()
           
           if (response.ok && data.hasAdminAccess) {
@@ -110,7 +110,7 @@ export default function SignInPage() {
       } else if (result?.ok) {
         // Check if user has admin access and redirect accordingly
         try {
-          const response = await fetch('/api/auth/check-admin-access')
+          const response = await fetch(`${process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000'}/api/auth/check-admin-access/`)
           const data = await response.json()
           
           if (response.ok && data.hasAdminAccess) {
