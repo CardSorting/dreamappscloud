@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
 import { hasPermission, PERMISSIONS, needsSystemSetup } from '@/lib/rbac'
+import { djangoRbacClient } from '@/lib/djangoRbacClient'
 
 // Route configuration
 export const ROUTE_CONFIG = {
@@ -180,22 +181,25 @@ export function handleForbiddenRequest(
 
 export async function checkAdminAccess(userId: string): Promise<boolean> {
   try {
-    return await hasPermission(userId, PERMISSIONS.ADMIN_ACCESS)
+    // Use Django RBAC client to check admin access
+    const response = await djangoRbacClient.checkAdminAccess()
+    return Boolean(response.success && response.data?.hasAdminAccess === true)
   } catch (error) {
-    console.error('Failed to check admin access:', error)
+    console.error('Failed to check admin access via Django:', error)
     return false
   }
 }
 
 export async function handleAdminSetupRedirect(req: NextRequest): Promise<NextResponse | null> {
   try {
-    const needsSetup = await needsSystemSetup()
-    if (needsSetup) {
+    // Use Django RBAC client to check if system needs setup
+    const response = await djangoRbacClient.checkSystemSetup()
+    if (response.success && response.data?.needsSetup) {
       return NextResponse.redirect(new URL('/admin-setup', req.url))
     }
     return null
   } catch (error) {
-    console.error('Failed to check system setup status:', error)
+    console.error('Failed to check system setup status via Django:', error)
     return null
   }
 }

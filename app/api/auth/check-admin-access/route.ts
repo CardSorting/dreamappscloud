@@ -1,9 +1,35 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getCurrentSession } from '@/lib/auth'
-import { hasPermission, PERMISSIONS } from '@/lib/rbac'
+import { djangoRbacClient } from '@/lib/djangoRbacClient'
 
 export async function GET(request: NextRequest) {
   try {
+    // Check Django token authentication first
+    const authHeader = request.headers.get('authorization')
+    
+    if (authHeader?.startsWith('Token ')) {
+      const token = authHeader.substring(6)
+      
+      // Make direct request to Django backend with token
+      const response = await fetch(`${process.env.NEXT_PUBLIC_DJANGO_URL || 'http://localhost:8000'}/api/auth/check-admin-access/`, {
+        headers: {
+          'Authorization': `Token ${token}`,
+          'Content-Type': 'application/json',
+        },
+      })
+      
+      if (response.ok) {
+        const data = await response.json()
+        return NextResponse.json({
+          hasAdminAccess: data.hasAdminAccess,
+          userId: data.userId,
+          userEmail: data.userEmail,
+          username: data.username
+        })
+      }
+    }
+
+    // Fallback to NextAuth session if no Django token
     const session = await getCurrentSession()
     
     if (!session?.user) {
@@ -13,11 +39,29 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    // Check if user has admin access
-    const hasAdminAccess = await hasPermission(session.user.id, PERMISSIONS.ADMIN_ACCESS)
-    
+    // Check if session has Django token
+    if (session.djangoToken) {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_DJANGO_URL || 'http://localhost:8000'}/api/auth/check-admin-access/`, {
+        headers: {
+          'Authorization': `Token ${session.djangoToken}`,
+          'Content-Type': 'application/json',
+        },
+      })
+      
+      if (response.ok) {
+        const data = await response.json()
+        return NextResponse.json({
+          hasAdminAccess: data.hasAdminAccess,
+          userId: data.userId,
+          userEmail: data.userEmail,
+          username: data.username
+        })
+      }
+    }
+
+    // If no Django token in session, return false for admin access
     return NextResponse.json({
-      hasAdminAccess,
+      hasAdminAccess: false,
       userId: session.user.id,
       userEmail: session.user.email
     })

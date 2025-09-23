@@ -8,6 +8,7 @@ import { users, accounts, sessions, verificationTokens } from "@/db/schema"
 import { eq } from "drizzle-orm"
 import bcrypt from "bcryptjs"
 import { getUserPermissions, getUserRoles, assignRole, DEFAULT_ROLES } from "./rbac"
+import { djangoApiClient } from "./djangoApiClient"
 
 // Extend NextAuth types
 declare module "next-auth" {
@@ -20,6 +21,8 @@ declare module "next-auth" {
       roles?: string[]
       permissions?: string[]
     }
+    djangoToken?: string | undefined
+    djangoUser?: any
   }
 
   interface User {
@@ -29,6 +32,8 @@ declare module "next-auth" {
     image?: string | null
     roles?: string[]
     permissions?: string[]
+    djangoToken?: string
+    djangoUser?: any
   }
 }
 
@@ -37,6 +42,8 @@ declare module "@auth/core/jwt" {
     id?: string
     roles?: string[]
     permissions?: string[]
+    djangoToken?: string | undefined
+    djangoUser?: any
   }
 }
 
@@ -62,48 +69,40 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         }
 
         try {
-          // Find user by email
-          const user = await db
-            .select()
-            .from(users)
-            .where(eq(users.email, credentials.email as string))
-            .limit(1)
-
-          if (user.length === 0) {
-            console.warn(`Authentication attempt for non-existent user: ${credentials.email}`)
-            return null
-          }
-
-          const foundUser = user[0]
+          console.log(`🔐 Attempting Django authentication for user: ${credentials.email}`)
           
-          if (!foundUser) {
-            console.warn("User query returned null result")
-            return null
-          }
-
-          // Check if user has a password set
-          if (!foundUser.password) {
-            console.warn(`User ${foundUser.email} has no password set - may need OAuth login`)
-            return null
-          }
-
-          // Verify password using bcrypt
-          const isValidPassword = await bcrypt.compare(credentials.password as string, foundUser.password)
+          // Authenticate with Django backend
+          const authResponse = await djangoApiClient.authenticate(credentials.email as string, credentials.password as string)
           
-          if (!isValidPassword) {
-            console.warn(`Invalid password attempt for user: ${credentials.email}`)
+          if (!authResponse.success || !authResponse.data?.token) {
+            console.warn(`❌ Django authentication failed for user: ${credentials.email}`)
             return null
           }
 
-          console.log(`Successful authentication for user: ${foundUser.email}`)
+          // Get user details from Django
+          const userResponse = await djangoApiClient.getCurrentUser()
+          
+          if (!userResponse.success || !userResponse.data) {
+            console.warn(`❌ Failed to get user details for: ${credentials.email}`)
+            return null
+          }
+
+          const djangoUser = userResponse.data
+          console.log(`✅ Django authentication successful for user: ${djangoUser.username}`)
+
+          // Store Django token for future use
+          djangoApiClient.setAuthToken(authResponse.data.token)
+
           return {
-            id: foundUser.id,
-            email: foundUser.email,
-            name: foundUser.name,
-            image: foundUser.image,
+            id: djangoUser.id.toString(),
+            email: djangoUser.email,
+            name: `${djangoUser.first_name} ${djangoUser.last_name}`.trim() || djangoUser.username,
+            image: null, // Django doesn't provide profile images by default
+            djangoToken: authResponse.data.token,
+            djangoUser: djangoUser,
           }
         } catch (error) {
-          console.error("Authentication error:", error)
+          console.error("Django authentication error:", error)
           return null
         }
       },
@@ -132,45 +131,41 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id
-        // Load user roles and permissions when creating token
-        try {
-          if (user.id) {
-            const userRoles = await getUserRoles(user.id)
-            const userPermissions = await getUserPermissions(user.id)
-            token.roles = userRoles.map(role => role.name)
-            token.permissions = userPermissions
-          } else {
-            token.roles = []
-            token.permissions = []
-          }
-        } catch (error) {
-          console.error('Failed to load user roles and permissions:', error)
-          token.roles = []
-          token.permissions = []
-        }
+        token.djangoToken = user.djangoToken || undefined
+        token.djangoUser = user.djangoUser
+        // For Django authentication, we'll get roles and permissions from Django API
+        // This will be handled in the session callback to ensure fresh data
+        token.roles = []
+        token.permissions = []
       }
       return token
     },
     async session({ session, token }) {
       if (session?.user && token?.id) {
         session.user.id = token.id as string
-        session.user.roles = (token.roles as string[]) || []
-        session.user.permissions = (token.permissions as string[]) || []
+        session.djangoToken = token.djangoToken || undefined
+        session.djangoUser = token.djangoUser
+        
+        // Get fresh roles and permissions from Django for each session
+        try {
+          // Note: We'll need to implement Django RBAC client methods for roles/permissions
+          // For now, we'll use empty arrays and let the middleware handle Django token auth
+          session.user.roles = []
+          session.user.permissions = []
+        } catch (error) {
+          console.error('Failed to load user roles and permissions from Django:', error)
+          session.user.roles = []
+          session.user.permissions = []
+        }
       }
       return session
     },
   },
   events: {
     async createUser({ user }) {
-      console.log("New user created:", user.email)
-      // Assign default user role to new users
-      try {
-        if (user.id) {
-          await assignRole(user.id, DEFAULT_ROLES.USER)
-        }
-      } catch (error) {
-        console.error('Failed to assign default role to new user:', error)
-      }
+      console.log("New user created via OAuth:", user.email)
+      // Note: For Django integration, user creation and role assignment
+      // should be handled by the Django backend, not NextAuth
     },
   },
 })
@@ -190,6 +185,8 @@ export interface User {
 export interface Session {
   user: User
   expires: string
+  djangoToken?: string | undefined
+  djangoUser?: any
 }
 
 // Server-side session helpers
@@ -200,20 +197,10 @@ export async function getCurrentSession(): Promise<Session | null> {
     return null
   }
 
-  // Load fresh roles and permissions if not in session
-  let roles = session.user.roles || []
-  let permissions = session.user.permissions || []
-  
-  if (session.user.id && (!roles.length && !permissions.length)) {
-    try {
-      const userRoles = await getUserRoles(session.user.id)
-      const userPermissions = await getUserPermissions(session.user.id)
-      roles = userRoles.map(role => role.name)
-      permissions = userPermissions
-    } catch (error) {
-      console.error('Failed to load user roles and permissions:', error)
-    }
-  }
+  // For Django integration, roles and permissions are handled by Django backend
+  // and checked via Django token authentication in middleware
+  const roles: string[] = []
+  const permissions: string[] = []
 
   return {
     user: {
@@ -226,6 +213,8 @@ export async function getCurrentSession(): Promise<Session | null> {
       permissions,
     },
     expires: session.expires || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+    djangoToken: session.djangoToken || undefined,
+    djangoUser: session.djangoUser,
   }
 }
 

@@ -91,6 +91,7 @@ export default function SignInPage() {
     setError('')
 
     try {
+      // Use NextAuth credentials provider which now authenticates against Django
       const result = await signIn('credentials', {
         email,
         password,
