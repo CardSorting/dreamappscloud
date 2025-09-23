@@ -19,8 +19,10 @@ export async function GET(
       );
     }
 
-    // Extract sessionid from the cookie header
+    // Extract sessionid and csrftoken from the cookie header
     const sessionIdMatch = sessionCookie.match(/sessionid=([^;]+)/);
+    const csrfTokenMatch = sessionCookie.match(/csrftoken=([^;]+)/);
+
     if (!sessionIdMatch) {
       return NextResponse.json(
         { error: 'Invalid session cookie' },
@@ -29,7 +31,13 @@ export async function GET(
     }
 
     const sessionId = sessionIdMatch[1];
-    const cleanSessionCookie = `sessionid=${sessionId}`;
+    const csrfToken = csrfTokenMatch ? csrfTokenMatch[1] : '';
+
+    // Forward all relevant cookies to Django
+    const forwardedCookies = [`sessionid=${sessionId}`];
+    if (csrfToken) {
+      forwardedCookies.push(`csrftoken=${csrfToken}`);
+    }
 
     const taskId = params.id;
     const djangoUrl =
@@ -40,7 +48,7 @@ export async function GET(
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
-        Cookie: cleanSessionCookie,
+        Cookie: forwardedCookies.join('; '),
       },
     });
 

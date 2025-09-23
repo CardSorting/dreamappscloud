@@ -144,7 +144,7 @@ const eslintConfig = [
       // General JavaScript/ES6 rules
       'prefer-const': 'warn',
       'no-var': 'error',
-      'no-console': ['warn', { allow: ['warn', 'error'] }],
+      'no-console': 'off',
       'no-debugger': 'warn',
       'no-duplicate-imports': 'error',
       'no-unused-expressions': 'warn',

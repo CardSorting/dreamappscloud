@@ -12,8 +12,7 @@ export const config = {
 
   // Next.js Configuration
   nextjs: {
-    baseUrl: process.env.NEXTAUTH_URL ?? 'http://localhost:3000',
-    secret: process.env.NEXTAUTH_SECRET,
+    baseUrl: process.env.NEXT_PUBLIC_BASE_URL ?? 'http://localhost:3000',
   },
 
   // Database Configuration
@@ -68,9 +67,9 @@ export function validateConfig(): { valid: boolean; errors: string[] } {
     errors.push('DJANGO_API_URL is required');
   }
 
-  // Check required NextAuth configuration
-  if (!config.nextjs.secret) {
-    errors.push('NEXTAUTH_SECRET is required');
+  // Check required Next.js configuration
+  if (!config.nextjs.baseUrl) {
+    errors.push('NEXT_PUBLIC_BASE_URL is required');
   }
 
   // Check DreamFast configuration

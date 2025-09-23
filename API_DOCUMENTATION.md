@@ -14,18 +14,21 @@ This document provides comprehensive API documentation for the DreamFast AI imag
 The API supports multiple authentication methods:
 
 ### 1. Django Token Authentication (Primary)
+
 ```http
 Authorization: Token <your-token>
 ```
 
 ### 2. API Key Authentication
+
 ```http
 Authorization: ApiKey <your-api-key>
 ```
 
-### 3. Session Authentication (NextAuth.js)
+### 3. Session Authentication (Django Sessions)
+
 ```http
-Cookie: next-auth.session-token=<session-token>
+Cookie: sessionid=<session-id>; csrftoken=<csrf-token>
 ```
 
 ## API Endpoints
@@ -33,6 +36,7 @@ Cookie: next-auth.session-token=<session-token>
 ### Authentication
 
 #### Django Authentication
+
 ```http
 POST /api/auth/django
 Content-Type: application/json
@@ -44,6 +48,7 @@ Content-Type: application/json
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -61,6 +66,7 @@ Content-Type: application/json
 ```
 
 #### Token Verification
+
 ```http
 GET /api/auth/django
 Authorization: Token <token>
@@ -69,18 +75,21 @@ Authorization: Token <token>
 ### AI Models
 
 #### List Models
+
 ```http
 GET /api/models
 Authorization: Token <token>
 ```
 
 **Query Parameters:**
+
 - `search` (string): Search models by name or description
 - `category` (string): Filter by category (anime, realistic, furry)
 - `modelType` (string): Filter by model type
 - `architecture` (string): Filter by architecture (sd15, sdxl, vpred)
 
 **Response:**
+
 ```json
 {
   "models": [
@@ -153,6 +162,7 @@ Authorization: Token <token>
 ### Image Generation
 
 #### Generate Image
+
 ```http
 POST /api/generate-image
 Authorization: Token <token>
@@ -173,6 +183,7 @@ Content-Type: application/json
 ```
 
 **Response:**
+
 ```json
 {
   "taskId": "string",
@@ -184,12 +195,14 @@ Content-Type: application/json
 ```
 
 #### Get Task Status
+
 ```http
 GET /api/tasks/{taskId}
 Authorization: Token <token>
 ```
 
 **Response:**
+
 ```json
 {
   "task_id": "string",
@@ -218,12 +231,14 @@ Authorization: Token <token>
 ### Admin Management
 
 #### Check Admin Access
+
 ```http
 GET /api/auth/check-admin-access
 Authorization: Token <token>
 ```
 
 **Response:**
+
 ```json
 {
   "hasAdminAccess": true,
@@ -234,11 +249,13 @@ Authorization: Token <token>
 ```
 
 #### System Setup Check
+
 ```http
 GET /api/admin/setup/check
 ```
 
 **Response:**
+
 ```json
 {
   "needsSetup": false
@@ -246,6 +263,7 @@ GET /api/admin/setup/check
 ```
 
 #### Create Super Admin
+
 ```http
 POST /api/admin/setup/create-super-admin
 Content-Type: application/json
@@ -258,6 +276,7 @@ Content-Type: application/json
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -269,12 +288,14 @@ Content-Type: application/json
 ### Role Management
 
 #### List Roles
+
 ```http
 GET /api/admin/roles
 Authorization: Token <token>
 ```
 
 **Response:**
+
 ```json
 {
   "roles": [
@@ -313,6 +334,7 @@ Authorization: Token <token>
 ```
 
 #### Create Role
+
 ```http
 POST /api/admin/roles
 Authorization: Token <token>
@@ -326,6 +348,7 @@ Content-Type: application/json
 ```
 
 **Response:**
+
 ```json
 {
   "role": {
@@ -353,6 +376,7 @@ Content-Type: application/json
 ```
 
 #### Update Role
+
 ```http
 PUT /api/admin/roles/{roleId}
 Authorization: Token <token>
@@ -366,12 +390,14 @@ Content-Type: application/json
 ```
 
 #### Delete Role
+
 ```http
 DELETE /api/admin/roles/{roleId}
 Authorization: Token <token>
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -382,17 +408,20 @@ Authorization: Token <token>
 ### User Management
 
 #### List Users
+
 ```http
 GET /api/admin/users
 Authorization: Token <token>
 ```
 
 **Query Parameters:**
+
 - `page` (number): Page number (default: 1)
 - `limit` (number): Items per page (default: 10)
 - `search` (string): Search users by name, username, or email
 
 **Response:**
+
 ```json
 {
   "users": [
@@ -426,6 +455,7 @@ Authorization: Token <token>
 ```
 
 #### Update User Roles
+
 ```http
 PUT /api/admin/users/{userId}/roles
 Authorization: Token <token>
@@ -437,6 +467,7 @@ Content-Type: application/json
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -452,12 +483,14 @@ Content-Type: application/json
 ```
 
 #### Get User Permissions
+
 ```http
 GET /api/admin/users/{userId}/permissions
 Authorization: Token <token>
 ```
 
 **Response:**
+
 ```json
 {
   "permissions": [
@@ -482,16 +515,19 @@ Authorization: Token <token>
 ### Audit Logs
 
 #### Get Audit Logs
+
 ```http
 GET /api/admin/audit-logs
 Authorization: Token <token>
 ```
 
 **Query Parameters:**
+
 - `page` (number): Page number (default: 1)
 - `limit` (number): Items per page (default: 20)
 
 **Response:**
+
 ```json
 {
   "logs": [
@@ -533,11 +569,13 @@ Authorization: Token <token>
 ### Health Check
 
 #### System Health
+
 ```http
 GET /api/health
 ```
 
 **Response:**
+
 ```json
 {
   "status": "healthy",
@@ -583,134 +621,139 @@ All endpoints return consistent error responses:
 ## Data Models
 
 ### AIModel
+
 ```typescript
 interface AIModel {
-  id: string
-  name: string
+  id: string;
+  name: string;
   architecture: {
-    id: number
-    name: string
-    display_name: string
-    description: string
-  }
-  file_path: string
-  file_size_gb: number
-  is_fallback: boolean
-  is_active: boolean
+    id: number;
+    name: string;
+    display_name: string;
+    description: string;
+  };
+  file_path: string;
+  file_size_gb: number;
+  is_fallback: boolean;
+  is_active: boolean;
   recommended_resolutions: Array<{
-    width: number
-    height: number
-    label: string
-  }>
+    width: number;
+    height: number;
+    label: string;
+  }>;
   recommended_cfg: {
-    min: number
-    max: number
-    default: number
-  }
+    min: number;
+    max: number;
+    default: number;
+  };
   recommended_steps: {
-    min: number
-    max: number
-    default: number
-  }
-  recommended_samplers: string[]
-  prediction_type?: string
-  default_prompts?: string[]
-  loading_time_seconds?: number
-  memory_usage_mb?: number
-  created_at: string
-  updated_at: string
+    min: number;
+    max: number;
+    default: number;
+  };
+  recommended_samplers: string[];
+  prediction_type?: string;
+  default_prompts?: string[];
+  loading_time_seconds?: number;
+  memory_usage_mb?: number;
+  created_at: string;
+  updated_at: string;
 }
 ```
 
 ### ProcessingTask
+
 ```typescript
 interface ProcessingTask {
-  id: string
-  task_id: string
-  user: number
-  status: 'pending' | 'processing' | 'completed' | 'failed'
-  priority: number
-  progress_percentage: number
-  prompt: string
-  negative_prompt?: string
-  width: number
-  height: number
-  num_inference_steps: number
-  guidance_scale: number
-  seed?: number
-  scheduler: string
-  model: AIModel
-  model_config?: ModelConfiguration
-  lora_scale?: number
-  enable_waifu2x: boolean
-  waifu2x_method: string
-  waifu2x_scale: number
-  waifu2x_noise_level: number
-  waifu2x_style: string
-  waifu2x_tta: boolean
-  output_image_path?: string
-  output_image_url?: string
-  model_loading_time?: number
-  inference_time?: number
-  waifu2x_time?: number
-  total_time?: number
-  memory_usage_mb?: number
-  peak_memory_mb?: number
-  error_message?: string
-  error_traceback?: string
-  waifu2x_metadata?: object
-  created_at: string
-  started_at?: string
-  completed_at?: string
-  is_completed: boolean
-  is_failed: boolean
-  is_processing: boolean
-  duration?: number
+  id: string;
+  task_id: string;
+  user: number;
+  status: 'pending' | 'processing' | 'completed' | 'failed';
+  priority: number;
+  progress_percentage: number;
+  prompt: string;
+  negative_prompt?: string;
+  width: number;
+  height: number;
+  num_inference_steps: number;
+  guidance_scale: number;
+  seed?: number;
+  scheduler: string;
+  model: AIModel;
+  model_config?: ModelConfiguration;
+  lora_scale?: number;
+  enable_waifu2x: boolean;
+  waifu2x_method: string;
+  waifu2x_scale: number;
+  waifu2x_noise_level: number;
+  waifu2x_style: string;
+  waifu2x_tta: boolean;
+  output_image_path?: string;
+  output_image_url?: string;
+  model_loading_time?: number;
+  inference_time?: number;
+  waifu2x_time?: number;
+  total_time?: number;
+  memory_usage_mb?: number;
+  peak_memory_mb?: number;
+  error_message?: string;
+  error_traceback?: string;
+  waifu2x_metadata?: object;
+  created_at: string;
+  started_at?: string;
+  completed_at?: string;
+  is_completed: boolean;
+  is_failed: boolean;
+  is_processing: boolean;
+  duration?: number;
 }
 ```
 
 ### Role
+
 ```typescript
 interface Role {
-  id: string
-  name: string
-  description: string
-  is_system: boolean
-  color: string
-  icon: string
-  user_count: number
-  permission_count: number
-  permissions: Permission[]
-  created_at: string
-  updated_at: string
+  id: string;
+  name: string;
+  description: string;
+  is_system: boolean;
+  color: string;
+  icon: string;
+  user_count: number;
+  permission_count: number;
+  permissions: Permission[];
+  created_at: string;
+  updated_at: string;
 }
 ```
 
 ### Permission
+
 ```typescript
 interface Permission {
-  id: string
-  name: string
-  resource: string
-  action: string
-  description: string
+  id: string;
+  name: string;
+  resource: string;
+  action: string;
+  description: string;
 }
 ```
 
 ### User
+
 ```typescript
 interface User {
-  id: string
-  name: string
-  username: string
-  email: string
-  image?: string
-  emailVerified: boolean
-  roles: Role[]
-  rolesCount: number
-  isActive: boolean
-  dateJoined: string
-  lastLogin?: string
+  id: string;
+  name: string;
+  username: string;
+  email: string;
+  image?: string;
+  emailVerified: boolean;
+  roles: Role[];
+  rolesCount: number;
+  isActive: boolean;
+  dateJoined: string;
+  lastLogin?: string;
 }
 ```
 
@@ -724,6 +767,7 @@ The API implements rate limiting based on user subscription tier:
 - **Enterprise**: Unlimited
 
 Rate limit headers are included in responses:
+
 ```http
 X-RateLimit-Limit: 100
 X-RateLimit-Remaining: 95
@@ -735,6 +779,7 @@ X-RateLimit-Reset: 1640995200
 The API supports webhooks for real-time notifications:
 
 ### Task Completion Webhook
+
 ```http
 POST /webhooks/task-completed
 Content-Type: application/json
@@ -751,33 +796,35 @@ X-Webhook-Signature: <signature>
 ## SDK Examples
 
 ### JavaScript/TypeScript
+
 ```typescript
-import { DreamFastAPI } from '@dreamfast/api-client'
+import { DreamFastAPI } from '@dreamfast/api-client';
 
 const api = new DreamFastAPI({
   baseURL: 'http://localhost:3000/api',
-  token: 'your-token-here'
-})
+  token: 'your-token-here',
+});
 
 // Generate an image
 const task = await api.generateImage({
   prompt: 'a beautiful landscape',
   width: 512,
   height: 512,
-  model: 'DreamFur'
-})
+  model: 'DreamFur',
+});
 
 // Check task status
-const status = await api.getTaskStatus(task.taskId)
+const status = await api.getTaskStatus(task.taskId);
 
 // List models
 const models = await api.getModels({
   category: 'anime',
-  search: 'dream'
-})
+  search: 'dream',
+});
 ```
 
 ### Python
+
 ```python
 from dreamfast_api import DreamFastClient
 
@@ -804,12 +851,15 @@ models = client.get_models(category='anime', search='dream')
 ## Testing
 
 ### Postman Collection
+
 A Postman collection is available for testing all endpoints:
+
 - Import the collection from `/docs/postman/DreamFast-API.postman_collection.json`
 - Set up environment variables for authentication
 - Run the collection to test all endpoints
 
 ### cURL Examples
+
 ```bash
 # Authenticate
 curl -X POST http://localhost:3000/api/auth/django \
@@ -830,6 +880,7 @@ curl -X GET http://localhost:3000/api/tasks/task-id-here \
 ## Changelog
 
 ### Version 1.0.0 (2024-01-01)
+
 - Initial API release
 - Django backend integration
 - RBAC system implementation
@@ -841,6 +892,7 @@ curl -X GET http://localhost:3000/api/tasks/task-id-here \
 ## Support
 
 For API support and questions:
+
 - Documentation: [API Documentation](http://localhost:3000/api/docs)
 - Issues: [GitHub Issues](https://github.com/your-repo/issues)
 - Email: support@dreamfast.ai
