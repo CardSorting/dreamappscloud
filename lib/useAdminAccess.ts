@@ -2,11 +2,13 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { useSession } from './useSession'
+import { djangoRbacClient } from './djangoRbacClient'
 
 interface AdminAccessResponse {
   hasAdminAccess: boolean
   userId?: string
   userEmail?: string
+  username?: string
   error?: string
 }
 
@@ -42,26 +44,20 @@ export function useAdminAccess() {
         setIsLoading(true)
         setError(null)
         
-        const response = await fetch('/api/auth/check-admin-access', {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-        })
+        // Call Django RBAC API instead of local API
+        const response = await djangoRbacClient.checkAdminAccess()
 
-        const data: AdminAccessResponse = await response.json()
-
-        if (response.ok) {
-          setHasAdminAccess(data.hasAdminAccess)
+        if (response.success && response.data) {
+          setHasAdminAccess(response.data.hasAdminAccess)
           hasCheckedRef.current = true
           userIdRef.current = currentUserId
         } else {
-          setError(data.error || 'Failed to check admin access')
+          setError(response.error || 'Failed to check admin access')
           setHasAdminAccess(false)
         }
-      } catch (err) {
+      } catch (err: any) {
         console.error('Error checking admin access:', err)
-        setError('Network error')
+        setError(err.message || 'Network error')
         setHasAdminAccess(false)
       } finally {
         setIsLoading(false)

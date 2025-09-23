@@ -10,6 +10,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Separator } from '@/components/ui/separator'
 import { Shield, AlertTriangle, CheckCircle, UserPlus, ArrowLeft, Loader2, Sparkles } from 'lucide-react'
 import Link from 'next/link'
+import { djangoRbacClient } from '@/lib/djangoRbacClient'
 
 interface SetupStatus {
   needsSetup: boolean
@@ -43,11 +44,20 @@ export default function AdminAuthPage() {
     try {
       // Add a small delay for smoother transition
       await new Promise(resolve => setTimeout(resolve, 500))
-      const response = await fetch('/api/admin/setup/check')
-      const data = await response.json()
-      setSetupStatus(data)
-    } catch (error) {
-      setError('Failed to check setup status')
+      // Call Django RBAC API instead of local API
+      const response = await djangoRbacClient.checkSystemSetup()
+      
+      if (response.success && response.data) {
+        setSetupStatus({
+          needsSetup: response.data.needsSetup,
+          message: response.data.needsSetup ? 'System needs setup' : 'System is ready',
+          superAdmins: response.data.needsSetup ? 0 : 1 // Assume 1 if not needed
+        })
+      } else {
+        throw new Error(response.error || 'Failed to check setup status')
+      }
+    } catch (error: any) {
+      setError(error.message || 'Failed to check setup status')
     } finally {
       setIsLoading(false)
     }
@@ -66,30 +76,23 @@ export default function AdminAuthPage() {
     }
 
     try {
-      const response = await fetch('/api/admin/setup/create-super-admin', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          name: formData.name,
-          email: formData.email,
-          password: formData.password,
-        }),
+      // Call Django RBAC API instead of local API
+      const response = await djangoRbacClient.createSuperAdmin({
+        username: formData.name,
+        email: formData.email,
+        password: formData.password,
       })
 
-      const data = await response.json()
-
-      if (response.ok) {
+      if (response.success && response.data) {
         setSuccess('Super admin created successfully! Redirecting to sign in...')
         setTimeout(() => {
           router.push('/auth/signin')
         }, 1500)
       } else {
-        setError(data.error || 'Failed to create super admin')
+        setError(response.error || 'Failed to create super admin')
       }
-    } catch (error) {
-      setError('Network error. Please try again.')
+    } catch (error: any) {
+      setError(error.message || 'Network error. Please try again.')
     } finally {
       setIsCreating(false)
     }

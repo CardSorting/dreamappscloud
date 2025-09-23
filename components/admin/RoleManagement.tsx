@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useRouter } from 'next/navigation'
 import LoadingSkeleton from '@/components/LoadingSkeleton'
+import { djangoRbacClient, DjangoRole, DjangoPermission } from '@/lib/djangoRbacClient'
 
 interface RoleManagementProps {
   currentUser: User
@@ -27,24 +28,9 @@ interface RoleManagementProps {
   }
 }
 
-interface Permission {
-  id: string
-  name: string
-  resource: string
-  action: string
-  description: string
-}
-
-interface Role {
-  id: string
-  name: string
-  description: string
-  isSystem: boolean
-  userCount: number
-  permissions: Permission[]
-  createdAt: string
-  updatedAt: string
-}
+// Use Django types instead of local interfaces
+type Permission = DjangoPermission
+type Role = DjangoRole
 
 interface RolesResponse {
   roles: Role[]
@@ -62,16 +48,18 @@ export default function RoleManagement({ currentUser, permissions }: RoleManagem
   const fetchRoles = async () => {
     try {
       setLoading(true)
-      const response = await fetch('/api/admin/roles')
-      if (!response.ok) {
-        throw new Error('Failed to fetch roles')
+      // Call Django RBAC API instead of local API
+      const response = await djangoRbacClient.getRoles()
+      
+      if (response.success && response.data) {
+        setRoles(response.data.roles)
+        setAvailablePermissions(response.data.availablePermissions)
+      } else {
+        throw new Error(response.error || 'Failed to fetch roles')
       }
-
-      const data: RolesResponse = await response.json()
-      setRoles(data.roles)
-      setAvailablePermissions(data.availablePermissions)
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error fetching roles:', error)
+      alert(error.message || 'Failed to fetch roles')
     } finally {
       setLoading(false)
     }
@@ -102,17 +90,15 @@ export default function RoleManagement({ currentUser, permissions }: RoleManagem
 
     try {
       setActionLoading(roleId)
-      const response = await fetch(`/api/admin/roles/${roleId}`, {
-        method: 'DELETE',
-      })
+      // Call Django RBAC API instead of local API
+      const response = await djangoRbacClient.deleteRole(roleId)
 
-      if (!response.ok) {
-        const error = await response.json()
-        throw new Error(error.error || 'Failed to delete role')
+      if (response.success) {
+        // Refresh roles list
+        fetchRoles()
+      } else {
+        throw new Error(response.error || 'Failed to delete role')
       }
-
-      // Refresh roles list
-      fetchRoles()
     } catch (error: any) {
       console.error('Error deleting role:', error)
       alert(error.message || 'Failed to delete role')

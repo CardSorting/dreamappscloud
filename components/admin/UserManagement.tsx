@@ -20,6 +20,7 @@ import { Input } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
 import { useRouter } from 'next/navigation'
 import LoadingSkeleton from '@/components/LoadingSkeleton'
+import { djangoRbacClient, DjangoUser } from '@/lib/djangoRbacClient'
 
 interface UserManagementProps {
   currentUser: User
@@ -31,20 +32,8 @@ interface UserManagementProps {
   }
 }
 
-interface UserData {
-  id: string
-  name: string
-  email: string
-  image?: string
-  emailVerified?: Date | null
-  roles: Array<{
-    roleId: string
-    roleName: string
-    roleDescription: string
-    assignedAt: Date
-  }>
-  rolesCount: number
-}
+// Use Django types instead of local interfaces
+type UserData = DjangoUser
 
 interface UsersResponse {
   users: UserData[]
@@ -70,23 +59,23 @@ export default function UserManagement({ currentUser, permissions }: UserManagem
   const fetchUsers = async (page = 1, search = '') => {
     try {
       setLoading(true)
-      const params = new URLSearchParams({
-        page: page.toString(),
-        limit: '10',
-        search,
+      // Call Django RBAC API instead of local API
+      const response = await djangoRbacClient.getUsers({
+        page,
+        limit: 10,
+        search
       })
 
-      const response = await fetch(`/api/admin/users?${params}`)
-      if (!response.ok) {
-        throw new Error('Failed to fetch users')
+      if (response.success && response.data) {
+        setUsers(response.data.users)
+        setTotalPages(response.data.pagination.pages)
+        setTotalUsers(response.data.pagination.total)
+      } else {
+        throw new Error(response.error || 'Failed to fetch users')
       }
-
-      const data: UsersResponse = await response.json()
-      setUsers(data.users)
-      setTotalPages(data.pagination.pages)
-      setTotalUsers(data.pagination.total)
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error fetching users:', error)
+      alert(error.message || 'Failed to fetch users')
     } finally {
       setLoading(false)
     }
@@ -125,20 +114,15 @@ export default function UserManagement({ currentUser, permissions }: UserManagem
 
     try {
       setActionLoading(userId)
-      const response = await fetch(`/api/admin/users/${userId}`, {
-        method: 'DELETE',
-      })
-
-      if (!response.ok) {
-        const error = await response.json()
-        throw new Error(error.error || 'Failed to delete user')
-      }
-
-      // Refresh users list
+      // Note: Django RBAC API doesn't have user deletion endpoint yet
+      // This would need to be implemented in Django or handled differently
+      alert('User deletion not yet implemented in Django backend')
+      
+      // For now, just refresh the users list
       fetchUsers(currentPage, searchTerm)
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error deleting user:', error)
-      alert('Failed to delete user')
+      alert(error.message || 'Failed to delete user')
     } finally {
       setActionLoading(null)
     }
