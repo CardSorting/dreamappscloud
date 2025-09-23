@@ -1,102 +1,123 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { authenticateRequest } from '@/lib/authApi'
-import { djangoApiClient } from '@/lib/djangoApiClient'
-import { DjangoAIModel } from '@/lib/djangoSchema'
+import { authenticateRequest } from '@/lib/authApi';
+import { djangoApiClient } from '@/lib/djangoApiClient';
+import type { DjangoAIModel } from '@/lib/djangoSchema';
+import { NextResponse, type NextRequest } from 'next/server';
 
 // GET /api/models - Get AI models from Django backend
 export async function GET(request: NextRequest) {
   try {
-    const auth = await authenticateRequest(request)
-    
+    const auth = await authenticateRequest(request);
+
     // Models can be accessed without authentication for public browsing
     // but authenticated users get additional data
-    
-    const { searchParams } = new URL(request.url)
-    const architecture = searchParams.get('architecture')
-    const category = searchParams.get('category')
-    const featured = searchParams.get('featured')
-    const trending = searchParams.get('trending')
-    const limit = parseInt(searchParams.get('limit') || '50')
-    const offset = parseInt(searchParams.get('offset') || '0')
 
-    console.log(`🐍 Fetching AI models from Django backend`)
-    
+    const { searchParams } = new URL(request.url);
+    const architecture = searchParams.get('architecture');
+    const category = searchParams.get('category');
+    const featured = searchParams.get('featured');
+    const trending = searchParams.get('trending');
+    const limit = parseInt(searchParams.get('limit') ?? '50', 10);
+    const offset = parseInt(searchParams.get('offset') ?? '0', 10);
+
+    console.log(`🐍 Fetching AI models from Django backend`);
+
     // Set auth token if available
     if (auth) {
-      djangoApiClient.setAuthToken(auth.djangoToken)
+      djangoApiClient.setAuthToken(auth.djangoToken);
     }
-    
+
     // Get models from Django backend
-    const djangoResponse = await djangoApiClient.getModels(architecture || undefined)
-    
+    const djangoResponse = await djangoApiClient.getModels(
+      architecture ?? undefined
+    );
+
     if (djangoResponse.success && djangoResponse.data) {
-      let models: DjangoAIModel[] = djangoResponse.data
-      
+      let models: DjangoAIModel[] = djangoResponse.data;
+
       // Apply filters
       if (category) {
-        models = models.filter(model => model.category?.name === category)
+        models = models.filter(model => model.category?.name === category);
       }
       if (featured === 'true') {
-        models = models.filter(model => model.is_featured)
+        models = models.filter(model => model.is_featured);
       }
       if (trending === 'true') {
-        models = models.filter(model => model.is_trending)
+        models = models.filter(model => model.is_trending);
       }
-      
+
       // Apply pagination
-      const paginatedModels = models.slice(offset, offset + limit)
-      
+      const paginatedModels = models.slice(offset, offset + limit);
+
       return NextResponse.json({
         models: paginatedModels,
         count: paginatedModels.length,
         total: models.length,
         backend: 'django',
         source: 'django-backend',
-        user: auth?.djangoUser.username || 'anonymous'
-      })
-    } else {
-      console.error('❌ Django models fetch failed:', djangoResponse.error)
-      return NextResponse.json({
-        error: `Django backend error: ${djangoResponse.error}`,
-        backend: 'django'
-      }, { status: 500 })
+        user: auth?.djangoUser.username ?? 'anonymous',
+      });
     }
-
+    console.error('❌ Django models fetch failed:', djangoResponse.error);
+    return NextResponse.json(
+      {
+        error: `Django backend error: ${djangoResponse.error}`,
+        backend: 'django',
+      },
+      { status: 500 }
+    );
   } catch (error) {
-    console.error('Error fetching AI models:', error)
+    console.error('Error fetching AI models:', error);
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }
-    )
+    );
   }
 }
 
 // POST /api/models - Create a new AI model (admin only)
 export async function POST(request: NextRequest) {
   try {
-    const auth = await authenticateRequest(request)
-    
+    const auth = await authenticateRequest(request);
+
     if (!auth) {
-      return NextResponse.json({ error: 'Unauthorized - Django token required' }, { status: 401 })
+      return NextResponse.json(
+        { error: 'Unauthorized - Django token required' },
+        { status: 401 }
+      );
     }
 
-    const body = await request.json()
-    console.log(`🐍 Creating new AI model via Django backend`)
-    
-    // Set Django token
-    djangoApiClient.setAuthToken(auth.djangoToken)
-    
-    // For now, redirect to Django backend for model creation
-    return NextResponse.json({
-      message: 'Please use Django backend /api/v1/models/ endpoint for model creation',
-      redirect: `${process.env.DJANGO_API_URL || 'http://localhost:8000'}/api/v1/models/`
-    }, { status: 301 })
+    const body = await request.json();
+    console.log(`🐍 Creating new AI model via Django backend`);
 
+    // Set Django token
+    djangoApiClient.setAuthToken(auth.djangoToken);
+
+    // Create model via Django backend
+    const djangoResponse = await djangoApiClient.createModel(body);
+
+    if (djangoResponse.success && djangoResponse.data) {
+      return NextResponse.json(
+        {
+          model: djangoResponse.data,
+          message: 'Model created successfully',
+          backend: 'django',
+        },
+        { status: 201 }
+      );
+    }
+    console.error('❌ Django model creation failed:', djangoResponse.error);
+    return NextResponse.json(
+      {
+        error: `Django backend error: ${djangoResponse.error}`,
+        backend: 'django',
+      },
+      { status: 500 }
+    );
   } catch (error) {
-    console.error('Error creating AI model:', error)
+    console.error('Error creating AI model:', error);
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }
-    )
+    );
   }
 }

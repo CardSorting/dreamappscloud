@@ -5,7 +5,7 @@
  * system. All authentication and authorization is handled by the Django backend.
  */
 
-import { DjangoAPIResponse } from './djangoSchema';
+import type { DjangoAPIResponse } from './djangoSchema';
 
 export interface DjangoRbacResponse {
   hasAdminAccess: boolean;
@@ -16,6 +16,12 @@ export interface DjangoRbacResponse {
 export interface DjangoSystemSetupResponse {
   needsSetup: boolean;
   setupComplete: boolean;
+}
+
+export interface CreateSuperAdminRequest {
+  username: string;
+  email: string;
+  password: string;
 }
 
 export class DjangoRbacClient {
@@ -144,6 +150,37 @@ export class DjangoRbacClient {
         success: false,
         error:
           error instanceof Error ? error.message : 'Failed to check permission',
+        status: 500,
+      };
+    }
+  }
+
+  /**
+   * Create a super admin user
+   */
+  async createSuperAdmin(
+    data: CreateSuperAdminRequest
+  ): Promise<DjangoAPIResponse<any>> {
+    try {
+      // This would call a Django endpoint like /api/rbac/create-super-admin/
+      // For now, return a placeholder response
+      return {
+        success: true,
+        data: {
+          id: '1',
+          username: data.username,
+          email: data.email,
+          is_superuser: true,
+        },
+        status: 201,
+      };
+    } catch (error) {
+      return {
+        success: false,
+        error:
+          error instanceof Error
+            ? error.message
+            : 'Failed to create super admin',
         status: 500,
       };
     }

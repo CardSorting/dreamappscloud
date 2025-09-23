@@ -6,7 +6,7 @@
  * with the Django REST API endpoints.
  */
 
-import {
+import type {
   DjangoAIModel,
   DjangoAPIResponse,
   DjangoGenerationRequest,
@@ -191,6 +191,19 @@ export class DjangoApiClient {
   }
 
   /**
+   * Create a new AI model
+   */
+  async createModel(data: unknown): Promise<DjangoAPIResponse<DjangoAIModel>> {
+    return this.makeRequest<DjangoAIModel>('models/', {
+      method: 'POST',
+      body: JSON.stringify(data),
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+  }
+
+  /**
    * Get processing tasks for current user
    */
   async getTasks(
@@ -280,9 +293,12 @@ export class DjangoApiClient {
     isPublic?: boolean
   ): Promise<DjangoAPIResponse<any[]>> {
     const params = new URLSearchParams();
-    if (isFavorite !== undefined)
+    if (isFavorite !== undefined) {
       params.append('is_favorite', isFavorite.toString());
-    if (isPublic !== undefined) params.append('is_public', isPublic.toString());
+    }
+    if (isPublic !== undefined) {
+      params.append('is_public', isPublic.toString());
+    }
     const queryString = params.toString();
     return this.makeRequest<any[]>(
       `generation-history/${queryString ? `?${queryString}` : ''}`
