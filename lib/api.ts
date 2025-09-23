@@ -5,12 +5,12 @@
  * and data transformation between frontend and Django backend.
  */
 
-import {
+import type {
   DjangoAIModel,
   DjangoAPIResponse,
   DjangoCategory,
 } from './djangoSchema';
-import { AIModel } from './types';
+import type { AIModel } from './types';
 
 /**
  * Transform Django AI Model to frontend AIModel format
@@ -140,19 +140,48 @@ export async function searchApps(params: {
 }
 
 /**
- * Get a specific app by ID
+ * Get a specific app by ID with related data
  */
-export async function getApp(id: string): Promise<DjangoAIModel | null> {
+export async function getApp(id: string): Promise<{
+  app: DjangoAIModel;
+  reviews: unknown[]; // TODO: Define proper review type
+  relatedApps: DjangoAIModel[];
+} | null> {
   const { djangoApiClient } = await import('./djangoApiClient');
 
   try {
-    const response = await djangoApiClient.getModel(parseInt(id));
+    // Get the main app/model
+    const appResponse = await djangoApiClient.getModel(parseInt(id, 10));
 
-    if (response.success && response.data) {
-      return response.data;
+    if (!appResponse.success || !appResponse.data) {
+      return null;
     }
 
-    return null;
+    const app = appResponse.data;
+
+    // Get related apps from the same category
+    let relatedApps: DjangoAIModel[] = [];
+    try {
+      const relatedResponse = await djangoApiClient.getModels(
+        app.category?.name ?? undefined
+      );
+      if (relatedResponse.success && relatedResponse.data) {
+        relatedApps = relatedResponse.data
+          .filter(model => model.id !== app.id) // Exclude current app
+          .slice(0, 6); // Limit to 6 related apps
+      }
+    } catch (error) {
+      console.warn('Failed to fetch related apps:', error);
+    }
+
+    // For now, return empty reviews array - this can be implemented later with Django reviews API
+    const reviews: unknown[] = [];
+
+    return {
+      app,
+      reviews,
+      relatedApps,
+    };
   } catch (error) {
     console.error('Get app error:', error);
     return null;
