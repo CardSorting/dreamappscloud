@@ -55,7 +55,8 @@ export async function GET(request: NextRequest) {
           monthlyGenerationLimit: profile.monthly_generation_limit,
           subscriptionTier: profile.subscription_tier,
           subscriptionExpiresAt: profile.subscription_expires_at,
-          isPremiumUser: profile.subscription_tier === 'pro' || profile.subscription_tier === 'enterprise'
+          isPremiumUser: profile.is_premium_user,
+          remainingDailyGenerations: profile.remaining_daily_generations
         },
         backend: 'django',
         source: 'django-backend'
@@ -77,7 +78,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// PUT /api/user - Update user profile (placeholder - Django backend doesn't have update endpoint yet)
+// PUT /api/user - Update user profile via Django backend
 export async function PUT(request: NextRequest) {
   try {
     const auth = await authenticateRequest(request)
@@ -86,11 +87,32 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized - Django token required' }, { status: 401 })
     }
 
-    // Django backend doesn't have user profile update endpoint yet
-    return NextResponse.json({
-      message: 'User profile updates not implemented in Django backend yet',
-      backend: 'django'
-    }, { status: 501 })
+    const body = await request.json()
+    console.log(`🐍 Updating user profile via Django backend for user: ${auth.djangoUser.username}`)
+
+    // Set Django token
+    djangoApiClient.setAuthToken(auth.djangoToken)
+
+    // Update user profile via Django backend
+    const updateResponse = await djangoApiClient.makeRequest('user/profile/', {
+      method: 'PUT',
+      body: JSON.stringify(body)
+    })
+
+    if (updateResponse.success && updateResponse.data) {
+      return NextResponse.json({
+        message: 'User profile updated successfully',
+        profile: updateResponse.data,
+        backend: 'django',
+        source: 'django-backend'
+      })
+    } else {
+      console.error('❌ Django user profile update failed:', updateResponse.error)
+      return NextResponse.json({
+        error: `Django backend error: ${updateResponse.error}`,
+        backend: 'django'
+      }, { status: 500 })
+    }
 
   } catch (error) {
     console.error('Error updating user profile:', error)

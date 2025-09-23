@@ -16,6 +16,7 @@ export interface DjangoUser {
   is_staff: boolean
   is_active: boolean
   date_joined: string
+  last_login: string | null
 }
 
 // Django Category
@@ -207,8 +208,8 @@ export interface DjangoProcessingQueue {
 export interface DjangoUserProfile {
   id: number
   user: number
-  default_model: number | null
-  default_configuration: number | null
+  default_model: DjangoAIModel | null
+  default_configuration: DjangoModelConfiguration | null
   default_width: number
   default_height: number
   default_steps: number
@@ -225,6 +226,8 @@ export interface DjangoUserProfile {
   monthly_generation_limit: number
   subscription_tier: 'free' | 'basic' | 'pro' | 'enterprise'
   subscription_expires_at: string | null
+  is_premium_user: boolean
+  remaining_daily_generations: number
   created_at: string
   updated_at: string
 }
