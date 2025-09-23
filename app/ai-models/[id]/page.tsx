@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { Star, Share2, Heart, ArrowLeft, Code, ExternalLink } from 'lucide-react'
+import { Star, Share2, Heart, ArrowLeft, Code, ExternalLink, Server, Database, Zap, Cpu, HardDrive } from 'lucide-react'
 import VideoPlayer from '@/components/VideoPlayer'
 import CachedImage from '@/components/CachedImage'
 import { ensureArray, getSafeImageUrl } from '@/lib/jsonUtils'
@@ -15,20 +15,49 @@ const isVideoUrl = (url?: string) => {
   
   return videoExtensions.some(ext => lowercaseUrl.includes(ext))
 }
-import { getApp } from '@/lib/api'
-import AppBackgroundSlider from '@/components/AppBackgroundSlider'
-import ScreenshotCarousel from '@/components/ScreenshotCarousel'
 
-interface AppDetailPageProps {
+// Fetch model data from Django backend
+async function getModel(id: string) {
+  try {
+    const response = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/api/models`, {
+      cache: 'no-store',
+      headers: {
+        'Cache-Control': 'no-cache'
+      }
+    })
+
+    if (!response.ok) {
+      throw new Error('Failed to fetch models')
+    }
+
+    const data = await response.json()
+    const model = data.models?.find((m: any) => m.id === id)
+    
+    if (!model) {
+      return null
+    }
+
+    return model
+  } catch (error) {
+    console.error('Error fetching model:', error)
+    return null
+  }
+}
+
+interface ModelDetailPageProps {
   params: Promise<{
     id: string
   }>
 }
 
-export default async function AppDetailPage({ params }: AppDetailPageProps) {
+export default async function ModelDetailPage({ params }: ModelDetailPageProps) {
   try {
     const { id } = await params
-    const { app, relatedApps } = await getApp(id)
+    const model = await getModel(id)
+
+    if (!model) {
+      notFound()
+    }
 
     const formatRating = (rating: number) => {
       return rating.toFixed(1)
@@ -41,6 +70,14 @@ export default async function AppDetailPage({ params }: AppDetailPageProps) {
         return `${(count / 1000).toFixed(1)}K`
       }
       return count.toString()
+    }
+
+    const formatFileSize = (sizeGB: number) => {
+      if (sizeGB >= 1) {
+        return `${sizeGB.toFixed(1)} GB`
+      } else {
+        return `${(sizeGB * 1024).toFixed(0)} MB`
+      }
     }
 
     return (
@@ -59,20 +96,20 @@ export default async function AppDetailPage({ params }: AppDetailPageProps) {
               </Link>
               <span className="text-gray-400">/</span>
               <Link 
-                href={`/categories/${app.category.toLowerCase().replace(/\s+/g, '-')}`}
+                href="/ai-models"
                 className="text-gray-600 hover:text-gray-900 transition-colors duration-200 font-medium"
               >
-                {app.category}
+                AI Models
               </Link>
               <span className="text-gray-400">/</span>
               <span className="text-gray-900 font-semibold truncate max-w-xs">
-                {app.name}
+                {model.name}
               </span>
             </nav>
             
             {/* Back Button (Mobile) */}
             <Link 
-              href="/" 
+              href="/ai-models" 
               className="lg:hidden inline-flex items-center space-x-2 text-gray-600 hover:text-gray-900 transition-all duration-200 text-sm font-medium group"
             >
               <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform duration-200" />
@@ -84,103 +121,143 @@ export default async function AppDetailPage({ params }: AppDetailPageProps) {
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div className="space-y-6">
-            {/* App Header with Background Slider */}
-            <div className="relative rounded-2xl shadow-xl overflow-hidden mb-8">
-              {/* Background Screenshot Slider */}
-              <AppBackgroundSlider screenshots={ensureArray(app.images)} appName={app.name} />
+            {/* Model Header */}
+            <div className="relative rounded-2xl shadow-xl overflow-hidden mb-8 bg-gradient-to-br from-purple-600 to-blue-600">
+              <div className="absolute inset-0 bg-black/20"></div>
               
-              {/* App Info Overlay */}
-              <div className="absolute inset-0 flex items-end">
-                <div className="w-full p-6 lg:p-8">
-                  <div className="flex items-end space-x-6">
-                    {/* App Icon */}
-                    <div className="relative w-24 h-24 sm:w-28 sm:h-28 lg:w-32 lg:h-32 rounded-3xl overflow-hidden flex-shrink-0 shadow-2xl ring-4 ring-white/20 backdrop-blur-sm">
-                      {isVideoUrl(getSafeImageUrl(app.images)) ? (
-                        <VideoPlayer
-                          src={getSafeImageUrl(app.images) || ''}
-                          alt={app.name}
-                          className="w-full h-full"
-                          autoPlay
-                          loop
-                          muted
-                          playsInline
-                        />
-                      ) : (
-                        <CachedImage
-                          src={getSafeImageUrl(app.images, 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjZjNmNGY2Ii8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxOCIgZmlsbD0iIzllYTNhOCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZHk9Ii4zZW0iPkFJIE1vZGVsPC90ZXh0Pjwvc3ZnPg==')}
-                          alt={app.name}
-                          fill
-                          className="object-cover"
-                        />
-                      )}
+              {/* Model Info */}
+              <div className="relative p-6 lg:p-8">
+                <div className="flex items-start space-x-6">
+                  {/* Model Icon */}
+                  <div className="relative w-24 h-24 sm:w-28 sm:h-28 lg:w-32 lg:h-32 rounded-3xl overflow-hidden flex-shrink-0 shadow-2xl ring-4 ring-white/20 backdrop-blur-sm bg-white/10">
+                    <div className="w-full h-full flex items-center justify-center">
+                      <Server className="w-12 h-12 text-white/80" />
                     </div>
+                  </div>
+                  
+                  {/* Model Details */}
+                  <div className="flex-1 min-w-0 text-white">
+                    <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-2 truncate drop-shadow-lg">
+                      {model.name}
+                    </h1>
+                    <p className="text-white/90 mb-4 text-lg sm:text-xl font-medium drop-shadow-md">
+                      {model.creator}
+                    </p>
                     
-                    {/* App Details */}
-                    <div className="flex-1 min-w-0 text-white">
-                      <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-2 truncate drop-shadow-lg">
-                        {app.name}
-                      </h1>
-                      <p className="text-white/90 mb-4 text-lg sm:text-xl font-medium drop-shadow-md">
-                        {app.creator}
-                      </p>
-                      
-                      <div className="flex items-center space-x-4 mb-6">
-                        <div className="flex items-center space-x-2 bg-white/20 backdrop-blur-sm px-4 py-2 rounded-full">
-                          <Star className="w-5 h-5 fill-yellow-400 text-yellow-400" />
-                          <span className="font-bold text-white text-lg">{formatRating(app.rating)}</span>
-                        </div>
-                        <span className="text-white/70">•</span>
-                        <span className="text-white/80 text-sm">({formatReviewCount(app.ratingCount)} reviews)</span>
-                        <span className="text-white/70">•</span>
-                        <span className="text-white/80 text-sm">{app.category}</span>
+                    <div className="flex items-center space-x-4 mb-6">
+                      <div className="flex items-center space-x-2 bg-white/20 backdrop-blur-sm px-4 py-2 rounded-full">
+                        <Star className="w-5 h-5 fill-yellow-400 text-yellow-400" />
+                        <span className="font-bold text-white text-lg">{formatRating(model.rating)}</span>
                       </div>
+                      <span className="text-white/70">•</span>
+                      <span className="text-white/80 text-sm">({formatReviewCount(model.ratingCount)} reviews)</span>
+                      <span className="text-white/70">•</span>
+                      <span className="text-white/80 text-sm">{model.category}</span>
+                    </div>
 
-                      <div className="flex items-center space-x-4">
-                        <Link 
-                          href={`/?model=${app.id}`}
-                          className="px-6 py-3 bg-white/20 hover:bg-white/30 backdrop-blur-sm text-white font-semibold rounded-xl transition-all duration-200 hover:scale-105 hover:shadow-lg inline-block"
-                        >
-                          Use This Model
-                        </Link>
-                        <button className="p-3 text-white/80 hover:text-white hover:bg-white/20 rounded-xl transition-all duration-200 group backdrop-blur-sm">
-                          <Share2 className="w-5 h-5 group-hover:scale-110 transition-transform duration-200" />
-                        </button>
-                        <button className="p-3 text-white/80 hover:text-white hover:bg-white/20 rounded-xl transition-all duration-200 group backdrop-blur-sm">
-                          <Heart className="w-5 h-5 group-hover:scale-110 transition-transform duration-200" />
-                        </button>
-                      </div>
+                    <div className="flex items-center space-x-4">
+                      <Link 
+                        href={`/?model=${model.id}`}
+                        className="px-6 py-3 bg-white/20 hover:bg-white/30 backdrop-blur-sm text-white font-semibold rounded-xl transition-all duration-200 hover:scale-105 hover:shadow-lg inline-block"
+                      >
+                        Use This Model
+                      </Link>
+                      <button className="p-3 text-white/80 hover:text-white hover:bg-white/20 rounded-xl transition-all duration-200 group backdrop-blur-sm">
+                        <Share2 className="w-5 h-5 group-hover:scale-110 transition-transform duration-200" />
+                      </button>
+                      <button className="p-3 text-white/80 hover:text-white hover:bg-white/20 rounded-xl transition-all duration-200 group backdrop-blur-sm">
+                        <Heart className="w-5 h-5 group-hover:scale-110 transition-transform duration-200" />
+                      </button>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Screenshot Carousel */}
-            <ScreenshotCarousel screenshots={ensureArray(app.images)} appName={app.name} />
-
-            {/* API Documentation Link */}
+            {/* Model Information */}
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-4">
-                  <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl flex items-center justify-center flex-shrink-0">
-                    <Code className="w-6 h-6 text-white" />
+              <h2 className="text-xl font-bold text-gray-900 mb-4 flex items-center">
+                <div className="w-1 h-6 bg-indigo-500 rounded-full mr-3"></div>
+                Model Information
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div className="flex items-center space-x-3">
+                  <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                    <Server className="w-5 h-5 text-blue-600" />
                   </div>
                   <div>
-                    <h2 className="text-xl font-bold text-gray-900 mb-1">API Documentation</h2>
-                    <p className="text-gray-600">Complete API reference and code examples for {app.name}</p>
+                    <p className="text-sm text-gray-500">Architecture</p>
+                    <p className="font-semibold text-gray-900">{model.djangoModel?.architecture.display_name || model.baseModel}</p>
                   </div>
                 </div>
-                <Link 
-                  href={`/ai-models/${app.id}/api-docs`}
-                  className="inline-flex items-center space-x-2 px-6 py-3 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white font-semibold rounded-xl transition-all duration-200 hover:scale-105 hover:shadow-lg group"
-                >
-                  <span>View API Docs</span>
-                  <ExternalLink className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-200" />
-                </Link>
+                <div className="flex items-center space-x-3">
+                  <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+                    <HardDrive className="w-5 h-5 text-green-600" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-500">File Size</p>
+                    <p className="font-semibold text-gray-900">{formatFileSize(model.djangoModel?.memoryUsageMb ? model.djangoModel.memoryUsageMb / 1024 : 2.1)}</p>
+                  </div>
+                </div>
+                <div className="flex items-center space-x-3">
+                  <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
+                    <Zap className="w-5 h-5 text-purple-600" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-500">Loading Time</p>
+                    <p className="font-semibold text-gray-900">{model.djangoModel?.loadingTimeSeconds ? `${model.djangoModel.loadingTimeSeconds}s` : 'N/A'}</p>
+                  </div>
+                </div>
               </div>
             </div>
 
-            {/* App Tags & Category */}
+            {/* Recommended Settings */}
+            {model.djangoModel && (
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
+                <h2 className="text-xl font-bold text-gray-900 mb-4 flex items-center">
+                  <div className="w-1 h-6 bg-green-500 rounded-full mr-3"></div>
+                  Recommended Settings
+                </h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <h3 className="font-semibold text-gray-900 mb-3">Resolutions</h3>
+                    <div className="flex flex-wrap gap-2">
+                      {model.djangoModel.recommendedResolutions.map((res: { width: number; height: number; label: string }, index: number) => (
+                        <span key={index} className="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm">
+                          {res.width}×{res.height}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-gray-900 mb-3">CFG Scale</h3>
+                    <p className="text-gray-600">
+                      {model.djangoModel.recommendedCfg.min} - {model.djangoModel.recommendedCfg.max} 
+                      <span className="text-gray-400"> (default: {model.djangoModel.recommendedCfg.default})</span>
+                    </p>
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-gray-900 mb-3">Steps</h3>
+                    <p className="text-gray-600">
+                      {model.djangoModel.recommendedSteps.min} - {model.djangoModel.recommendedSteps.max} 
+                      <span className="text-gray-400"> (default: {model.djangoModel.recommendedSteps.default})</span>
+                    </p>
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-gray-900 mb-3">Samplers</h3>
+                    <div className="flex flex-wrap gap-2">
+                      {model.djangoModel.recommendedSamplers.map((sampler: string, index: number) => (
+                        <span key={index} className="px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm">
+                          {sampler}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Model Tags & Category */}
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
               <h2 className="text-xl font-bold text-gray-900 mb-4 flex items-center">
                 <div className="w-1 h-6 bg-indigo-500 rounded-full mr-3"></div>
@@ -189,18 +266,24 @@ export default async function AppDetailPage({ params }: AppDetailPageProps) {
               <div className="flex flex-wrap gap-3">
                 {/* Main Category */}
                 <Link
-                  href={`/categories/${app.category.toLowerCase().replace(/\s+/g, '-')}`}
+                  href={`/ai-models?category=${model.category}`}
                   className="inline-flex items-center px-4 py-2 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white rounded-full text-sm font-semibold transition-all duration-200 hover:scale-105 hover:shadow-lg"
                 >
-                  <span className="mr-2">📱</span>
-                  {app.category}
+                  <span className="mr-2">🤖</span>
+                  {model.category}
                 </Link>
                 
-                {/* App Tags */}
-                {ensureArray(app.tags).map((tag, index) => (
+                {/* Model Type */}
+                <span className="inline-flex items-center px-4 py-2 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-full text-sm font-semibold">
+                  <span className="mr-2">⚡</span>
+                  {model.modelType}
+                </span>
+                
+                {/* Model Tags */}
+                {ensureArray(model.tags).map((tag, index) => (
                   <Link
                     key={index}
-                    href={`/search?q=${encodeURIComponent(tag)}`}
+                    href={`/ai-models?search=${encodeURIComponent(tag)}`}
                     className="inline-flex items-center px-4 py-2 bg-gradient-to-r from-indigo-50 to-purple-50 hover:from-indigo-100 hover:to-purple-100 text-indigo-700 hover:text-indigo-800 rounded-full text-sm font-medium transition-all duration-200 hover:scale-105 hover:shadow-md border border-indigo-200 hover:border-indigo-300"
                   >
                     <span className="mr-2">🏷️</span>
@@ -212,7 +295,7 @@ export default async function AppDetailPage({ params }: AppDetailPageProps) {
 
 
             {/* Trained Words - Enhanced */}
-            {app.trainedWords && app.trainedWords.length > 0 && (
+            {model.trainedWords && model.trainedWords.length > 0 && (
               <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 mb-6">
                 <div className="flex items-start space-x-4 mb-6">
                   <div className="w-12 h-12 bg-gradient-to-br from-green-500 to-green-600 rounded-2xl flex items-center justify-center flex-shrink-0">
@@ -224,7 +307,7 @@ export default async function AppDetailPage({ params }: AppDetailPageProps) {
                   </div>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {ensureArray(app.trainedWords).slice(0, 6).map((feature: string, index: number) => (
+                  {ensureArray(model.trainedWords).slice(0, 6).map((feature: string, index: number) => (
                     <div key={index} className="group p-4 bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl border border-green-100 hover:border-green-200 transition-all duration-200 hover:shadow-md">
                       <div className="flex items-start space-x-3">
                         <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
@@ -238,50 +321,34 @@ export default async function AppDetailPage({ params }: AppDetailPageProps) {
               </div>
             )}
 
-
-            {/* Related Apps - Enhanced */}
-            {relatedApps.length > 0 && (
-              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
-                <h2 className="text-xl font-bold text-gray-900 mb-6 flex items-center">
-                  <div className="w-1 h-6 bg-indigo-500 rounded-full mr-3"></div>
-                  More from {app.category}
-                </h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {relatedApps.slice(0, 6).map((relatedApp) => (
-                    <div key={relatedApp.id} className="group flex items-center space-x-4 p-4 rounded-xl hover:bg-gray-50 transition-all duration-200 border border-gray-100 hover:border-gray-200 hover:shadow-sm">
-                      <div className="relative w-14 h-14 rounded-2xl overflow-hidden flex-shrink-0 shadow-sm group-hover:shadow-md transition-shadow duration-200">
-                        {isVideoUrl(getSafeImageUrl(relatedApp.images)) ? (
-                          <VideoPlayer
-                            src={getSafeImageUrl(relatedApp.images) || ''}
-                            alt={relatedApp.name}
-                            className="w-full h-full"
-                            autoPlay
-                            loop
-                            muted
-                            playsInline
-                          />
-                        ) : (
-                          <CachedImage
-                            src={getSafeImageUrl(relatedApp.images, 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjZjNmNGY2Ii8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxOCIgZmlsbD0iIzllYTNhOCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZHk9Ii4zZW0iPkFJIE1vZGVsPC90ZXh0Pjwvc3ZnPg==')}
-                            alt={relatedApp.name}
-                            fill
-                            className="object-cover"
-                          />
-                        )}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <h4 className="font-semibold text-gray-900 text-sm truncate group-hover:text-blue-600 transition-colors">{relatedApp.name}</h4>
-                        <p className="text-xs text-gray-500 truncate mt-1">{relatedApp.creator}</p>
-                        <div className="flex items-center space-x-1 mt-2">
-                          <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
-                          <span className="text-xs text-gray-600 font-medium">{relatedApp.rating.toFixed(1)}</span>
+            {/* Default Prompts */}
+            {model.djangoModel?.defaultPrompts && model.djangoModel.defaultPrompts.length > 0 && (
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 mb-6">
+                <div className="flex items-start space-x-4 mb-6">
+                  <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-purple-600 rounded-2xl flex items-center justify-center flex-shrink-0">
+                    <span className="text-white text-xl">🎨</span>
+                  </div>
+                  <div className="flex-1">
+                    <h2 className="text-2xl font-bold text-gray-900 mb-2">Default Prompts</h2>
+                    <p className="text-gray-600 text-sm">Suggested prompts for this model</p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {model.djangoModel.defaultPrompts.slice(0, 4).map((prompt: string, index: number) => (
+                    <div key={index} className="group p-4 bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl border border-purple-200 hover:border-purple-300 transition-all duration-200 hover:shadow-md">
+                      <div className="flex items-start space-x-3">
+                        <div className="w-6 h-6 bg-purple-500 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                          <span className="text-white text-xs font-bold">{index + 1}</span>
                         </div>
+                        <span className="text-gray-800 font-medium text-sm leading-relaxed">{prompt}</span>
                       </div>
                     </div>
                   ))}
                 </div>
               </div>
             )}
+
+
         </div>
       </div>
     </div>

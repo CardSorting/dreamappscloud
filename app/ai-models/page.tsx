@@ -4,9 +4,9 @@ import AIModelsClient from '@/app/ai-models/AIModelsClient'
 import { AIModelsPageSkeleton } from '@/components/LoadingSkeleton'
 
 export const metadata: Metadata = {
-  title: 'AI Models - DreamBees Art',
-  description: 'Discover built-in AI models for image generation, style transfer, and more.',
-  keywords: 'AI models, Stable Diffusion, LORA, Checkpoint, ControlNet, built-in models'
+  title: 'AI Models - DreamFast',
+  description: 'Discover AI models for image generation powered by Django backend with Stable Diffusion, SDXL, and V-prediction architectures.',
+  keywords: 'AI models, Stable Diffusion, SDXL, V-prediction, LORA, Checkpoint, Django backend, image generation'
 }
 
 export default function AIModelsPage() {
@@ -17,8 +17,8 @@ export default function AIModelsPage() {
           <div className="text-center">
             <h1 className="text-4xl font-bold mb-4">AI Models</h1>
             <p className="text-xl text-purple-100 max-w-3xl mx-auto">
-              Discover our built-in AI models for image generation, style transfer, and creative applications.
-              Optimized for fast streaming and high-quality results with no external dependencies.
+              Discover AI models powered by Django backend for image generation, style transfer, and creative applications.
+              Featuring Stable Diffusion, SDXL, and V-prediction architectures with Waifu2x enhancement.
             </p>
           </div>
         </div>

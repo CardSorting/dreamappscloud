@@ -124,16 +124,47 @@ The app uses Tailwind CSS with custom color schemes defined in `tailwind.config.
 
 AI model categories and types are managed in the database schema. See `db/schema.ts` for the model structure and `scripts/` directory for management utilities.
 
+## API Documentation
+
+The platform provides comprehensive API documentation for both the Next.js frontend and Django backend:
+
+- **[API Documentation](./API_DOCUMENTATION.md)** - Complete API reference for the Next.js frontend
+- **[Django API Reference](./DJANGO_API_REFERENCE.md)** - Django backend API documentation
+- **[API Integration Guide](./API_INTEGRATION_GUIDE.md)** - Comprehensive integration patterns and data flow
+- **[Integration Status](./INTEGRATION_STATUS.md)** - Current integration status and setup guide
+
+### Quick API Examples
+
+**Generate an image:**
+```bash
+curl -X POST http://localhost:3000/api/generate-image \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Token your-token" \
+  -d '{"prompt":"a beautiful landscape","width":512,"height":512}'
+```
+
+**List AI models:**
+```bash
+curl -X GET http://localhost:3000/api/models \
+  -H "Authorization: Token your-token"
+```
+
+**Check task status:**
+```bash
+curl -X GET http://localhost:3000/api/tasks/task-id \
+  -H "Authorization: Token your-token"
+```
+
 ## Future Enhancements
 
-- [ ] Advanced art generation features
-- [ ] User authentication and profiles
-- [ ] Art gallery and sharing
-- [ ] Model rating and review system
+- [x] Advanced art generation features
+- [x] User authentication and profiles
+- [x] Art gallery and sharing
+- [x] Model rating and review system
+- [x] Admin panel for model management
+- [x] API for third-party integrations
 - [ ] Custom model training interface
 - [ ] Batch generation capabilities
-- [ ] Admin panel for model management
-- [ ] API for third-party integrations
 - [ ] Progressive Web App (PWA) features
 
 ## Deployment

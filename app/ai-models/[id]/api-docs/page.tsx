@@ -1,9 +1,36 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, Code, Copy, Check, Zap, Settings, BookOpen, ExternalLink } from 'lucide-react'
-import { getApp } from '@/lib/api'
 import { generateApiDocumentation, generateApiDocMeta } from '@/lib/apiDocsGenerator'
 import ApiDocumentation from '../../../../components/ApiDocumentation'
+
+// Fetch model data from Django backend
+async function getModel(id: string) {
+  try {
+    const response = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/api/models`, {
+      cache: 'no-store',
+      headers: {
+        'Cache-Control': 'no-cache'
+      }
+    })
+
+    if (!response.ok) {
+      throw new Error('Failed to fetch models')
+    }
+
+    const data = await response.json()
+    const model = data.models?.find((m: any) => m.id === id)
+    
+    if (!model) {
+      return null
+    }
+
+    return model
+  } catch (error) {
+    console.error('Error fetching model:', error)
+    return null
+  }
+}
 
 interface ApiDocsPageProps {
   params: Promise<{
@@ -14,10 +41,14 @@ interface ApiDocsPageProps {
 export default async function ApiDocsPage({ params }: ApiDocsPageProps) {
   try {
     const { id } = await params
-    const { app } = await getApp(id)
+    const model = await getModel(id)
+    
+    if (!model) {
+      notFound()
+    }
     
     // Generate API documentation content
-    const apiDocContent = generateApiDocumentation(app)
+    const apiDocContent = generateApiDocumentation(model)
     
     return (
       <div className="min-h-screen bg-gradient-to-br from-gray-50 to-white">
@@ -35,17 +66,17 @@ export default async function ApiDocsPage({ params }: ApiDocsPageProps) {
                 </Link>
                 <span className="text-gray-400">/</span>
                 <Link 
-                  href={`/categories/${app.category.toLowerCase().replace(/\s+/g, '-')}`}
+                  href="/ai-models"
                   className="text-gray-600 hover:text-gray-900 transition-colors duration-200 font-medium"
                 >
-                  {app.category}
+                  AI Models
                 </Link>
                 <span className="text-gray-400">/</span>
                 <Link 
-                  href={`/ai-models/${app.id}`}
+                  href={`/ai-models/${model.id}`}
                   className="text-gray-600 hover:text-gray-900 transition-colors duration-200 font-medium"
                 >
-                  {app.name}
+                  {model.name}
                 </Link>
                 <span className="text-gray-400">/</span>
                 <span className="text-gray-900 font-semibold">API Documentation</span>
@@ -53,7 +84,7 @@ export default async function ApiDocsPage({ params }: ApiDocsPageProps) {
               
               {/* Back Button */}
               <Link 
-                href={`/ai-models/${app.id}`} 
+                href={`/ai-models/${model.id}`} 
                 className="inline-flex items-center space-x-2 text-gray-600 hover:text-gray-900 transition-all duration-200 text-sm font-medium group"
               >
                 <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform duration-200" />
@@ -73,10 +104,10 @@ export default async function ApiDocsPage({ params }: ApiDocsPageProps) {
               API Documentation
             </h1>
             <h2 className="text-2xl font-semibold text-blue-600 mb-4">
-              {app.name}
+              {model.name}
             </h2>
             <p className="text-lg text-gray-600 max-w-3xl mx-auto">
-              Complete API reference and code examples for generating images with the <strong>{app.name}</strong> model.
+              Complete API reference and code examples for generating images with the <strong>{model.name}</strong> model.
             </p>
           </div>
 
@@ -93,15 +124,22 @@ export default async function ApiDocsPage({ params }: ApiDocsPageProps) {
 export async function generateMetadata({ params }: ApiDocsPageProps) {
   try {
     const { id } = await params
-    const { app } = await getApp(id)
+    const model = await getModel(id)
+    
+    if (!model) {
+      return {
+        title: 'API Documentation | DreamFast',
+        description: 'Complete API reference for AI model image generation.',
+      }
+    }
     
     // Generate SEO-optimized meta information
-    const meta = generateApiDocMeta(app)
+    const meta = generateApiDocMeta(model)
     
     return meta
   } catch (error) {
     return {
-      title: 'API Documentation | DreamApps Cloud',
+      title: 'API Documentation | DreamFast',
       description: 'Complete API reference for AI model image generation.',
     }
   }
