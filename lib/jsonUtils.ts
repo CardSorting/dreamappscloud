@@ -59,7 +59,7 @@ export function getFirstArrayItem(
  */
 export function getSafeImageUrl(
   images: string[] | string | ModelImages | null | undefined,
-  fallback: string = '/placeholder-icon.png'
+  fallback: string = '/placeholder-icon.svg'
 ): string {
   // If it's structured ModelImages, prioritize header images
   if (images && typeof images === 'object' && (images as any).header) {

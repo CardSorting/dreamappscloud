@@ -1,7 +1,7 @@
 'use client';
 
-import Image from 'next/image';
 import { useImageCache } from '@/lib/useImageCache';
+import Image from 'next/image';
 
 interface CachedImageProps {
   src: string | undefined;
@@ -25,7 +25,7 @@ export default function CachedImage({
   fill,
   className,
   sizes,
-  fallback = '/placeholder-icon.png',
+  fallback = '/placeholder-icon.svg',
   priority = false,
   onLoad,
   onError,
@@ -77,10 +77,16 @@ export default function CachedImage({
 
   if (fill) {
     imageProps.fill = true;
-    if (sizes) imageProps.sizes = sizes;
+    if (sizes) {
+      imageProps.sizes = sizes;
+    }
   } else {
-    if (width !== undefined) imageProps.width = width;
-    if (height !== undefined) imageProps.height = height;
+    if (width !== undefined) {
+      imageProps.width = width;
+    }
+    if (height !== undefined) {
+      imageProps.height = height;
+    }
   }
 
   return <Image {...imageProps} />;
@@ -91,7 +97,7 @@ export function SimpleCachedImage({
   src,
   alt,
   className,
-  fallback = '/placeholder-icon.png',
+  fallback = '/placeholder-icon.svg',
 }: {
   src: string | undefined;
   alt: string;

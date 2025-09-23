@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 interface ImageCacheResult {
   imageSrc: string | null;
@@ -10,7 +10,7 @@ interface ImageCacheResult {
 
 export function useImageCache(
   originalUrl: string | undefined,
-  fallback: string = '/placeholder-icon.png'
+  fallback: string = '/placeholder-icon.svg'
 ): ImageCacheResult {
   const [imageSrc, setImageSrc] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
