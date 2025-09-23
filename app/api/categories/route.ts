@@ -17,29 +17,22 @@ export async function GET(request: NextRequest) {
     }
     
     // Get categories from Django backend using the API client
-    const response = await fetch(`${process.env.DJANGO_API_URL || 'http://localhost:8000'}/api/v1/categories/`, {
-      headers: {
-        'Content-Type': 'application/json',
-        ...(auth && { 'Authorization': `Token ${auth.djangoToken}` })
-      }
-    })
+    const djangoResponse = await djangoApiClient.getCategories()
     
-    if (response.ok) {
-      const data = await response.json()
-      
+    if (djangoResponse.success && djangoResponse.data) {
       return NextResponse.json({
-        categories: data.results || data,
-        count: data.results?.length || data.length || 0,
+        categories: djangoResponse.data,
+        count: djangoResponse.data.length,
         backend: 'django',
         source: 'django-backend',
         user: auth?.djangoUser.username || 'anonymous'
       })
     } else {
-      console.error('❌ Django categories fetch failed:', response.statusText)
+      console.error('❌ Django categories fetch failed:', djangoResponse.error)
       return NextResponse.json({
-        error: `Django backend error: ${response.statusText}`,
+        error: `Django backend error: ${djangoResponse.error}`,
         backend: 'django'
-      }, { status: response.status })
+      }, { status: 500 })
     }
 
   } catch (error) {
