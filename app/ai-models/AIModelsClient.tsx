@@ -118,7 +118,7 @@ export default function AIModelsClient() {
 
         const params = new URLSearchParams({
           limit: '20',
-          page: reset ? '1' : page.toString(),
+          offset: reset ? '0' : ((page - 1) * 20).toString(),
           _t: Date.now().toString(), // Cache-busting timestamp
         });
 
@@ -126,24 +126,19 @@ export default function AIModelsClient() {
           params.set('search', searchQuery);
         }
         if (selectedType !== 'all') {
-          params.set('modelType', selectedType);
+          params.set('category', selectedType);
         }
         if (selectedArchitecture !== 'all') {
-          params.set('category', selectedArchitecture);
+          params.set('architecture', selectedArchitecture);
         }
 
-        // Fetching AI models from Django backend
-
-        const response = await fetch(
-          `${process.env.NEXT_PUBLIC_DJANGO_API_URL ?? 'http://localhost:8000'}/api/v1/models/?${params}`,
-          {
-            cache: 'no-store',
-            headers: {
-              'Cache-Control': 'no-cache',
-              Authorization: `Bearer ${localStorage.getItem('django_token') ?? ''}`,
-            },
-          }
-        );
+        // Fetching AI models through Next.js API route
+        const response = await fetch(`/api/models?${params}`, {
+          cache: 'no-store',
+          headers: {
+            'Cache-Control': 'no-cache',
+          },
+        });
 
         if (!response.ok) {
           if (response.status === 401) {

@@ -32,7 +32,20 @@ export async function GET(request: NextRequest) {
     );
 
     if (djangoResponse.success && djangoResponse.data) {
-      let models: DjangoAIModel[] = djangoResponse.data;
+      // Handle paginated response from Django
+      const responseData = djangoResponse.data as any;
+      let models: DjangoAIModel[] = [];
+
+      if (Array.isArray(responseData)) {
+        // Direct array response
+        models = responseData;
+      } else if (responseData.results && Array.isArray(responseData.results)) {
+        // Paginated response
+        models = responseData.results;
+      } else {
+        console.error('Unexpected Django response format:', responseData);
+        throw new Error('Invalid response format from Django backend');
+      }
 
       // Apply filters
       if (category) {
