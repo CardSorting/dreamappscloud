@@ -178,13 +178,6 @@ export default function SignInPage() {
     }
   };
 
-  const handleDemoSignIn = () => {
-    setUsername('demo');
-    setPassword('demo123');
-    setError('');
-    setSuccess('Demo credentials filled. Click "Sign In" to continue.');
-  };
-
   if (systemStatus === 'checking') {
     return (
       <div className='min-h-screen flex items-center justify-center bg-gray-50'>
@@ -326,30 +319,6 @@ export default function SignInPage() {
               )}
             </button>
           </form>
-
-          {/* Demo Credentials */}
-          <div className='mt-6 p-4 bg-blue-50 rounded-lg border border-blue-200'>
-            <h3 className='text-sm font-medium text-blue-900 mb-2'>
-              Demo Account
-            </h3>
-            <p className='text-sm text-blue-800 mb-3'>
-              Use these credentials to test the system:
-            </p>
-            <div className='text-sm text-blue-700 space-y-1'>
-              <div>
-                <strong>Username:</strong> demo
-              </div>
-              <div>
-                <strong>Password:</strong> demo123
-              </div>
-            </div>
-            <button
-              onClick={handleDemoSignIn}
-              className='mt-3 text-sm text-blue-600 hover:text-blue-500 font-medium'
-            >
-              Fill demo credentials →
-            </button>
-          </div>
 
           {/* Admin Setup Notice */}
           {needsAdminSetup && (

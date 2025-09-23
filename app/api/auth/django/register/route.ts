@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse, type NextRequest } from 'next/server';
 
 interface DjangoRegisterRequest {
   username: string;
@@ -34,7 +34,7 @@ export async function POST(
     const { username, email, first_name, last_name, password } = body;
 
     // Validate required fields
-    if (!username ?? !email ?? (!first_name || !last_name || !password)) {
+    if (!username || !email || !password) {
       return NextResponse.json(
         {
           success: false,
@@ -99,12 +99,13 @@ export async function POST(
       );
     }
 
-    console.log(
+    console.warn(
       `🔐 Attempting Django user registration for: ${username} (${email})`
     );
 
     // Register user with Django backend
-    const djangoUrl = process.env.DJANGO_API_URL ?? 'http://localhost:8000';
+    const djangoUrl =
+      process.env.NEXT_PUBLIC_DJANGO_API_URL ?? 'http://localhost:8000';
 
     const registerResponse = await fetch(`${djangoUrl}/api/v1/auth/register/`, {
       method: 'POST',
@@ -123,7 +124,7 @@ export async function POST(
     const registerData = await registerResponse.json();
 
     if (!registerResponse.ok) {
-      console.log(`❌ Django registration failed for user: ${username}`);
+      console.warn(`❌ Django registration failed for user: ${username}`);
 
       // Handle specific Django validation errors
       if (registerData.username) {
@@ -177,7 +178,7 @@ export async function POST(
       );
     }
 
-    console.log(`✅ Django registration successful for user: ${username}`);
+    console.warn(`✅ Django registration successful for user: ${username}`);
 
     return NextResponse.json({
       success: true,

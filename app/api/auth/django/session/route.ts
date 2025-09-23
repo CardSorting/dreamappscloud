@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse, type NextRequest } from 'next/server';
 
 interface DjangoSessionRequest {
   username: string;
@@ -31,7 +31,7 @@ export async function POST(
     const body: DjangoSessionRequest = await request.json();
     const { username, password } = body;
 
-    if (!username ?? !password) {
+    if (!username || !password) {
       return NextResponse.json(
         {
           success: false,
@@ -41,12 +41,13 @@ export async function POST(
       );
     }
 
-    console.log(
+    console.warn(
       `🔐 Attempting Django session authentication for user: ${username}`
     );
 
     // Authenticate with Django backend using session-based authentication
-    const djangoUrl = process.env.DJANGO_API_URL ?? 'http://localhost:8000';
+    const djangoUrl =
+      process.env.NEXT_PUBLIC_DJANGO_API_URL ?? 'http://localhost:8000';
 
     // First, authenticate with Django to get session cookie
     const authResponse = await fetch(`${djangoUrl}/api/v1/auth/login/`, {
@@ -58,7 +59,7 @@ export async function POST(
     });
 
     if (!authResponse.ok) {
-      console.log(`❌ Django authentication failed for user: ${username}`);
+      console.warn(`❌ Django authentication failed for user: ${username}`);
       return NextResponse.json(
         {
           success: false,
@@ -71,7 +72,7 @@ export async function POST(
     // Get session cookies from Django response
     const setCookieHeader = authResponse.headers.get('set-cookie');
     if (!setCookieHeader) {
-      console.log(
+      console.warn(
         `❌ No session cookie received from Django for user: ${username}`
       );
       return NextResponse.json(
@@ -93,7 +94,7 @@ export async function POST(
     });
 
     if (!userResponse.ok) {
-      console.log(`❌ Failed to get user details for: ${username}`);
+      console.warn(`❌ Failed to get user details for: ${username}`);
       return NextResponse.json(
         {
           success: false,
@@ -105,7 +106,7 @@ export async function POST(
 
     const userData = await userResponse.json();
 
-    console.log(
+    console.warn(
       `✅ Django session authentication successful for user: ${username}`
     );
 
@@ -161,7 +162,8 @@ export async function GET(
       );
     }
 
-    const djangoUrl = process.env.DJANGO_API_URL ?? 'http://localhost:8000';
+    const djangoUrl =
+      process.env.NEXT_PUBLIC_DJANGO_API_URL ?? 'http://localhost:8000';
 
     // Verify session with Django backend
     const userResponse = await fetch(`${djangoUrl}/api/v1/user/`, {
@@ -230,10 +232,11 @@ export async function DELETE(
       );
     }
 
-    const djangoUrl = process.env.DJANGO_API_URL ?? 'http://localhost:8000';
+    const djangoUrl =
+      process.env.NEXT_PUBLIC_DJANGO_API_URL ?? 'http://localhost:8000';
 
     // Sign out from Django backend
-    const logoutResponse = await fetch(`${djangoUrl}/api/v1/auth/logout/`, {
+    await fetch(`${djangoUrl}/api/v1/auth/logout/`, {
       method: 'POST',
       headers: {
         Cookie: sessionCookie,
