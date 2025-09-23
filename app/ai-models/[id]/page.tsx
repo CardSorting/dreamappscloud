@@ -1,38 +1,43 @@
-import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import {
-  Star,
-  Share2,
-  Heart,
-  ArrowLeft,
-  Code,
-  ExternalLink,
-  Server,
-  Database,
-  Zap,
-  Cpu,
-  HardDrive,
-} from 'lucide-react';
-import VideoPlayer from '@/components/VideoPlayer';
-import CachedImage from '@/components/CachedImage';
-import { ensureArray, getSafeImageUrl } from '@/lib/jsonUtils';
+import { notFound } from 'next/navigation';
 
-const isVideoUrl = (url?: string) => {
-  if (!url ?? !url.trim()) {
-    return false;
-  }
+interface Model {
+  id: string;
+  name: string;
+  creator: string;
+  category: string | null;
+  modelType: string;
+  baseModel: string;
+  rating: number;
+  ratingCount: number;
+  tags: string[];
+  trainedWords: string[];
+  djangoModel?: {
+    architecture?: {
+      display_name: string;
+    };
+    memoryUsageMb?: number;
+    loadingTimeSeconds?: number;
+    recommendedResolutions?: Array<{
+      width: number;
+      height: number;
+      label: string;
+    }>;
+    recommendedCfg?: { min: number; max: number; default: number };
+    recommendedSteps?: { min: number; max: number; default: number };
+    recommendedSamplers?: string[];
+    defaultPrompts?: string[];
+  };
+}
 
-  const videoExtensions = ['.mp4', '.webm', '.mov', '.avi', '.mkv'];
-  const lowercaseUrl = url.toLowerCase();
-
-  return videoExtensions.some(ext => lowercaseUrl.includes(ext));
-};
-
-// Fetch model data from Django backend
+// Fetch model data directly from Django backend (server-side)
 async function getModel(id: string) {
   try {
+    console.log('🔍 Fetching model with ID:', id);
+
+    // Direct fetch from Django API
     const response = await fetch(
-      `${process.env.NEXT_PUBLIC_DJANGO_API_URL ?? 'http://localhost:8000'}/api/v1/models/`,
+      `${process.env.DJANGO_API_URL ?? 'http://localhost:8000'}/api/v1/models/`,
       {
         cache: 'no-store',
         headers: {
@@ -42,19 +47,57 @@ async function getModel(id: string) {
     );
 
     if (!response.ok) {
-      throw new Error('Failed to fetch models');
-    }
-
-    const data = await response.json();
-    const model = data.models?.find((m: any) => m.id === id);
-
-    if (!model) {
+      console.error('❌ Failed to fetch models from Django:', response.status);
       return null;
     }
 
-    return model;
+    const data = await response.json();
+    console.log('📦 Django response received:', {
+      dataType: typeof data,
+      isArray: Array.isArray(data),
+      hasResults: !!data.results,
+    });
+
+    let models: Model[] = [];
+
+    if (Array.isArray(data)) {
+      // Direct array response
+      models = data;
+      console.log(
+        '📋 Using direct array response, models count:',
+        models.length
+      );
+    } else if (data.results && Array.isArray(data.results)) {
+      // Paginated response
+      models = data.results;
+      console.log('📄 Using paginated response, models count:', models.length);
+    } else {
+      console.error('❌ Unexpected Django response format:', data);
+      return null;
+    }
+
+    // Find the specific model
+    const model = models.find((m: Model) => m.id === id);
+    console.log('🎯 Model search result:', {
+      found: !!model,
+      modelId: id,
+      availableIds: models.map(m => m.id).slice(0, 3),
+    });
+
+    if (model) {
+      // Improve creator display
+      model.creator =
+        model.creator === 'Unknown' || !model.creator
+          ? 'DreamFast Community'
+          : model.creator;
+      console.log('✅ Model found and processed:', {
+        name: model.name,
+        creator: model.creator,
+      });
+    }
+    return model ?? null;
   } catch (error) {
-    console.error('Error fetching model:', error);
+    console.error('❌ Error fetching model:', error);
     return null;
   }
 }
@@ -70,377 +113,313 @@ export default async function ModelDetailPage({
 }: ModelDetailPageProps) {
   try {
     const { id } = await params;
+    console.log('🎬 ModelDetailPage rendering for ID:', id);
     const model = await getModel(id);
 
     if (!model) {
+      console.log('❌ Model not found, calling notFound()');
       notFound();
     }
 
-    const formatRating = (rating: number) => {
-      return rating.toFixed(1);
-    };
-
-    const formatReviewCount = (count: number) => {
-      if (count >= 1000000) {
-        return `${(count / 1000000).toFixed(1)}M`;
-      } else if (count >= 1000) {
-        return `${(count / 1000).toFixed(1)}K`;
-      }
-      return count.toString();
-    };
+    console.log('✅ Model found, rendering page for:', model.name);
 
     const formatFileSize = (sizeGB: number) => {
       if (sizeGB >= 1) {
         return `${sizeGB.toFixed(1)} GB`;
-      } else {
-        return `${(sizeGB * 1024).toFixed(0)} MB`;
       }
+      return `${(sizeGB * 1024).toFixed(0)} MB`;
     };
 
     return (
       <div className='min-h-screen bg-gradient-to-br from-gray-50 to-white'>
-        {/* Breadcrumb Navigation */}
-        <div className='bg-white/80 backdrop-blur-sm border-b border-gray-100 sticky top-0 z-10'>
-          <div className='max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4'>
-            <div className='flex items-center justify-between'>
-              {/* Breadcrumb */}
-              <nav className='flex items-center space-x-2 text-sm'>
-                <Link
-                  href='/'
-                  className='text-gray-600 hover:text-gray-900 transition-colors duration-200 font-medium'
-                >
-                  Home
-                </Link>
-                <span className='text-gray-400'>/</span>
-                <Link
-                  href='/ai-models'
-                  className='text-gray-600 hover:text-gray-900 transition-colors duration-200 font-medium'
-                >
-                  AI Models
-                </Link>
-                <span className='text-gray-400'>/</span>
-                <span className='text-gray-900 font-semibold truncate max-w-xs'>
-                  {model.name}
-                </span>
-              </nav>
-
-              {/* Back Button (Mobile) */}
+        {/* Header Section */}
+        <div className='bg-white border-b border-gray-200'>
+          <div className='max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6'>
+            {/* Breadcrumb */}
+            <nav className='flex items-center space-x-2 text-sm mb-4'>
+              <Link
+                href='/'
+                className='text-gray-500 hover:text-gray-700 transition-colors'
+              >
+                Home
+              </Link>
+              <span className='text-gray-400'>/</span>
               <Link
                 href='/ai-models'
-                className='lg:hidden inline-flex items-center space-x-2 text-gray-600 hover:text-gray-900 transition-all duration-200 text-sm font-medium group'
+                className='text-gray-500 hover:text-gray-700 transition-colors'
               >
-                <ArrowLeft className='w-4 h-4 group-hover:-translate-x-1 transition-transform duration-200' />
-                <span>Back</span>
+                AI Models
               </Link>
+              <span className='text-gray-400'>/</span>
+              <span className='text-gray-900 font-medium'>{model.name}</span>
+            </nav>
+
+            {/* Model Header */}
+            <div className='flex items-start space-x-6'>
+              {/* Model Icon */}
+              <div className='w-20 h-20 bg-gradient-to-br from-purple-500 to-blue-500 rounded-2xl flex items-center justify-center flex-shrink-0 shadow-lg'>
+                <span className='text-3xl text-white'>🤖</span>
+              </div>
+
+              {/* Model Info */}
+              <div className='flex-1 min-w-0'>
+                <h1 className='text-3xl font-bold text-gray-900 mb-2 truncate'>
+                  {model.name}
+                </h1>
+                <p className='text-lg text-gray-600 mb-4'>by {model.creator}</p>
+
+                {/* Category */}
+                <div className='flex items-center space-x-4 mb-4'>
+                  <span className='text-gray-500'>{model.category}</span>
+                </div>
+
+                {/* Action Buttons */}
+                <div className='flex items-center space-x-3'>
+                  <Link
+                    href={`/?model=${model.id}`}
+                    className='px-6 py-2 bg-gradient-to-r from-purple-500 to-blue-500 text-white font-semibold rounded-lg hover:from-purple-600 hover:to-blue-600 transition-all duration-200 hover:shadow-lg'
+                  >
+                    Use This Model
+                  </Link>
+                  <button className='p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-all duration-200'>
+                    <span className='text-lg'>🔗</span>
+                  </button>
+                  <button className='p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-all duration-200'>
+                    <span className='text-lg'>❤️</span>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
 
-        <div className='max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6'>
-          <div className='space-y-6'>
-            {/* Model Header */}
-            <div className='relative rounded-2xl shadow-xl overflow-hidden mb-8 bg-gradient-to-br from-purple-600 to-blue-600'>
-              <div className='absolute inset-0 bg-black/20'></div>
-
-              {/* Model Info */}
-              <div className='relative p-6 lg:p-8'>
-                <div className='flex items-start space-x-6'>
-                  {/* Model Icon */}
-                  <div className='relative w-24 h-24 sm:w-28 sm:h-28 lg:w-32 lg:h-32 rounded-3xl overflow-hidden flex-shrink-0 shadow-2xl ring-4 ring-white/20 backdrop-blur-sm bg-white/10'>
-                    <div className='w-full h-full flex items-center justify-center'>
-                      <Server className='w-12 h-12 text-white/80' />
-                    </div>
-                  </div>
-
-                  {/* Model Details */}
-                  <div className='flex-1 min-w-0 text-white'>
-                    <h1 className='text-3xl sm:text-4xl lg:text-5xl font-bold mb-2 truncate drop-shadow-lg'>
-                      {model.name}
-                    </h1>
-                    <p className='text-white/90 mb-4 text-lg sm:text-xl font-medium drop-shadow-md'>
-                      {model.creator}
-                    </p>
-
-                    <div className='flex items-center space-x-4 mb-6'>
-                      <div className='flex items-center space-x-2 bg-white/20 backdrop-blur-sm px-4 py-2 rounded-full'>
-                        <Star className='w-5 h-5 fill-yellow-400 text-yellow-400' />
-                        <span className='font-bold text-white text-lg'>
-                          {formatRating(model.rating)}
-                        </span>
-                      </div>
-                      <span className='text-white/70'>•</span>
-                      <span className='text-white/80 text-sm'>
-                        ({formatReviewCount(model.ratingCount)} reviews)
-                      </span>
-                      <span className='text-white/70'>•</span>
-                      <span className='text-white/80 text-sm'>
-                        {model.category}
-                      </span>
-                    </div>
-
-                    <div className='flex items-center space-x-4'>
-                      <Link
-                        href={`/?model=${model.id}`}
-                        className='px-6 py-3 bg-white/20 hover:bg-white/30 backdrop-blur-sm text-white font-semibold rounded-xl transition-all duration-200 hover:scale-105 hover:shadow-lg inline-block'
-                      >
-                        Use This Model
-                      </Link>
-                      <button className='p-3 text-white/80 hover:text-white hover:bg-white/20 rounded-xl transition-all duration-200 group backdrop-blur-sm'>
-                        <Share2 className='w-5 h-5 group-hover:scale-110 transition-transform duration-200' />
-                      </button>
-                      <button className='p-3 text-white/80 hover:text-white hover:bg-white/20 rounded-xl transition-all duration-200 group backdrop-blur-sm'>
-                        <Heart className='w-5 h-5 group-hover:scale-110 transition-transform duration-200' />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Model Information */}
-            <div className='bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6'>
-              <h2 className='text-xl font-bold text-gray-900 mb-4 flex items-center'>
-                <div className='w-1 h-6 bg-indigo-500 rounded-full mr-3'></div>
-                Model Information
-              </h2>
-              <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6'>
-                <div className='flex items-center space-x-3'>
-                  <div className='w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center'>
-                    <Server className='w-5 h-5 text-blue-600' />
-                  </div>
-                  <div>
-                    <p className='text-sm text-gray-500'>Architecture</p>
-                    <p className='font-semibold text-gray-900'>
-                      {model.djangoModel?.architecture.display_name ??
-                        model.baseModel}
-                    </p>
-                  </div>
-                </div>
-                <div className='flex items-center space-x-3'>
-                  <div className='w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center'>
-                    <HardDrive className='w-5 h-5 text-green-600' />
-                  </div>
-                  <div>
-                    <p className='text-sm text-gray-500'>File Size</p>
-                    <p className='font-semibold text-gray-900'>
-                      {formatFileSize(
-                        model.djangoModel?.memoryUsageMb
-                          ? model.djangoModel.memoryUsageMb / 1024
-                          : 2.1
-                      )}
-                    </p>
-                  </div>
-                </div>
-                <div className='flex items-center space-x-3'>
-                  <div className='w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center'>
-                    <Zap className='w-5 h-5 text-purple-600' />
-                  </div>
-                  <div>
-                    <p className='text-sm text-gray-500'>Loading Time</p>
-                    <p className='font-semibold text-gray-900'>
-                      {model.djangoModel?.loadingTimeSeconds
-                        ? `${model.djangoModel.loadingTimeSeconds}s`
-                        : 'N/A'}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Recommended Settings */}
-            {model.djangoModel && (
-              <div className='bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6'>
-                <h2 className='text-xl font-bold text-gray-900 mb-4 flex items-center'>
-                  <div className='w-1 h-6 bg-green-500 rounded-full mr-3'></div>
-                  Recommended Settings
+        {/* Main Content */}
+        <div className='max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8'>
+          <div className='grid grid-cols-1 lg:grid-cols-3 gap-8'>
+            {/* Left Column - Model Details */}
+            <div className='lg:col-span-2 space-y-6'>
+              {/* Model Information */}
+              <div className='bg-white rounded-xl shadow-sm border border-gray-200 p-6'>
+                <h2 className='text-xl font-bold text-gray-900 mb-4'>
+                  Model Information
                 </h2>
                 <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
-                  <div>
-                    <h3 className='font-semibold text-gray-900 mb-3'>
-                      Resolutions
-                    </h3>
-                    <div className='flex flex-wrap gap-2'>
-                      {model.djangoModel.recommendedResolutions.map(
-                        (
-                          res: { width: number; height: number; label: string },
-                          index: number
-                        ) => (
-                          <span
-                            key={index}
-                            className='px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm'
-                          >
-                            {res.width}×{res.height}
-                          </span>
-                        )
-                      )}
+                  <div className='flex items-center space-x-3'>
+                    <div className='w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center'>
+                      <span className='text-blue-600 text-lg'>🖥️</span>
                     </div>
-                  </div>
-                  <div>
-                    <h3 className='font-semibold text-gray-900 mb-3'>
-                      CFG Scale
-                    </h3>
-                    <p className='text-gray-600'>
-                      {model.djangoModel.recommendedCfg.min} -{' '}
-                      {model.djangoModel.recommendedCfg.max}
-                      <span className='text-gray-400'>
-                        {' '}
-                        (default: {model.djangoModel.recommendedCfg.default})
-                      </span>
-                    </p>
-                  </div>
-                  <div>
-                    <h3 className='font-semibold text-gray-900 mb-3'>Steps</h3>
-                    <p className='text-gray-600'>
-                      {model.djangoModel.recommendedSteps.min} -{' '}
-                      {model.djangoModel.recommendedSteps.max}
-                      <span className='text-gray-400'>
-                        {' '}
-                        (default: {model.djangoModel.recommendedSteps.default})
-                      </span>
-                    </p>
-                  </div>
-                  <div>
-                    <h3 className='font-semibold text-gray-900 mb-3'>
-                      Samplers
-                    </h3>
-                    <div className='flex flex-wrap gap-2'>
-                      {model.djangoModel.recommendedSamplers.map(
-                        (sampler: string, index: number) => (
-                          <span
-                            key={index}
-                            className='px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm'
-                          >
-                            {sampler}
-                          </span>
-                        )
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Model Tags & Category */}
-            <div className='bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6'>
-              <h2 className='text-xl font-bold text-gray-900 mb-4 flex items-center'>
-                <div className='w-1 h-6 bg-indigo-500 rounded-full mr-3'></div>
-                Category & Tags
-              </h2>
-              <div className='flex flex-wrap gap-3'>
-                {/* Main Category */}
-                <Link
-                  href={`/ai-models?category=${model.category}`}
-                  className='inline-flex items-center px-4 py-2 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white rounded-full text-sm font-semibold transition-all duration-200 hover:scale-105 hover:shadow-lg'
-                >
-                  <span className='mr-2'>🤖</span>
-                  {model.category}
-                </Link>
-
-                {/* Model Type */}
-                <span className='inline-flex items-center px-4 py-2 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-full text-sm font-semibold'>
-                  <span className='mr-2'>⚡</span>
-                  {model.modelType}
-                </span>
-
-                {/* Model Tags */}
-                {ensureArray(model.tags).map((tag, index) => (
-                  <Link
-                    key={index}
-                    href={`/ai-models?search=${encodeURIComponent(tag)}`}
-                    className='inline-flex items-center px-4 py-2 bg-gradient-to-r from-indigo-50 to-purple-50 hover:from-indigo-100 hover:to-purple-100 text-indigo-700 hover:text-indigo-800 rounded-full text-sm font-medium transition-all duration-200 hover:scale-105 hover:shadow-md border border-indigo-200 hover:border-indigo-300'
-                  >
-                    <span className='mr-2'>🏷️</span>
-                    {tag.charAt(0).toUpperCase() + tag.slice(1)}
-                  </Link>
-                ))}
-              </div>
-            </div>
-
-            {/* Trained Words - Enhanced */}
-            {model.trainedWords && model.trainedWords.length > 0 && (
-              <div className='bg-white rounded-2xl shadow-sm border border-gray-100 p-8 mb-6'>
-                <div className='flex items-start space-x-4 mb-6'>
-                  <div className='w-12 h-12 bg-gradient-to-br from-green-500 to-green-600 rounded-2xl flex items-center justify-center flex-shrink-0'>
-                    <span className='text-white text-xl'>⚡</span>
-                  </div>
-                  <div className='flex-1'>
-                    <h2 className='text-2xl font-bold text-gray-900 mb-2'>
-                      Trigger Words
-                    </h2>
-                    <p className='text-gray-600 text-sm'>
-                      Keywords to use in your prompts
-                    </p>
-                  </div>
-                </div>
-                <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4'>
-                  {ensureArray(model.trainedWords)
-                    .slice(0, 6)
-                    .map((feature: string, index: number) => (
-                      <div
-                        key={index}
-                        className='group p-4 bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl border border-green-100 hover:border-green-200 transition-all duration-200 hover:shadow-md'
-                      >
-                        <div className='flex items-start space-x-3'>
-                          <div className='w-6 h-6 bg-green-500 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5'>
-                            <span className='text-white text-xs font-bold'>
-                              {index + 1}
-                            </span>
-                          </div>
-                          <span className='text-gray-800 font-medium text-sm leading-relaxed'>
-                            {feature}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                </div>
-              </div>
-            )}
-
-            {/* Default Prompts */}
-            {model.djangoModel?.defaultPrompts &&
-              model.djangoModel.defaultPrompts.length > 0 && (
-                <div className='bg-white rounded-2xl shadow-sm border border-gray-100 p-8 mb-6'>
-                  <div className='flex items-start space-x-4 mb-6'>
-                    <div className='w-12 h-12 bg-gradient-to-br from-purple-500 to-purple-600 rounded-2xl flex items-center justify-center flex-shrink-0'>
-                      <span className='text-white text-xl'>🎨</span>
-                    </div>
-                    <div className='flex-1'>
-                      <h2 className='text-2xl font-bold text-gray-900 mb-2'>
-                        Default Prompts
-                      </h2>
-                      <p className='text-gray-600 text-sm'>
-                        Suggested prompts for this model
+                    <div>
+                      <p className='text-sm text-gray-500'>Architecture</p>
+                      <p className='font-semibold text-gray-900'>
+                        {model.djangoModel?.architecture?.display_name ??
+                          model.baseModel}
                       </p>
                     </div>
                   </div>
-                  <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-                    {model.djangoModel.defaultPrompts
-                      .slice(0, 4)
-                      .map((prompt: string, index: number) => (
-                        <div
-                          key={index}
-                          className='group p-4 bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl border border-purple-200 hover:border-purple-300 transition-all duration-200 hover:shadow-md'
-                        >
-                          <div className='flex items-start space-x-3'>
-                            <div className='w-6 h-6 bg-purple-500 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5'>
-                              <span className='text-white text-xs font-bold'>
-                                {index + 1}
-                              </span>
-                            </div>
-                            <span className='text-gray-800 font-medium text-sm leading-relaxed'>
-                              {prompt}
-                            </span>
-                          </div>
-                        </div>
-                      ))}
+                  <div className='flex items-center space-x-3'>
+                    <div className='w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center'>
+                      <span className='text-green-600 text-lg'>💾</span>
+                    </div>
+                    <div>
+                      <p className='text-sm text-gray-500'>File Size</p>
+                      <p className='font-semibold text-gray-900'>
+                        {formatFileSize(
+                          model.djangoModel?.memoryUsageMb
+                            ? model.djangoModel.memoryUsageMb / 1024
+                            : 2.1
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                  <div className='flex items-center space-x-3'>
+                    <div className='w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center'>
+                      <span className='text-orange-600 text-lg'>🏷️</span>
+                    </div>
+                    <div>
+                      <p className='text-sm text-gray-500'>Model Type</p>
+                      <p className='font-semibold text-gray-900'>
+                        {model.modelType}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Tags */}
+              {model.tags && model.tags.length > 0 && (
+                <div className='bg-white rounded-xl shadow-sm border border-gray-200 p-6'>
+                  <h2 className='text-xl font-bold text-gray-900 mb-4'>Tags</h2>
+                  <div className='flex flex-wrap gap-2'>
+                    {model.tags.map((tag, index) => (
+                      <Link
+                        key={index}
+                        href={`/ai-models?search=${encodeURIComponent(tag)}`}
+                        className='px-3 py-1 bg-blue-50 text-blue-700 rounded-full text-sm font-medium hover:bg-blue-100 transition-colors'
+                      >
+                        {tag.charAt(0).toUpperCase() + tag.slice(1)}
+                      </Link>
+                    ))}
                   </div>
                 </div>
               )}
+
+              {/* Trigger Words */}
+              {model.trainedWords && model.trainedWords.length > 0 && (
+                <div className='bg-white rounded-xl shadow-sm border border-gray-200 p-6'>
+                  <h2 className='text-xl font-bold text-gray-900 mb-4'>
+                    Trigger Words
+                  </h2>
+                  <p className='text-gray-600 text-sm mb-4'>
+                    Keywords to use in your prompts for better results
+                  </p>
+                  <div className='grid grid-cols-1 md:grid-cols-2 gap-3'>
+                    {model.trainedWords.slice(0, 8).map((word, index) => (
+                      <div
+                        key={index}
+                        className='flex items-center space-x-3 p-3 bg-green-50 rounded-lg border border-green-200'
+                      >
+                        <div className='w-6 h-6 bg-green-500 rounded-full flex items-center justify-center'>
+                          <span className='text-white text-xs font-bold'>
+                            {index + 1}
+                          </span>
+                        </div>
+                        <span className='text-gray-800 font-medium'>
+                          {word}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Default Prompts */}
+              {model.djangoModel?.defaultPrompts &&
+                model.djangoModel.defaultPrompts.length > 0 && (
+                  <div className='bg-white rounded-xl shadow-sm border border-gray-200 p-6'>
+                    <h2 className='text-xl font-bold text-gray-900 mb-4'>
+                      Example Prompts
+                    </h2>
+                    <p className='text-gray-600 text-sm mb-4'>
+                      Suggested prompts to get started with this model
+                    </p>
+                    <div className='space-y-3'>
+                      {model.djangoModel.defaultPrompts
+                        .slice(0, 3)
+                        .map((prompt, index) => (
+                          <div
+                            key={index}
+                            className='p-4 bg-purple-50 rounded-lg border border-purple-200'
+                          >
+                            <div className='flex items-start space-x-3'>
+                              <div className='w-6 h-6 bg-purple-500 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5'>
+                                <span className='text-white text-xs font-bold'>
+                                  {index + 1}
+                                </span>
+                              </div>
+                              <p className='text-gray-800 text-sm leading-relaxed'>
+                                {prompt}
+                              </p>
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+                  </div>
+                )}
+            </div>
+
+            {/* Right Column - Quick Info */}
+            <div className='space-y-6'>
+              {/* Quick Stats */}
+              <div className='bg-white rounded-xl shadow-sm border border-gray-200 p-6'>
+                <h3 className='text-lg font-bold text-gray-900 mb-4'>
+                  Quick Stats
+                </h3>
+                <div className='space-y-4'>
+                  <div className='flex justify-between items-center'>
+                    <span className='text-gray-600'>Category</span>
+                    <span className='font-semibold text-gray-900'>
+                      {model.category}
+                    </span>
+                  </div>
+                  <div className='flex justify-between items-center'>
+                    <span className='text-gray-600'>Type</span>
+                    <span className='font-semibold text-gray-900'>
+                      {model.modelType}
+                    </span>
+                  </div>
+                  <div className='flex justify-between items-center'>
+                    <span className='text-gray-600'>Creator</span>
+                    <span className='font-semibold text-gray-900'>
+                      {model.creator}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Recommended Settings */}
+              {model.djangoModel?.recommendedResolutions && (
+                <div className='bg-white rounded-xl shadow-sm border border-gray-200 p-6'>
+                  <h3 className='text-lg font-bold text-gray-900 mb-4'>
+                    Recommended Settings
+                  </h3>
+                  <div className='space-y-4'>
+                    <div>
+                      <h4 className='font-medium text-gray-900 mb-2'>
+                        Resolutions
+                      </h4>
+                      <div className='flex flex-wrap gap-2'>
+                        {model.djangoModel.recommendedResolutions
+                          .slice(0, 4)
+                          .map((res, index) => (
+                            <span
+                              key={index}
+                              className='px-2 py-1 bg-blue-100 text-blue-700 rounded text-sm'
+                            >
+                              {res.width}×{res.height}
+                            </span>
+                          ))}
+                      </div>
+                    </div>
+                    {model.djangoModel?.recommendedCfg && (
+                      <div>
+                        <h4 className='font-medium text-gray-900 mb-2'>
+                          CFG Scale
+                        </h4>
+                        <p className='text-sm text-gray-600'>
+                          {model.djangoModel.recommendedCfg.min} -{' '}
+                          {model.djangoModel.recommendedCfg.max}
+                          <span className='text-gray-400 ml-1'>
+                            (default: {model.djangoModel.recommendedCfg.default}
+                            )
+                          </span>
+                        </p>
+                      </div>
+                    )}
+                    {model.djangoModel?.recommendedSteps && (
+                      <div>
+                        <h4 className='font-medium text-gray-900 mb-2'>
+                          Steps
+                        </h4>
+                        <p className='text-sm text-gray-600'>
+                          {model.djangoModel.recommendedSteps.min} -{' '}
+                          {model.djangoModel.recommendedSteps.max}
+                          <span className='text-gray-400 ml-1'>
+                            (default:{' '}
+                            {model.djangoModel.recommendedSteps.default})
+                          </span>
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
     );
   } catch (error) {
+    console.error('❌ Error in ModelDetailPage:', error);
     notFound();
   }
 }

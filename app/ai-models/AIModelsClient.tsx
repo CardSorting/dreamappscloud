@@ -144,6 +144,11 @@ export default function AIModelsClient() {
           const convertedModels = data.models.map(
             (model: Record<string, unknown>) => ({
               ...model,
+              // Improve creator display
+              creator:
+                model.creator === 'Unknown' || !model.creator
+                  ? 'DreamFast Community'
+                  : model.creator,
               // Ensure dates are properly parsed
               releaseDate: new Date(model.releaseDate as string),
               lastUpdated: new Date(model.lastUpdated as string),
