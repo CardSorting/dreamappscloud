@@ -18,6 +18,32 @@ export interface DjangoUser {
   date_joined: string
 }
 
+// Django Category
+export interface DjangoCategory {
+  id: string
+  name: string
+  icon: string
+  app_count: number
+  featured_apps: string[]
+  created_at: string
+  updated_at: string
+}
+
+// Django Review
+export interface DjangoReview {
+  id: string
+  model: string
+  user_name: string
+  user_avatar: string
+  rating: number
+  title: string
+  content: string
+  date: string
+  helpful: number
+  created_at: string
+  updated_at: string
+}
+
 // Django Model Architecture
 export interface DjangoModelArchitecture {
   id: number
@@ -29,13 +55,38 @@ export interface DjangoModelArchitecture {
 
 // Django AI Model
 export interface DjangoAIModel {
-  id: number
+  id: string  // Changed to string for UUID
   name: string
+  creator: string
+  category: DjangoCategory | null
   architecture: DjangoModelArchitecture
   file_path: string
   file_size_gb: number
   is_fallback: boolean
   is_active: boolean
+  
+  // Frontend-compatible fields
+  description: string
+  long_description: string
+  version: string
+  model_type: string
+  base_model: string
+  images: string[]
+  tags: string[]
+  trained_words: string[]
+  rating: number
+  rating_count: number
+  favorite_count: number
+  comment_count: number
+  nsfw: boolean
+  is_featured: boolean
+  is_editor_choice: boolean
+  is_trending: boolean
+  is_new_release: boolean
+  release_date: string
+  last_updated: string
+  
+  // Backend-specific fields
   recommended_resolutions: Array<{
     width: number
     height: number

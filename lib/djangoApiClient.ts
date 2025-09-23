@@ -159,6 +159,21 @@ export class DjangoApiClient {
   }
 
   /**
+   * Get categories
+   */
+  async getCategories(): Promise<DjangoAPIResponse<any[]>> {
+    return this.makeRequest<any[]>(`categories/`)
+  }
+
+  /**
+   * Get reviews for a specific model
+   */
+  async getReviews(modelId?: string): Promise<DjangoAPIResponse<any[]>> {
+    const params = modelId ? `?model_id=${encodeURIComponent(modelId)}` : ''
+    return this.makeRequest<any[]>(`reviews/${params}`)
+  }
+
+  /**
    * Get specific AI model by ID
    */
   async getModel(id: number): Promise<DjangoAPIResponse<DjangoAIModel>> {
