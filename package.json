@@ -6,6 +6,11 @@
   "scripts": {
     "dev": "next dev",
     "dev:clean": "node scripts/dev-with-cleanup.js",
+    "dev:full": "./scripts/dev-server.sh start",
+    "dev:stop": "./scripts/dev-server.sh stop",
+    "dev:restart": "./scripts/dev-server.sh restart",
+    "dev:status": "./scripts/dev-server.sh status",
+    "dev:cleanup": "./scripts/cleanup-servers.sh --force",
     "build": "next build",
     "start": "next start",
     "start:clean": "node scripts/prod-with-cleanup.js",
