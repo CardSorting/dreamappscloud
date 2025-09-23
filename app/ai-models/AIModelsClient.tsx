@@ -1,15 +1,7 @@
 'use client';
 
 import LazyAIModelCard from '@/components/LazyAIModelCard';
-import {
-  ChevronDown,
-  Database,
-  Grid3X3,
-  List,
-  Loader2,
-  Search,
-  Server,
-} from 'lucide-react';
+import { ChevronDown, Grid3X3, List, Loader2, Search } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 
 interface AIModel {
@@ -101,9 +93,6 @@ export default function AIModelsClient() {
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [dataSource, setDataSource] = useState<'django' | 'local' | 'unknown'>(
-    'unknown'
-  );
   const [totalCount, setTotalCount] = useState(0);
 
   const fetchModels = useCallback(
@@ -149,8 +138,6 @@ export default function AIModelsClient() {
 
         const data = await response.json();
 
-        // Set data source based on response
-        setDataSource(data.backend === 'django' ? 'django' : 'local');
         setTotalCount(data.count ?? 0);
 
         if (data.models && Array.isArray(data.models)) {
@@ -305,27 +292,6 @@ export default function AIModelsClient() {
                 ? `${totalCount} models found`
                 : `${models.length} models found`}
             </p>
-            {dataSource !== 'unknown' && (
-              <span
-                className={`text-xs px-2 py-1 rounded-full flex items-center gap-1 ${
-                  dataSource === 'django'
-                    ? 'bg-green-100 text-green-700'
-                    : 'bg-blue-100 text-blue-700'
-                }`}
-              >
-                {dataSource === 'django' ? (
-                  <>
-                    <Server className='w-3 h-3' />
-                    Django Backend
-                  </>
-                ) : (
-                  <>
-                    <Database className='w-3 h-3' />
-                    Local Models
-                  </>
-                )}
-              </span>
-            )}
           </div>
 
           <div className='flex items-center gap-2'>
