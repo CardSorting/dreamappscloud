@@ -1,35 +1,50 @@
-import { NextResponse } from 'next/server'
-import { db } from '@/db'
-import { aiModels, reviews } from '@/db/schema'
-import { eq, and, ne } from 'drizzle-orm'
+import { djangoApiClient } from '@/lib/djangoApiClient';
+import { NextResponse } from 'next/server';
 
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = await params
-    const app = await db.select().from(aiModels).where(eq(aiModels.id, id)).limit(1)
-    
-    if (!app.length) {
-      return NextResponse.json({ error: 'AI Model not found' }, { status: 404 })
+    const { id } = await params;
+
+    // Get models from Django API
+    const modelsResponse = await djangoApiClient.getModels();
+    if (!modelsResponse.success) {
+      return NextResponse.json(
+        { error: 'Failed to fetch models' },
+        { status: 500 }
+      );
     }
 
-    const appReviews = await db.select().from(reviews).where(eq(reviews.modelId, id))
-    const relatedApps = await db.select().from(aiModels)
-      .where(and(
-        eq(aiModels.category, app[0]!.category),
-        ne(aiModels.id, id)
-      ))
-      .limit(4)
+    // Find the specific model
+    const app = modelsResponse.data.find(model => model.id === id);
+    if (!app) {
+      return NextResponse.json(
+        { error: 'AI Model not found' },
+        { status: 404 }
+      );
+    }
+
+    // Get related apps (same category, different model)
+    const relatedApps = modelsResponse.data
+      .filter(model => model.category === app.category && model.id !== id)
+      .slice(0, 4);
+
+    // For now, return empty reviews array since Django API doesn't have reviews endpoint
+    // This would need to be implemented in Django if reviews are needed
+    const appReviews: any[] = [];
 
     return NextResponse.json({
-      app: app[0]!,
+      app,
       reviews: appReviews,
-      relatedApps
-    })
+      relatedApps,
+    });
   } catch (error) {
-    console.error('Error fetching AI model:', error)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    console.error('Error fetching AI model:', error);
+    return NextResponse.json(
+      { error: 'Internal server error' },
+      { status: 500 }
+    );
   }
 }

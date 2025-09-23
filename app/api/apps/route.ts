@@ -1,95 +1,121 @@
-import { NextResponse } from 'next/server'
-import { db } from '@/db'
-import { aiModels, categories } from '@/db/schema'
-import { eq, like, desc, or } from 'drizzle-orm'
+import { djangoApiClient } from '@/lib/djangoApiClient';
+import { NextResponse } from 'next/server';
 
 export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url)
-  const type = searchParams.get('type')
-  const category = searchParams.get('category')
-  const search = searchParams.get('search')
-  const limit = searchParams.get('limit')
-  const page = searchParams.get('page')
-  const sort = searchParams.get('sort')
+  const { searchParams } = new URL(request.url);
+  const type = searchParams.get('type');
+  const category = searchParams.get('category');
+  const search = searchParams.get('search');
+  const limit = searchParams.get('limit');
+  const page = searchParams.get('page');
+  const sort = searchParams.get('sort');
 
   try {
     // Return specific data types
     switch (type) {
       case 'featured':
-        const featuredApps = await db.select().from(aiModels)
-          .where(eq(aiModels.isFeatured, true))
-          .orderBy(desc(aiModels.favoriteCount))
-          .limit(6)
-        return NextResponse.json(featuredApps)
-      
+        const featuredResponse = await djangoApiClient.getModels();
+        if (featuredResponse.success) {
+          const featuredApps = featuredResponse.data
+            .filter(model => model.is_featured)
+            .sort((a, b) => b.favorite_count - a.favorite_count)
+            .slice(0, 6);
+          return NextResponse.json(featuredApps);
+        }
+        return NextResponse.json([]);
+
       case 'top-charts':
-        const topCharts = await db.select().from(aiModels)
-          .orderBy(desc(aiModels.favoriteCount))
-          .limit(10)
-        return NextResponse.json(topCharts)
-      
+        const topChartsResponse = await djangoApiClient.getModels();
+        if (topChartsResponse.success) {
+          const topCharts = topChartsResponse.data
+            .sort((a, b) => b.favorite_count - a.favorite_count)
+            .slice(0, 10);
+          return NextResponse.json(topCharts);
+        }
+        return NextResponse.json([]);
+
       case 'new-releases':
-        const newReleases = await db.select().from(aiModels)
-          .where(eq(aiModels.isNewRelease, true))
-          .orderBy(desc(aiModels.releaseDate))
-          .limit(8)
-        return NextResponse.json(newReleases)
-      
+        const newReleasesResponse = await djangoApiClient.getModels();
+        if (newReleasesResponse.success) {
+          const newReleases = newReleasesResponse.data
+            .filter(model => model.is_new_release)
+            .sort(
+              (a, b) =>
+                new Date(b.release_date).getTime() -
+                new Date(a.release_date).getTime()
+            )
+            .slice(0, 8);
+          return NextResponse.json(newReleases);
+        }
+        return NextResponse.json([]);
+
       case 'categories':
-        const allCategories = await db.select().from(categories)
-        return NextResponse.json(allCategories)
-      
+        const categoriesResponse = await djangoApiClient.getCategories();
+        if (categoriesResponse.success) {
+          return NextResponse.json(categoriesResponse.data);
+        }
+        return NextResponse.json([]);
+
       default:
-        let query = db.select().from(aiModels)
+        const modelsResponse = await djangoApiClient.getModels();
+        if (!modelsResponse.success) {
+          return NextResponse.json([]);
+        }
+
+        let models = modelsResponse.data;
 
         // Filter by category
         if (category) {
-          query = query.where(eq(aiModels.category, category)) as any
+          models = models.filter(model => model.category === category);
         }
 
         // Search functionality
         if (search) {
-          const searchLower = `%${search.toLowerCase()}%`
-          query = query.where(
-            or(
-              like(aiModels.name, searchLower),
-              like(aiModels.creator, searchLower),
-              like(aiModels.category, searchLower)
-            )
-          ) as any
+          const searchLower = search.toLowerCase();
+          models = models.filter(
+            model =>
+              model.name.toLowerCase().includes(searchLower) ||
+              model.creator.toLowerCase().includes(searchLower) ||
+              model.category.toLowerCase().includes(searchLower)
+          );
         }
 
         // Apply sorting
         if (sort) {
           switch (sort) {
             case 'Most Popular':
-              query = query.orderBy(desc(aiModels.favoriteCount)) as any
-              break
+              models.sort((a, b) => b.favorite_count - a.favorite_count);
+              break;
             case 'Highest Rated':
-              query = query.orderBy(desc(aiModels.rating)) as any
-              break
+              models.sort((a, b) => b.rating - a.rating);
+              break;
             case 'Newest':
-              query = query.orderBy(desc(aiModels.releaseDate)) as any
-              break
+              models.sort(
+                (a, b) =>
+                  new Date(b.release_date).getTime() -
+                  new Date(a.release_date).getTime()
+              );
+              break;
             default:
-              query = query.orderBy(desc(aiModels.favoriteCount)) as any
+              models.sort((a, b) => b.favorite_count - a.favorite_count);
           }
         } else {
-          query = query.orderBy(desc(aiModels.favoriteCount)) as any
+          models.sort((a, b) => b.favorite_count - a.favorite_count);
         }
 
         // Apply pagination
-        const limitNum = limit ? parseInt(limit) : 20
-        const pageNum = page ? parseInt(page) : 1
-        const offset = (pageNum - 1) * limitNum
-        
-        query = query.limit(limitNum).offset(offset) as any
+        const limitNum = limit ? parseInt(limit) : 20;
+        const pageNum = page ? parseInt(page) : 1;
+        const offset = (pageNum - 1) * limitNum;
 
-        const data = await query
-        return NextResponse.json(data)
+        const paginatedModels = models.slice(offset, offset + limitNum);
+        return NextResponse.json(paginatedModels);
     }
   } catch (error) {
-    console.error('Error fetching apps:', error)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    console.error('Error fetching apps:', error);
+    return NextResponse.json(
+      { error: 'Internal server error' },
+      { status: 500 }
+    );
   }
 }

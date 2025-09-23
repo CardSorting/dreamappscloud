@@ -1,49 +1,65 @@
-import { NextResponse } from 'next/server'
-import { db } from '@/db'
-import { categories, aiModels } from '@/db/schema'
-import { eq, inArray, and, or, like, gte, desc, asc, count } from 'drizzle-orm'
-import { ensureArray } from '@/lib/jsonUtils'
+import { djangoApiClient } from '@/lib/djangoApiClient';
+import { ensureArray } from '@/lib/jsonUtils';
+import { NextResponse } from 'next/server';
 
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = await params
-    const { searchParams } = new URL(request.url)
-    const page = parseInt(searchParams.get('page') || '1')
-    const limit = parseInt(searchParams.get('limit') || '12')
-    const rating = searchParams.get('rating')
-    const sortBy = searchParams.get('sortBy') || 'popularity'
-    const subcategory = searchParams.get('subcategory')
-    const search = searchParams.get('search')
+    const { id } = await params;
+    const { searchParams } = new URL(request.url);
+    const page = parseInt(searchParams.get('page') || '1');
+    const limit = parseInt(searchParams.get('limit') || '12');
+    const rating = searchParams.get('rating');
+    const sortBy = searchParams.get('sortBy') || 'popularity';
+    const subcategory = searchParams.get('subcategory');
+    const search = searchParams.get('search');
 
-    const category = await db.select().from(categories).where(eq(categories.id, id)).limit(1)
-    
-    if (!category.length) {
-      return NextResponse.json({ error: 'Category not found' }, { status: 404 })
+    // Get categories and models from Django API
+    const [categoriesResponse, modelsResponse] = await Promise.all([
+      djangoApiClient.getCategories(),
+      djangoApiClient.getModels(),
+    ]);
+
+    if (!categoriesResponse.success || !modelsResponse.success) {
+      return NextResponse.json(
+        { error: 'Failed to fetch data' },
+        { status: 500 }
+      );
     }
 
-    // Build conditions for filtering
-    const conditions = [eq(aiModels.category, category[0]!.name)]
+    // Find the category
+    const category = categoriesResponse.data.find(cat => cat.id === id);
+    if (!category) {
+      return NextResponse.json(
+        { error: 'Category not found' },
+        { status: 404 }
+      );
+    }
 
+    // Filter models by category
+    let categoryModels = modelsResponse.data.filter(
+      model => model.category === category.name
+    );
 
     // Rating filter
     if (rating) {
-      const minRating = parseFloat(rating.replace('+', ''))
-      conditions.push(gte(aiModels.rating, minRating))
+      const minRating = parseFloat(rating.replace('+', ''));
+      categoryModels = categoryModels.filter(
+        model => model.rating >= minRating
+      );
     }
 
     // Search functionality
     if (search) {
-      const searchLower = `%${search.toLowerCase()}%`
-      conditions.push(
-        or(
-          like(aiModels.name, searchLower),
-          like(aiModels.creator, searchLower),
-          like(aiModels.description, searchLower)
-        )!
-      )
+      const searchLower = search.toLowerCase();
+      categoryModels = categoryModels.filter(
+        model =>
+          model.name.toLowerCase().includes(searchLower) ||
+          model.creator.toLowerCase().includes(searchLower) ||
+          model.description.toLowerCase().includes(searchLower)
+      );
     }
 
     // Subcategory filter (using tags for now)
@@ -52,54 +68,51 @@ export async function GET(
       // For now, we'll skip this filter
     }
 
-    // Build query with conditions
-    let query = db.select().from(aiModels)
-    if (conditions.length > 0) {
-      query = query.where(and(...conditions)) as any
-    }
-
     // Apply sorting
     switch (sortBy) {
       case 'rating':
-        query = query.orderBy(desc(aiModels.rating), desc(aiModels.rating)) as any
-        break
+        categoryModels.sort((a, b) => b.rating - a.rating);
+        break;
       case 'newest':
-        query = query.orderBy(desc(aiModels.releaseDate), desc(aiModels.lastUpdated)) as any
-        break
+        categoryModels.sort(
+          (a, b) =>
+            new Date(b.release_date).getTime() -
+            new Date(a.release_date).getTime()
+        );
+        break;
       case 'name':
-        query = query.orderBy(asc(aiModels.name)) as any
-        break
+        categoryModels.sort((a, b) => a.name.localeCompare(b.name));
+        break;
       case 'trending':
-        query = query.orderBy(desc(aiModels.favoriteCount)) as any
-        break
+        categoryModels.sort((a, b) => b.favorite_count - a.favorite_count);
+        break;
       case 'downloads':
-        query = query.orderBy(desc(aiModels.favoriteCount)) as any
-        break
+        categoryModels.sort((a, b) => b.favorite_count - a.favorite_count);
+        break;
       default: // popularity
-        query = query.orderBy(desc(aiModels.favoriteCount), desc(aiModels.rating)) as any
+        categoryModels.sort((a, b) => b.favorite_count - a.favorite_count);
     }
 
-    // Get total count for pagination
-    let countQuery = db.select({ count: count() }).from(aiModels)
-    if (conditions.length > 0) {
-      countQuery = countQuery.where(and(...conditions)) as any
-    }
-    const totalResult = await countQuery
-    const total = totalResult[0]?.count || 0
+    const total = categoryModels.length;
 
     // Apply pagination
-    const offset = (page - 1) * limit
-    query = query.limit(limit).offset(offset) as any
+    const offset = (page - 1) * limit;
+    const paginatedModels = categoryModels.slice(offset, offset + limit);
 
-    const categoryApps = await query
-    const featuredAppsIds = ensureArray(category[0]!.featuredApps)
-    const featuredApps = featuredAppsIds.length > 0 ? await db.select().from(aiModels).where(inArray(aiModels.id, featuredAppsIds)) : []
+    // Get featured apps (if any)
+    const featuredAppsIds = ensureArray(category.featured_apps || []);
+    const featuredApps =
+      featuredAppsIds.length > 0
+        ? modelsResponse.data.filter(model =>
+            featuredAppsIds.includes(model.id)
+          )
+        : [];
 
-    const totalPages = Math.ceil(total / limit)
+    const totalPages = Math.ceil(total / limit);
 
     return NextResponse.json({
-      category: category[0]!,
-      aiModels: categoryApps,
+      category,
+      aiModels: paginatedModels,
       featuredApps,
       pagination: {
         currentPage: page,
@@ -107,11 +120,14 @@ export async function GET(
         totalItems: total,
         itemsPerPage: limit,
         hasNextPage: page < totalPages,
-        hasPrevPage: page > 1
-      }
-    })
+        hasPrevPage: page > 1,
+      },
+    });
   } catch (error) {
-    console.error('Error fetching category:', error)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    console.error('Error fetching category:', error);
+    return NextResponse.json(
+      { error: 'Internal server error' },
+      { status: 500 }
+    );
   }
 }
