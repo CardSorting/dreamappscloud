@@ -1,79 +1,52 @@
-import { NextResponse } from 'next/server'
-import { db } from '@/db'
-import { aiModels } from '@/db/schema'
-import { eq, like, and, or, gte, lt, desc, asc } from 'drizzle-orm'
+import { NextRequest, NextResponse } from 'next/server'
+import { authenticateRequest } from '@/lib/authApi'
+import { djangoApiClient } from '@/lib/djangoApiClient'
 
-export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url)
-  const q = searchParams.get('q')
-  const category = searchParams.get('category')
-  const rating = searchParams.get('rating')
-  const sortBy = searchParams.get('sortBy') || 'popularity'
-
-  if (!q) {
-    return NextResponse.json({ error: 'Search query is required' }, { status: 400 })
-  }
-
+export async function GET(request: NextRequest) {
   try {
-    let query = db.select().from(aiModels)
-    const conditions = []
+    const auth = await authenticateRequest(request)
+    
+    const { searchParams } = new URL(request.url)
+    const q = searchParams.get('q')
 
-    // Search functionality
-    const searchLower = `%${q.toLowerCase()}%`
-    conditions.push(
-      or(
-        like(aiModels.name, searchLower),
-        like(aiModels.creator, searchLower),
-        like(aiModels.category, searchLower)
-      )
-    )
-
-    // Apply filters
-    if (category) {
-      conditions.push(eq(aiModels.category, category))
+    if (!q) {
+      return NextResponse.json({ error: 'Search query is required' }, { status: 400 })
     }
 
-
-    if (rating) {
-      const minRating = parseFloat(rating)
-      conditions.push(gte(aiModels.rating, minRating))
+    console.log(`🐍 Searching via Django backend for: ${q}`)
+    
+    // Set auth token if available
+    if (auth) {
+      djangoApiClient.setAuthToken(auth.djangoToken)
+    }
+    
+    // Search using Django backend
+    const searchResponse = await djangoApiClient.search(q)
+    
+    if (searchResponse.success && searchResponse.data) {
+      return NextResponse.json({
+        results: searchResponse.data.models,
+        categories: searchResponse.data.categories,
+        reviews: searchResponse.data.reviews,
+        total: searchResponse.data.total_results,
+        query: searchResponse.data.query,
+        backend: 'django',
+        source: 'django-backend',
+        user: auth?.djangoUser.username || 'anonymous'
+      })
+    } else {
+      console.error('❌ Django search failed:', searchResponse.error)
+      return NextResponse.json({
+        error: `Django backend error: ${searchResponse.error}`,
+        backend: 'django'
+      }, { status: 500 })
     }
 
-    // Apply all conditions
-    if (conditions.length > 0) {
-      query = query.where(and(...conditions)) as any
-    }
-
-    // Apply sorting
-    switch (sortBy) {
-      case 'rating':
-        query = query.orderBy(desc(aiModels.rating), desc(aiModels.rating)) as any
-        break
-      case 'newest':
-        query = query.orderBy(desc(aiModels.releaseDate), desc(aiModels.lastUpdated)) as any
-        break
-      case 'name':
-        query = query.orderBy(asc(aiModels.name)) as any
-        break
-      case 'trending':
-        query = query.orderBy(desc(aiModels.favoriteCount)) as any
-        break
-      case 'downloads':
-        query = query.orderBy(desc(aiModels.favoriteCount)) as any
-        break
-      default: // popularity
-        query = query.orderBy(desc(aiModels.favoriteCount), desc(aiModels.rating)) as any
-    }
-
-    const results = await query
-
-    return NextResponse.json({
-      results,
-      total: results.length,
-      query: q
-    })
   } catch (error) {
-    console.error('Error searching aiModels:', error)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    console.error('Error searching:', error)
+    return NextResponse.json(
+      { error: 'Internal server error' },
+      { status: 500 }
+    )
   }
 }

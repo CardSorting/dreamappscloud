@@ -1,52 +1,59 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getCurrentSession } from '@/lib/auth'
-import { createApiKey, getUserApiKeys } from '@/lib/apiKeys'
+import { authenticateRequest } from '@/lib/authApi'
+import { djangoApiClient } from '@/lib/djangoApiClient'
 
-// GET /api/api-keys - Get all API keys for the current user
+// GET /api/api-keys - Get all API keys for the current user from Django backend
 export async function GET(request: NextRequest) {
   try {
-    const session = await getCurrentSession()
+    const auth = await authenticateRequest(request)
     
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    if (!auth) {
+      return NextResponse.json({ error: 'Unauthorized - Django token required' }, { status: 401 })
     }
 
-    const apiKeys = await getUserApiKeys(session.user.id)
+    console.log(`🐍 Fetching API keys for user: ${auth.djangoUser.username}`)
     
-    // Return API keys without the hash for security
-    const sanitizedKeys = apiKeys.map(key => ({
-      id: key.id,
-      name: key.name,
-      keyPrefix: key.keyPrefix,
-      lastUsed: key.lastUsed,
-      usageCount: key.usageCount,
-      isActive: key.isActive,
-      expiresAt: key.expiresAt,
-      createdAt: key.createdAt,
-      updatedAt: key.updatedAt
-    }))
+    // Set Django token
+    djangoApiClient.setAuthToken(auth.djangoToken)
+    
+    // Get API keys from Django backend
+    const apiKeysResponse = await djangoApiClient.getApiKeys()
+    
+    if (apiKeysResponse.success && apiKeysResponse.data) {
+      return NextResponse.json({
+        apiKeys: apiKeysResponse.data,
+        backend: 'django',
+        source: 'django-backend',
+        user: auth.djangoUser.username
+      })
+    } else {
+      console.error('❌ Django API keys fetch failed:', apiKeysResponse.error)
+      return NextResponse.json({
+        error: `Django backend error: ${apiKeysResponse.error}`,
+        backend: 'django'
+      }, { status: 500 })
+    }
 
-    return NextResponse.json({ apiKeys: sanitizedKeys })
   } catch (error) {
     console.error('Error fetching API keys:', error)
     return NextResponse.json(
-      { error: 'Failed to fetch API keys' },
+      { error: 'Internal server error' },
       { status: 500 }
     )
   }
 }
 
-// POST /api/api-keys - Create a new API key
+// POST /api/api-keys - Create a new API key via Django backend
 export async function POST(request: NextRequest) {
   try {
-    const session = await getCurrentSession()
+    const auth = await authenticateRequest(request)
     
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    if (!auth) {
+      return NextResponse.json({ error: 'Unauthorized - Django token required' }, { status: 401 })
     }
 
     const body = await request.json()
-    const { name, expiresAt } = body
+    const { name, can_generate_images, can_manage_models, can_access_admin, expires_at } = body
 
     if (!name || typeof name !== 'string' || name.trim().length === 0) {
       return NextResponse.json(
@@ -55,39 +62,38 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Parse expiration date if provided
-    let expirationDate: Date | undefined
-    if (expiresAt) {
-      expirationDate = new Date(expiresAt)
-      if (isNaN(expirationDate.getTime())) {
-        return NextResponse.json(
-          { error: 'Invalid expiration date' },
-          { status: 400 }
-        )
-      }
+    console.log(`🐍 Creating API key for user: ${auth.djangoUser.username}`)
+    
+    // Set Django token
+    djangoApiClient.setAuthToken(auth.djangoToken)
+    
+    // Create API key via Django backend
+    const createResponse = await djangoApiClient.createApiKey({
+      name: name.trim(),
+      can_generate_images: can_generate_images !== false,
+      can_manage_models: can_manage_models || false,
+      can_access_admin: can_access_admin || false
+    })
+    
+    if (createResponse.success && createResponse.data) {
+      return NextResponse.json({
+        message: 'API key created successfully',
+        apiKey: createResponse.data,
+        backend: 'django',
+        source: 'django-backend'
+      }, { status: 201 })
+    } else {
+      console.error('❌ Django API key creation failed:', createResponse.error)
+      return NextResponse.json({
+        error: `Django backend error: ${createResponse.error}`,
+        backend: 'django'
+      }, { status: 500 })
     }
 
-    const { apiKey, keyRecord } = await createApiKey(
-      session.user.id,
-      name.trim(),
-      expirationDate
-    )
-
-    return NextResponse.json({
-      message: 'API key created successfully',
-      apiKey, // Return the plain key only once
-      keyRecord: {
-        id: keyRecord.id,
-        name: keyRecord.name,
-        keyPrefix: keyRecord.keyPrefix,
-        expiresAt: keyRecord.expiresAt,
-        createdAt: keyRecord.createdAt
-      }
-    }, { status: 201 })
   } catch (error) {
     console.error('Error creating API key:', error)
     return NextResponse.json(
-      { error: 'Failed to create API key' },
+      { error: 'Internal server error' },
       { status: 500 }
     )
   }

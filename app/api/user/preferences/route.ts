@@ -11,17 +11,31 @@ export async function PATCH(request: NextRequest) {
     }
 
     const body = await request.json()
-    console.log(`🐍 Updating user preferences via Django backend`)
+    console.log(`🐍 Updating user preferences via Django backend for user: ${auth.djangoUser.username}`)
 
     // Set Django token
     djangoApiClient.setAuthToken(auth.djangoToken)
 
-    // For now, redirect to Django backend for user preferences update
-    return NextResponse.json({
-      message: 'User preferences updates not implemented in Django backend yet',
-      redirect: `${process.env.DJANGO_API_URL || 'http://localhost:8000'}/api/v1/user/profile/`,
-      backend: 'django'
-    }, { status: 501 })
+    // Update user profile via Django backend
+    const updateResponse = await djangoApiClient.makeRequest('user/profile/', {
+      method: 'PATCH',
+      body: JSON.stringify(body)
+    })
+
+    if (updateResponse.success && updateResponse.data) {
+      return NextResponse.json({
+        message: 'User preferences updated successfully',
+        profile: updateResponse.data,
+        backend: 'django',
+        source: 'django-backend'
+      })
+    } else {
+      console.error('❌ Django user preferences update failed:', updateResponse.error)
+      return NextResponse.json({
+        error: `Django backend error: ${updateResponse.error}`,
+        backend: 'django'
+      }, { status: 500 })
+    }
 
   } catch (error) {
     console.error('Error updating user preferences:', error)

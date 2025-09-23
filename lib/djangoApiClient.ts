@@ -54,7 +54,7 @@ export class DjangoApiClient {
   /**
    * Make authenticated API request
    */
-  private async makeRequest<T>(
+  async makeRequest<T>(
     endpoint: string,
     options: RequestInit = {}
   ): Promise<DjangoAPIResponse<T>> {
@@ -230,6 +230,57 @@ export class DjangoApiClient {
    */
   async healthCheck(): Promise<DjangoAPIResponse<DjangoHealthResponse>> {
     return this.makeRequest<DjangoHealthResponse>('health/')
+  }
+
+  /**
+   * Get API keys for current user
+   */
+  async getApiKeys(): Promise<DjangoAPIResponse<any[]>> {
+    return this.makeRequest<any[]>('api-keys/')
+  }
+
+  /**
+   * Create a new API key
+   */
+  async createApiKey(data: { name: string; can_generate_images?: boolean; can_manage_models?: boolean; can_access_admin?: boolean }): Promise<DjangoAPIResponse<any>> {
+    return this.makeRequest<any>('api-keys/', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    })
+  }
+
+  /**
+   * Get generation history for current user
+   */
+  async getGenerationHistory(isFavorite?: boolean, isPublic?: boolean): Promise<DjangoAPIResponse<any[]>> {
+    const params = new URLSearchParams()
+    if (isFavorite !== undefined) params.append('is_favorite', isFavorite.toString())
+    if (isPublic !== undefined) params.append('is_public', isPublic.toString())
+    const queryString = params.toString()
+    return this.makeRequest<any[]>(`generation-history/${queryString ? `?${queryString}` : ''}`)
+  }
+
+  /**
+   * Create generation history entry
+   */
+  async createGenerationHistory(data: { task: number; is_favorite?: boolean; rating?: number; tags?: string[]; notes?: string; is_public?: boolean }): Promise<DjangoAPIResponse<any>> {
+    return this.makeRequest<any>('generation-history/', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    })
+  }
+
+  /**
+   * Search across models, categories, and reviews
+   */
+  async search(query: string): Promise<DjangoAPIResponse<{
+    models: any[]
+    categories: any[]
+    reviews: any[]
+    query: string
+    total_results: number
+  }>> {
+    return this.makeRequest(`search/?q=${encodeURIComponent(query)}`)
   }
 
   /**
