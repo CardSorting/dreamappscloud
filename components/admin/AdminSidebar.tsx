@@ -18,6 +18,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
 interface AdminSidebarProps {
   // No longer need props - data comes from Django admin hook
 }
@@ -80,10 +81,14 @@ export default function AdminSidebar({}: AdminSidebarProps) {
 
   // Filter navigation based on user permissions
   const filteredNavigation = navigation.filter(item => {
-    if (!isAdmin) return false;
+    if (!isAdmin) {
+      return false;
+    }
 
     // Super users can access everything
-    if (isSuperUser) return true;
+    if (isSuperUser) {
+      return true;
+    }
 
     // Regular admin users have limited access
     const adminPermissions = [

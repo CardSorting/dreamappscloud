@@ -5,6 +5,7 @@ import { useSession } from '@/lib/useSession';
 import { Bell, LogOut, Search, User as UserIcon } from 'lucide-react';
 import { useState } from 'react';
 
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
 interface AdminHeaderProps {
   // No longer need props - data comes from Django admin hook
 }

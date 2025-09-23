@@ -16,6 +16,7 @@ import {
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
 interface AdminDashboardProps {
   // No longer need props - data comes from Django admin hook
 }
@@ -59,6 +60,20 @@ const quickActions = [
   },
 ];
 
+// Helper function to get activity color
+const getActivityColor = (type: string): string => {
+  switch (type) {
+    case 'user':
+      return 'bg-blue-500';
+    case 'model':
+      return 'bg-green-500';
+    case 'moderation':
+      return 'bg-yellow-500';
+    default:
+      return 'bg-purple-500';
+  }
+};
+
 export default function AdminDashboard({}: AdminDashboardProps) {
   const {
     user,
@@ -72,7 +87,15 @@ export default function AdminDashboard({}: AdminDashboardProps) {
   } = useDjangoAdmin();
 
   const [stats, setStats] = useState(defaultStats);
-  const [activities, setActivities] = useState<any[]>([]);
+  const [activities, setActivities] = useState<
+    Array<{
+      id: number;
+      type: 'user' | 'model' | 'moderation' | 'admin';
+      action: string;
+      user: string;
+      timestamp: string;
+    }>
+  >([]);
 
   useEffect(() => {
     if (isAdmin) {
@@ -102,7 +125,7 @@ export default function AdminDashboard({}: AdminDashboardProps) {
             Access Denied
           </h2>
           <p className='text-gray-600 dark:text-gray-400'>
-            You don't have admin access to view this dashboard.
+            You don&apos;t have admin access to view this dashboard.
           </p>
         </div>
       </div>
@@ -142,10 +165,13 @@ export default function AdminDashboard({}: AdminDashboardProps) {
       <div>
         <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
           Welcome back,{' '}
-          {user?.name?.split(' ')[0] || (user as any)?.username || 'Admin'}!
+          {user?.name?.split(' ')[0] ??
+            (user as { username?: string })?.username ??
+            'Admin'}
+          !
         </h1>
         <p className='text-gray-600 dark:text-gray-400 mt-1'>
-          Here's what's happening with your platform today.
+          Here&apos;s what&apos;s happening with your platform today.
         </p>
       </div>
 
@@ -284,18 +310,10 @@ export default function AdminDashboard({}: AdminDashboardProps) {
             </div>
             <div className='space-y-4'>
               {activities.length > 0 ? (
-                activities.map((activity: any) => (
+                activities.map(activity => (
                   <div key={activity.id} className='flex items-start space-x-3'>
                     <div
-                      className={`w-2 h-2 rounded-full mt-2 ${
-                        activity.type === 'user'
-                          ? 'bg-blue-500'
-                          : activity.type === 'model'
-                            ? 'bg-green-500'
-                            : activity.type === 'moderation'
-                              ? 'bg-yellow-500'
-                              : 'bg-purple-500'
-                      }`}
+                      className={`w-2 h-2 rounded-full mt-2 ${getActivityColor(activity.type)}`}
                     ></div>
                     <div className='flex-1 min-w-0'>
                       <p className='text-sm text-gray-900 dark:text-white'>

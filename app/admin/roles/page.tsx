@@ -1,26 +1,32 @@
-import { getCurrentSession } from '@/lib/auth'
-import { hasPermission, PERMISSIONS } from '@/lib/rbac'
-import RoleManagement from '@/components/admin/RoleManagement'
+import RoleManagement from '@/components/admin/RoleManagement';
+import {
+  checkDjangoAdminAccess,
+  convertDjangoUserToFrontendUser,
+} from '@/lib/djangoAuth';
 
 export default async function AdminRolesPage() {
-  const session = await getCurrentSession()
-  
-  if (!session?.user) {
-    return null // This should be handled by the layout
+  // Check Django admin access and get user info
+  const { user: currentUser, permissions } = await checkDjangoAdminAccess();
+
+  if (!currentUser) {
+    return (
+      <div className='flex items-center justify-center h-64'>
+        <div className='text-center'>
+          <h2 className='text-xl font-semibold text-gray-900 dark:text-white mb-2'>
+            Access Denied
+          </h2>
+          <p className='text-gray-600 dark:text-gray-400'>
+            You don&apos;t have admin access to manage roles.
+          </p>
+        </div>
+      </div>
+    );
   }
 
-  // Get user permissions for conditional rendering
-  const permissions = {
-    canCreateRoles: await hasPermission(session.user.id, PERMISSIONS.ROLES_CREATE),
-    canUpdateRoles: await hasPermission(session.user.id, PERMISSIONS.ROLES_UPDATE),
-    canDeleteRoles: await hasPermission(session.user.id, PERMISSIONS.ROLES_DELETE),
-    canManagePermissions: await hasPermission(session.user.id, PERMISSIONS.ROLES_MANAGE),
-  }
+  // Convert Django user to frontend User type
+  const frontendUser = convertDjangoUserToFrontendUser(currentUser);
 
   return (
-    <RoleManagement 
-      currentUser={session.user} 
-      permissions={permissions}
-    />
-  )
+    <RoleManagement currentUser={frontendUser} permissions={permissions} />
+  );
 }

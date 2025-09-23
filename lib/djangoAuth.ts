@@ -21,6 +21,10 @@ interface DjangoPermissions {
   canUpdateUsers: boolean;
   canDeleteUsers: boolean;
   canManageRoles: boolean;
+  canCreateRoles: boolean;
+  canUpdateRoles: boolean;
+  canDeleteRoles: boolean;
+  canManagePermissions: boolean;
 }
 
 /**
@@ -38,6 +42,10 @@ export async function checkDjangoAdminAccess(): Promise<{
     canUpdateUsers: false,
     canDeleteUsers: false,
     canManageRoles: false,
+    canCreateRoles: false,
+    canUpdateRoles: false,
+    canDeleteRoles: false,
+    canManagePermissions: false,
   };
 
   try {
@@ -113,6 +121,16 @@ export async function checkDjangoAdminAccess(): Promise<{
         canManageRoles:
           userPermissions.includes('roles:manage') ||
           userPermissions.includes('roles:create'),
+        canCreateRoles:
+          userPermissions.includes('roles:create') ||
+          userPermissions.includes('roles:manage'),
+        canUpdateRoles:
+          userPermissions.includes('roles:update') ||
+          userPermissions.includes('roles:manage'),
+        canDeleteRoles:
+          userPermissions.includes('roles:delete') ||
+          userPermissions.includes('roles:manage'),
+        canManagePermissions: userPermissions.includes('roles:manage'),
       };
     }
 
@@ -140,6 +158,12 @@ export async function checkDjangoPermission(
       return permissions.canDeleteUsers;
     case 'roles:manage':
       return permissions.canManageRoles;
+    case 'roles:create':
+      return permissions.canCreateRoles;
+    case 'roles:update':
+      return permissions.canUpdateRoles;
+    case 'roles:delete':
+      return permissions.canDeleteRoles;
     default:
       return false;
   }

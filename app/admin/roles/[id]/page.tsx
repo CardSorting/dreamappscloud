@@ -1,37 +1,24 @@
-import { getCurrentSession } from '@/lib/auth'
-import { hasPermission, PERMISSIONS } from '@/lib/rbac'
-import { redirect } from 'next/navigation'
-import RoleDetails from '@/components/admin/RoleDetails'
+import RoleDetails from '@/components/admin/RoleDetails';
+import { checkDjangoAdminAccess } from '@/lib/djangoAuth';
+import { redirect } from 'next/navigation';
 
 export default async function RoleDetailsPage({
   params,
 }: {
-  params: { id: string }
+  params: { id: string };
 }) {
-  const session = await getCurrentSession()
-  
-  if (!session?.user) {
-    return null // This should be handled by the layout
+  // Check Django admin access and get user info
+  const { user: currentUser, permissions } = await checkDjangoAdminAccess();
+
+  if (!currentUser) {
+    redirect('/admin/roles');
   }
 
-  // Check if user can read roles
-  const canReadRoles = await hasPermission(session.user.id, PERMISSIONS.ROLES_READ)
-  if (!canReadRoles) {
-    redirect('/admin/roles')
+  // Check if user can read roles (basic admin access check)
+  // Note: We'll add a specific 'roles:read' permission check if needed
+  if (!currentUser.is_staff) {
+    redirect('/admin/roles');
   }
 
-  // Get user permissions for conditional rendering
-  const permissions = {
-    canCreateRoles: await hasPermission(session.user.id, PERMISSIONS.ROLES_CREATE),
-    canUpdateRoles: await hasPermission(session.user.id, PERMISSIONS.ROLES_UPDATE),
-    canDeleteRoles: await hasPermission(session.user.id, PERMISSIONS.ROLES_DELETE),
-    canManagePermissions: await hasPermission(session.user.id, PERMISSIONS.ROLES_MANAGE),
-  }
-
-  return (
-    <RoleDetails 
-      roleId={params.id}
-      permissions={permissions}
-    />
-  )
+  return <RoleDetails roleId={params.id} permissions={permissions} />;
 }
