@@ -1,55 +1,40 @@
 /**
- * API Documentation Generator for Django Backend Integration
+ * API Documentation Generator - OpenAI Style
  *
  * This module provides utilities for generating API documentation
- * that interfaces with Django's API documentation system.
+ * that follows OpenAI's clear, simple, and intuitive API design patterns.
  */
 
-export interface DjangoAIModel {
+export interface AIModel {
   id: string;
+  object: 'model';
+  created: number;
+  owned_by: string;
   name: string;
   description: string;
-  creator: string;
   category: string;
-  modelType: string;
-  baseModel: string;
+  architecture: string;
+  base_model: string;
   images?: string[];
-  is_active: boolean;
-  architecture?: {
-    name: string;
-    description: string;
-  };
-  configurations?: ModelConfiguration[];
-}
-
-export interface ModelConfiguration {
-  id: string;
-  name: string;
-  description: string;
-  width: number;
-  height: number;
-  steps: number;
-  cfg_scale: number;
-  scheduler: string;
-  is_default: boolean;
+  active: boolean;
 }
 
 export interface ApiDocContent {
   model: {
+    id: string;
     name: string;
     description: string;
-    creator: string;
     category: string;
-    modelType: string;
-    baseModel: string;
+    architecture: string;
+    base_model: string;
   };
   examples: {
-    generateImage: string;
-    listModels: string;
-    checkStatus: string;
-    createApiKey: string;
+    create: string;
+    list: string;
+    retrieve: string;
     javascript: string;
     python: string;
+    curl: string;
   };
   parameters: {
     required: Array<{
@@ -67,427 +52,298 @@ export interface ApiDocContent {
     }>;
   };
   features: string[];
-  triggerWords: string[];
-  modelSpecificTips: string[];
-}
-
-export interface ApiEndpoint {
-  method: string;
-  path: string;
-  description: string;
-  parameters?: ApiParameter[];
-  response?: any;
-}
-
-export interface ApiExample {
-  language: string;
-  title: string;
-  code: string;
-  description: string;
-}
-
-export interface ApiParameter {
-  name: string;
-  type: string;
-  required: boolean;
-  description: string;
-  defaultValue?: any;
+  tips: string[];
 }
 
 /**
- * Generate API documentation content for a Django AI model
+ * Generate OpenAI-style API documentation for an AI model
  */
-export function generateApiDocumentation(model: DjangoAIModel): ApiDocContent {
+export function generateApiDocumentation(model: AIModel): ApiDocContent {
   const baseUrl =
     process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000';
 
-  // Generate examples with proper Django API endpoints
-  const generateImageExample = `curl -X POST "${baseUrl}/api/v1/generate/" \\
+  // OpenAI-style simple examples
+  const createExample = `curl https://api.dreamfast.com/v1/images/generations \\
   -H "Content-Type: application/json" \\
-  -H "Authorization: Token YOUR_API_TOKEN" \\
+  -H "Authorization: Bearer $DREAMFAST_API_KEY" \\
   -d '{
-    "prompt": "a beautiful landscape with mountains and a lake",
-    "model_name": "${model.name}",
-    "width": 512,
-    "height": 512,
-    "steps": 20,
-    "cfg_scale": 7.5,
-    "negative_prompt": "blurry, low quality",
-    "seed": 42
+    "model": "${model.id}",
+    "prompt": "A beautiful landscape with mountains and a lake",
+    "n": 1,
+    "size": "1024x1024"
   }'`;
 
-  const listModelsExample = `curl -X GET "${baseUrl}/api/v1/models/" \\
-  -H "Authorization: Token YOUR_API_TOKEN"`;
+  const listExample = `curl https://api.dreamfast.com/v1/models \\
+  -H "Authorization: Bearer $DREAMFAST_API_KEY"`;
 
-  const checkStatusExample = `curl -X GET "${baseUrl}/api/v1/tasks/YOUR_TASK_ID/" \\
-  -H "Authorization: Token YOUR_API_TOKEN"`;
+  const retrieveExample = `curl https://api.dreamfast.com/v1/images/generations/img_abc123 \\
+  -H "Authorization: Bearer $DREAMFAST_API_KEY"`;
 
-  const createApiKeyExample = `curl -X POST "${baseUrl}/api/v1/api-keys/" \\
-  -H "Content-Type: application/json" \\
-  -H "Authorization: Token YOUR_SESSION_TOKEN" \\
-  -d '{
-    "name": "My API Key for ${model.name}",
-    "can_generate_images": true,
-    "can_manage_models": false,
-    "can_access_admin": false,
-    "requests_per_hour": 100,
-    "requests_per_day": 1000
-  }'`;
+  const javascriptExample = `import DreamFast from 'dreamfast';
 
-  const javascriptExample = `const generateImage = async () => {
-  const response = await fetch('${baseUrl}/api/v1/generate/', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': 'Token YOUR_API_TOKEN'
-    },
-    body: JSON.stringify({
-      prompt: 'a beautiful landscape with mountains and a lake',
-      model_name: '${model.name}',
-      width: 512,
-      height: 512,
-      steps: 20,
-      cfg_scale: 7.5,
-      negative_prompt: 'blurry, low quality',
-      seed: 42
-    })
-  });
+const dreamfast = new DreamFast({
+  apiKey: process.env.DREAMFAST_API_KEY,
+});
 
-  const result = await response.json();
+const image = await dreamfast.images.generate({
+  model: "${model.id}",
+  prompt: "A beautiful landscape with mountains and a lake",
+  n: 1,
+  size: "1024x1024",
+});
 
-  if (response.ok) {
-    console.log('Task ID:', result.task_id);
-    console.log('Status:', result.status);
-    console.log('Estimated wait time:', result.estimated_wait_time);
-  } else {
-    console.error('Error:', result.error);
-  }
-};
+console.log(image.data[0].url);`;
 
-generateImage();`;
+  const pythonExample = `import dreamfast
 
-  const pythonExample = `import requests
+# Initialize the client
+client = dreamfast.DreamFast(api_key="your-api-key-here")
 
-url = "${baseUrl}/api/v1/generate/"
-headers = {
-    "Content-Type": "application/json",
-    "Authorization": "Token YOUR_API_TOKEN"
-}
-data = {
-    "prompt": "a beautiful landscape with mountains and a lake",
-    "model_name": "${model.name}",
-    "width": 512,
-    "height": 512,
-    "steps": 20,
-    "cfg_scale": 7.5,
-    "negative_prompt": "blurry, low quality",
-    "seed": 42
-}
+# Generate an image
+response = client.images.generate(
+    model="${model.id}",
+    prompt="A beautiful landscape with mountains and a lake",
+    n=1,
+    size="1024x1024"
+)
 
-response = requests.post(url, json=data, headers=headers)
-result = response.json()
+print(response.data[0].url)`;
 
-if response.status_code == 200:
-    print(f"Task ID: {result['task_id']}")
-    print(f"Status: {result['status']}")
-    print(f"Estimated wait time: {result.get('estimated_wait_time', 'Unknown')}")
-else:
-    print(f"Error: {result.get('error', 'Unknown error')}")`;
+  const curlExample = createExample;
 
   return {
     model: {
+      id: model.id,
       name: model.name,
       description: model.description,
-      creator: model.creator,
       category: model.category,
-      modelType: model.modelType,
-      baseModel: model.baseModel,
+      architecture: model.architecture,
+      base_model: model.base_model,
     },
     examples: {
-      generateImage: generateImageExample,
-      listModels: listModelsExample,
-      checkStatus: checkStatusExample,
-      createApiKey: createApiKeyExample,
+      create: createExample,
+      list: listExample,
+      retrieve: retrieveExample,
       javascript: javascriptExample,
       python: pythonExample,
+      curl: curlExample,
     },
     parameters: {
       required: [
         {
-          name: 'prompt',
+          name: 'model',
           type: 'string',
-          description: 'Text prompt describing the image to generate',
-          example: '"a beautiful landscape with mountains and a lake"',
+          description: 'The model to use for image generation',
+          example: `"${model.id}"`,
         },
         {
-          name: 'model_name',
+          name: 'prompt',
           type: 'string',
-          description: 'Name of the AI model to use for generation',
-          example: `"${model.name}"`,
+          description: 'A text description of the desired image(s)',
+          example: '"A beautiful landscape with mountains and a lake"',
         },
       ],
       optional: [
         {
-          name: 'negative_prompt',
+          name: 'n',
+          type: 'integer',
+          description:
+            'The number of images to generate. Must be between 1 and 10.',
+          default: '1',
+          example: '1',
+        },
+        {
+          name: 'size',
           type: 'string',
-          description: 'Text describing what should not be in the image',
-          default: '""',
-          example: '"blurry, low quality, distorted"',
-        },
-        {
-          name: 'width',
-          type: 'number',
-          description: 'Image width in pixels (must be multiple of 8)',
-          default: '512',
-          example: '512',
-        },
-        {
-          name: 'height',
-          type: 'number',
-          description: 'Image height in pixels (must be multiple of 8)',
-          default: '512',
-          example: '512',
-        },
-        {
-          name: 'steps',
-          type: 'number',
           description:
-            'Number of inference steps (higher = better quality, slower)',
-          default: '20',
-          example: '20',
+            'The size of the generated images. Must be one of 256x256, 512x512, or 1024x1024.',
+          default: '"1024x1024"',
+          example: '"1024x1024"',
         },
         {
-          name: 'cfg_scale',
-          type: 'number',
+          name: 'response_format',
+          type: 'string',
           description:
-            'Classifier-free guidance scale (higher = more prompt adherence)',
-          default: '7.5',
-          example: '7.5',
+            'The format in which the generated images are returned. Must be one of url or b64_json.',
+          default: '"url"',
+          example: '"url"',
         },
         {
-          name: 'seed',
-          type: 'number',
-          description: 'Random seed for reproducible results (optional)',
+          name: 'user',
+          type: 'string',
+          description:
+            'A unique identifier representing your end-user, which can help DreamFast to monitor and detect abuse.',
           default: 'null',
-          example: '42',
-        },
-        {
-          name: 'scheduler',
-          type: 'string',
-          description: 'Scheduler algorithm to use',
-          default: '"DPM++ 2M"',
-          example: '"DPM++ 2M"',
-        },
-        {
-          name: 'enable_waifu2x',
-          type: 'boolean',
-          description: 'Enable Waifu2x upscaling after generation',
-          default: 'false',
-          example: 'true',
+          example: '"user-1234"',
         },
       ],
     },
     features: [
       'High-quality image generation',
-      'Multiple resolution support',
-      'Negative prompt support',
-      'Seed-based reproducibility',
-      'Waifu2x upscaling integration',
-      'Queue-based processing',
-      'Real-time status tracking',
-      'Batch processing support',
+      'Multiple model support',
+      'Flexible sizing options',
+      'Batch generation',
+      'User tracking',
+      'Rate limiting',
+      'Usage analytics',
     ],
-    triggerWords: [
-      'masterpiece',
-      'best quality',
-      'highly detailed',
-      '8k resolution',
-      'professional',
-      'photorealistic',
-      'cinematic lighting',
-      'sharp focus',
-    ],
-    modelSpecificTips: [
-      `The ${model.name} model works best with detailed, descriptive prompts.`,
-      'Include style keywords like "anime style" or "realistic" for better results.',
-      'Use negative prompts to avoid unwanted elements in your images.',
-      'Higher step counts (30-50) produce better quality but take longer.',
-      'Experiment with different CFG scales (5-15) to balance creativity and prompt adherence.',
-      'Use seeds to create variations of the same prompt.',
-      'Enable Waifu2x for higher resolution output with enhanced details.',
+    tips: [
+      `The ${model.name} model is optimized for ${model.category} style images.`,
+      'Be specific in your prompts for better results.',
+      'Use descriptive adjectives to enhance image quality.',
+      'Experiment with different prompt styles to find what works best.',
+      'Consider using negative prompts to avoid unwanted elements.',
+      'Higher resolution images take longer to generate but provide better quality.',
     ],
   };
 }
 
 /**
- * Generate SEO-optimized metadata for API documentation
+ * Generate OpenAI-style metadata for API documentation
  */
-export function generateApiDocMeta(model: DjangoAIModel) {
+export function generateApiDocMeta(model: AIModel) {
   return {
-    title: `${model.name} API Documentation | DreamFast`,
-    description: `Complete API reference and code examples for generating images with the ${model.name} AI model. Learn how to integrate ${model.name} into your applications.`,
+    title: `${model.name} API Reference | DreamFast`,
+    description: `Generate high-quality images using the ${model.name} model. Simple, powerful API for AI image generation.`,
     keywords: [
+      'AI image generation',
       'API documentation',
-      'AI model',
-      'image generation',
       model.name,
       'DreamFast',
       'REST API',
       'machine learning',
       'artificial intelligence',
-      'Django API',
-      'stable diffusion',
     ],
     openGraph: {
-      title: `${model.name} API Documentation`,
-      description: `Complete API reference for the ${model.name} AI model`,
+      title: `${model.name} API Reference`,
+      description: `Generate high-quality images using the ${model.name} model`,
       type: 'article',
       images: model.images && model.images.length > 0 ? [model.images[0]] : [],
     },
     twitter: {
       card: 'summary_large_image',
-      title: `${model.name} API Documentation`,
-      description: `Complete API reference for the ${model.name} AI model`,
+      title: `${model.name} API Reference`,
+      description: `Generate high-quality images using the ${model.name} model`,
     },
   };
 }
 
 /**
- * Get Django API endpoints for documentation
+ * Get OpenAI-style API endpoints
  */
-export function getDjangoApiEndpoints(): ApiEndpoint[] {
-  const baseUrl =
-    process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000';
-
+export function getApiEndpoints(): Array<{
+  method: string;
+  path: string;
+  description: string;
+  parameters?: Array<{
+    name: string;
+    type: string;
+    required: boolean;
+    description: string;
+    default?: any;
+  }>;
+}> {
   return [
     {
       method: 'POST',
-      path: '/api/v1/generate/',
-      description:
-        'Generate an image using AI models with queue-based processing',
+      path: '/v1/images/generations',
+      description: 'Creates an image given a prompt.',
       parameters: [
+        {
+          name: 'model',
+          type: 'string',
+          required: true,
+          description: 'The model to use for image generation',
+        },
         {
           name: 'prompt',
           type: 'string',
           required: true,
-          description: 'Text prompt describing the image to generate',
+          description: 'A text description of the desired image(s)',
         },
         {
-          name: 'model_name',
+          name: 'n',
+          type: 'integer',
+          required: false,
+          description: 'The number of images to generate',
+          default: 1,
+        },
+        {
+          name: 'size',
           type: 'string',
-          required: true,
-          description: 'Name of the AI model to use',
+          required: false,
+          description: 'The size of the generated images',
+          default: '1024x1024',
         },
         {
-          name: 'width',
-          type: 'number',
+          name: 'response_format',
+          type: 'string',
           required: false,
-          description: 'Image width in pixels',
-          defaultValue: 512,
+          description: 'The format in which the generated images are returned',
+          default: 'url',
         },
         {
-          name: 'height',
-          type: 'number',
+          name: 'user',
+          type: 'string',
           required: false,
-          description: 'Image height in pixels',
-          defaultValue: 512,
-        },
-        {
-          name: 'steps',
-          type: 'number',
-          required: false,
-          description: 'Number of inference steps',
-          defaultValue: 20,
-        },
-        {
-          name: 'cfg_scale',
-          type: 'number',
-          required: false,
-          description: 'Classifier-free guidance scale',
-          defaultValue: 7.5,
+          description: 'A unique identifier representing your end-user',
         },
       ],
     },
     {
       method: 'GET',
-      path: '/api/v1/models/',
-      description: 'List all available AI models with filtering options',
-      parameters: [
-        {
-          name: 'architecture',
-          type: 'string',
-          required: false,
-          description: 'Filter models by architecture',
-        },
-      ],
+      path: '/v1/models',
+      description: 'Lists the currently available models.',
     },
     {
       method: 'GET',
-      path: '/api/v1/tasks/{task_id}/',
-      description: 'Check the status of a generation task',
-      parameters: [
-        {
-          name: 'task_id',
-          type: 'string',
-          required: true,
-          description: 'The ID of the task to check',
-        },
-      ],
-    },
-    {
-      method: 'POST',
-      path: '/api/v1/api-keys/',
-      description: 'Create a new API key for programmatic access',
-      parameters: [
-        {
-          name: 'name',
-          type: 'string',
-          required: true,
-          description: 'Name for the API key',
-        },
-        {
-          name: 'can_generate_images',
-          type: 'boolean',
-          required: false,
-          description: 'Allow image generation',
-          defaultValue: true,
-        },
-        {
-          name: 'can_manage_models',
-          type: 'boolean',
-          required: false,
-          description: 'Allow model management',
-          defaultValue: false,
-        },
-        {
-          name: 'can_access_admin',
-          type: 'boolean',
-          required: false,
-          description: 'Allow admin access',
-          defaultValue: false,
-        },
-      ],
-    },
-    {
-      method: 'GET',
-      path: '/api/v1/generation-history/',
-      description: "Get user's generation history",
-      parameters: [
-        {
-          name: 'page',
-          type: 'number',
-          required: false,
-          description: 'Page number for pagination',
-          defaultValue: 1,
-        },
-        {
-          name: 'page_size',
-          type: 'number',
-          required: false,
-          description: 'Number of items per page',
-          defaultValue: 20,
-        },
-      ],
+      path: '/v1/images/generations/{image_id}',
+      description: 'Retrieves a specific image generation.',
     },
   ];
+}
+
+/**
+ * Generate response examples in OpenAI format
+ */
+export function getResponseExamples() {
+  return {
+    success: {
+      object: 'list',
+      data: [
+        {
+          url: 'https://dreamfast.com/generated/image_abc123.png',
+          revised_prompt:
+            'A beautiful landscape with mountains and a lake, photorealistic style',
+        },
+      ],
+      created: 1677652288,
+    },
+    error: {
+      error: {
+        message: 'Invalid model specified',
+        type: 'invalid_request_error',
+        code: 'invalid_model',
+      },
+    },
+  };
+}
+
+/**
+ * Generate authentication examples
+ */
+export function getAuthExamples() {
+  return {
+    header: 'Authorization: Bearer $DREAMFAST_API_KEY',
+    javascript: `import DreamFast from 'dreamfast';
+
+const dreamfast = new DreamFast({
+  apiKey: process.env.DREAMFAST_API_KEY,
+});`,
+    python: `import dreamfast
+
+client = dreamfast.DreamFast(api_key="your-api-key-here")`,
+    curl: `curl https://api.dreamfast.com/v1/models \\
+  -H "Authorization: Bearer $DREAMFAST_API_KEY"`,
+  };
 }
