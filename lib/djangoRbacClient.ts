@@ -16,8 +16,8 @@ export interface DjangoRole {
   name: string
   description: string
   is_system: boolean
-  color: string
-  icon: string
+  color?: string
+  icon?: string
   user_count: number
   permission_count: number
   permissions: DjangoPermission[]
@@ -57,6 +57,7 @@ export interface DjangoUserRole {
   assigned_at: string
   expires_at?: string
   assigned_by?: string
+  roleName?: string  // For compatibility with existing code
 }
 
 export interface DjangoAuditLog {
@@ -93,7 +94,9 @@ export interface DjangoApiResponse<T> {
 }
 
 export interface DjangoPaginationResponse<T> {
-  [key: string]: T[]
+  users?: T[]
+  roles?: T[]
+  audit_logs?: T[]
   pagination: {
     page: number
     limit: number

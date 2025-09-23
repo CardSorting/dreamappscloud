@@ -155,12 +155,12 @@ export default function RoleManagement({ currentUser, permissions }: RoleManagem
             <div className="flex items-start justify-between mb-4">
               <div className="flex items-center space-x-3">
                 <div className={`p-2 rounded-lg ${
-                  role.isSystem 
+                  role.is_system 
                     ? 'bg-orange-100 dark:bg-orange-900/20' 
                     : 'bg-blue-100 dark:bg-blue-900/20'
                 }`}>
                   <Shield className={`w-5 h-5 ${
-                    role.isSystem 
+                    role.is_system 
                       ? 'text-orange-600 dark:text-orange-400' 
                       : 'text-blue-600 dark:text-blue-400'
                   }`} />
@@ -169,14 +169,14 @@ export default function RoleManagement({ currentUser, permissions }: RoleManagem
                   <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
                     {role.name}
                   </h3>
-                  {role.isSystem && (
+                  {role.is_system && (
                     <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-orange-100 dark:bg-orange-900/20 text-orange-800 dark:text-orange-300">
                       System Role
                     </span>
                   )}
                 </div>
               </div>
-              {!role.isSystem && (
+              {!role.is_system && (
                 <div className="flex items-center space-x-1">
                   {permissions.canUpdateRoles && (
                     <Button
@@ -188,7 +188,7 @@ export default function RoleManagement({ currentUser, permissions }: RoleManagem
                       <Edit className="w-4 h-4" />
                     </Button>
                   )}
-                  {permissions.canDeleteRoles && role.userCount === 0 && (
+                  {permissions.canDeleteRoles && role.user_count === 0 && (
                     <Button
                       variant="ghost"
                       size="sm"

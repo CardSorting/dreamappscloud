@@ -67,7 +67,7 @@ export default function UserManagement({ currentUser, permissions }: UserManagem
       })
 
       if (response.success && response.data) {
-        setUsers(response.data.users)
+        setUsers(response.data.users || [])
         setTotalPages(response.data.pagination.pages)
         setTotalUsers(response.data.pagination.total)
       } else {
@@ -263,7 +263,7 @@ export default function UserManagement({ currentUser, permissions }: UserManagem
                       <span className="text-sm text-gray-900 dark:text-white">
                         {user.rolesCount > 0 ? (
                           <span>
-                            {user.roles[0]?.roleName}
+                            {user.roles[0]?.name}
                             {user.rolesCount > 1 && (
                               <span className="text-gray-500"> +{user.rolesCount - 1}</span>
                             )}
@@ -278,7 +278,7 @@ export default function UserManagement({ currentUser, permissions }: UserManagem
                     <div className="flex items-center">
                       <Calendar className="w-4 h-4 mr-2 text-gray-400" />
                       <span className="text-sm text-gray-900 dark:text-white">
-                        {formatDate(user.roles[0]?.assignedAt || new Date())}
+                        {formatDate(user.roles[0]?.assigned_at || new Date())}
                       </span>
                     </div>
                   </td>
