@@ -99,9 +99,7 @@ export async function POST(
       );
     }
 
-    console.warn(
-      `🔐 Attempting Django user registration for: ${username} (${email})`
-    );
+    console.warn(`🔐 Attempting user registration for: ${username} (${email})`);
 
     // Register user with Django backend
     const djangoUrl =

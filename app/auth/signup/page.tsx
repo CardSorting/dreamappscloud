@@ -487,8 +487,8 @@ export default function SignUpPage() {
                   Secure Registration
                 </h3>
                 <p className='text-sm text-green-800'>
-                  Your account is protected with Django's secure authentication
-                  system. All data is encrypted and stored safely.
+                  Your account is protected with secure authentication system.
+                  All data is encrypted and stored safely.
                 </p>
               </div>
             </div>

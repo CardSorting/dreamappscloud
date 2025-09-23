@@ -71,6 +71,8 @@ export async function POST(
 
     // Get session cookies from Django response
     const setCookieHeader = authResponse.headers.get('set-cookie');
+    console.warn(`🍪 Django set-cookie header: ${setCookieHeader}`);
+
     if (!setCookieHeader) {
       console.warn(
         `❌ No session cookie received from Django for user: ${username}`
@@ -84,14 +86,35 @@ export async function POST(
       );
     }
 
+    // Extract sessionid from the cookie header
+    const sessionIdMatch = setCookieHeader.match(/sessionid=([^;]+)/);
+    if (!sessionIdMatch) {
+      console.warn(
+        `❌ No sessionid found in Django response for user: ${username}`
+      );
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Failed to create session',
+        },
+        { status: 500 }
+      );
+    }
+
+    const sessionId = sessionIdMatch[1];
+    const sessionCookie = `sessionid=${sessionId}`;
+    console.warn(`🍪 Using session cookie: ${sessionCookie}`);
+
     // Get user details using the session
     const userResponse = await fetch(`${djangoUrl}/api/v1/user/`, {
       method: 'GET',
       headers: {
-        Cookie: setCookieHeader,
+        Cookie: sessionCookie,
         'Content-Type': 'application/json',
       },
     });
+
+    console.warn(`👤 User response status: ${userResponse.status}`);
 
     if (!userResponse.ok) {
       console.warn(`❌ Failed to get user details for: ${username}`);
@@ -126,7 +149,7 @@ export async function POST(
     });
 
     // Set Django session cookie in the response
-    response.headers.set('Set-Cookie', setCookieHeader);
+    response.headers.set('Set-Cookie', sessionCookie);
 
     return response;
   } catch (error) {
@@ -165,11 +188,26 @@ export async function GET(
     const djangoUrl =
       process.env.NEXT_PUBLIC_DJANGO_API_URL ?? 'http://localhost:8000';
 
+    // Extract sessionid from the cookie header
+    const sessionIdMatch = sessionCookie.match(/sessionid=([^;]+)/);
+    if (!sessionIdMatch) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Invalid session cookie',
+        },
+        { status: 401 }
+      );
+    }
+
+    const sessionId = sessionIdMatch[1];
+    const cleanSessionCookie = `sessionid=${sessionId}`;
+
     // Verify session with Django backend
     const userResponse = await fetch(`${djangoUrl}/api/v1/user/`, {
       method: 'GET',
       headers: {
-        Cookie: sessionCookie,
+        Cookie: cleanSessionCookie,
         'Content-Type': 'application/json',
       },
     });
@@ -235,14 +273,21 @@ export async function DELETE(
     const djangoUrl =
       process.env.NEXT_PUBLIC_DJANGO_API_URL ?? 'http://localhost:8000';
 
-    // Sign out from Django backend
-    await fetch(`${djangoUrl}/api/v1/auth/logout/`, {
-      method: 'POST',
-      headers: {
-        Cookie: sessionCookie,
-        'Content-Type': 'application/json',
-      },
-    });
+    // Extract sessionid from the cookie header
+    const sessionIdMatch = sessionCookie.match(/sessionid=([^;]+)/);
+    if (sessionIdMatch) {
+      const sessionId = sessionIdMatch[1];
+      const cleanSessionCookie = `sessionid=${sessionId}`;
+
+      // Sign out from Django backend
+      await fetch(`${djangoUrl}/api/v1/auth/logout/`, {
+        method: 'POST',
+        headers: {
+          Cookie: cleanSessionCookie,
+          'Content-Type': 'application/json',
+        },
+      });
+    }
 
     // Create response
     const response = NextResponse.json({
