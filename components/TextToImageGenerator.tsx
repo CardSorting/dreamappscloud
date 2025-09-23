@@ -2,6 +2,7 @@
 
 import CachedImage from '@/components/CachedImage';
 import { getAllImages, parseModelImages } from '@/lib/types';
+import { useSession } from '@/lib/useSession';
 import {
   ChevronDown,
   Download,
@@ -14,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
@@ -95,6 +97,7 @@ const samplingMethods = [
 ];
 
 export default function TextToImageGenerator() {
+  const { session, status } = useSession();
   const searchParams = useSearchParams();
   const [prompt, setPrompt] = useState('');
   const [negativePrompt, setNegativePrompt] = useState('');
@@ -273,8 +276,70 @@ export default function TextToImageGenerator() {
     setHeight(ratio.height);
   };
 
+  const renderGenerateButton = () => {
+    if (status === 'loading') {
+      return (
+        <div className='w-full py-4 px-6 rounded-lg bg-gray-100 flex items-center justify-center space-x-2 mb-8'>
+          <Loader2 className='w-5 h-5 animate-spin text-gray-500' />
+          <span className='text-gray-500'>Loading...</span>
+        </div>
+      );
+    }
+
+    if (!session) {
+      return (
+        <div className='w-full py-4 px-6 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-white mb-8'>
+          <div className='text-center'>
+            <p className='font-medium mb-2'>
+              Sign in required to generate images
+            </p>
+            <p className='text-sm opacity-90 mb-3'>
+              Create an account or sign in to start generating AI art
+            </p>
+            <Link
+              href='/auth/signin'
+              className='inline-block bg-white text-amber-600 px-4 py-2 rounded-lg font-medium hover:bg-gray-50 transition-colors'
+            >
+              Sign In
+            </Link>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <button
+        onClick={handleGenerate}
+        disabled={!prompt.trim() || isGenerating}
+        className={`w-full py-4 px-6 rounded-lg font-medium text-white transition-all flex items-center justify-center space-x-2 mb-8 ${
+          !prompt.trim() || isGenerating
+            ? 'bg-gray-400 cursor-not-allowed'
+            : 'bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700'
+        }`}
+      >
+        {isGenerating ? (
+          <>
+            <Loader2 className='w-5 h-5 animate-spin' />
+            <span>Generating...</span>
+          </>
+        ) : (
+          <>
+            <Wand2 className='w-5 h-5' />
+            <span>Generate</span>
+          </>
+        )}
+      </button>
+    );
+  };
+
   const handleGenerate = async () => {
     if (!prompt.trim()) {
+      return;
+    }
+
+    if (!session) {
+      // This should not happen due to UI state, but add as safety check
+      console.warn('Attempted to generate image without authentication');
       return;
     }
 
@@ -810,27 +875,7 @@ export default function TextToImageGenerator() {
           </div>
 
           {/* Generate Button */}
-          <button
-            onClick={handleGenerate}
-            disabled={!prompt.trim() || isGenerating}
-            className={`w-full py-4 px-6 rounded-lg font-medium text-white transition-all flex items-center justify-center space-x-2 mb-8 ${
-              !prompt.trim() || isGenerating
-                ? 'bg-gray-400 cursor-not-allowed'
-                : 'bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700'
-            }`}
-          >
-            {isGenerating ? (
-              <>
-                <Loader2 className='w-5 h-5 animate-spin' />
-                <span>Generating...</span>
-              </>
-            ) : (
-              <>
-                <Wand2 className='w-5 h-5' />
-                <span>Generate</span>
-              </>
-            )}
-          </button>
+          {renderGenerateButton()}
 
           {/* Generated Images Gallery */}
           <div>
