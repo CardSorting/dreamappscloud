@@ -277,6 +277,9 @@ export default function TextToImageGenerator() {
   };
 
   const renderGenerateButton = () => {
+    // Debug session state
+    console.warn('Session Debug:', { status, session, hasSession: !!session });
+
     if (status === 'loading') {
       return (
         <div className='w-full py-4 px-6 rounded-lg bg-gray-100 flex items-center justify-center space-x-2 mb-8'>
@@ -296,6 +299,7 @@ export default function TextToImageGenerator() {
             <p className='text-sm opacity-90 mb-3'>
               Create an account or sign in to start generating AI art
             </p>
+            <p className='text-xs opacity-75 mb-2'>Status: {status}</p>
             <Link
               href='/auth/signin'
               className='inline-block bg-white text-amber-600 px-4 py-2 rounded-lg font-medium hover:bg-gray-50 transition-colors'
@@ -346,31 +350,28 @@ export default function TextToImageGenerator() {
     setIsGenerating(true);
 
     try {
-      // Generate image using Django backend
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_DJANGO_API_URL ?? 'http://localhost:8000'}/api/generate/`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          credentials: 'include', // Include Django session cookies for authentication
-          body: JSON.stringify({
-            prompt,
-            negativePrompt,
-            model: selectedModel, // Pass the model ID directly for hot switching
-            width,
-            height,
-            samplingMethod,
-            samplingSteps,
-            cfgScale,
-            seed: seed ?? undefined,
-            isPublic: true,
-            useQueue: true, // Use the queue system
-            priority: 2, // Normal priority
-          }),
-        }
-      );
+      // Generate image using Next.js API route (which proxies to Django backend)
+      const response = await fetch('/api/generate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include', // Include Django session cookies for authentication
+        body: JSON.stringify({
+          prompt,
+          negativePrompt,
+          model: selectedModel, // Pass the model ID directly for hot switching
+          width,
+          height,
+          samplingMethod,
+          samplingSteps,
+          cfgScale,
+          seed: seed ?? undefined,
+          isPublic: true,
+          useQueue: true, // Use the queue system
+          priority: 2, // Normal priority
+        }),
+      });
 
       if (!response.ok) {
         let errorMessage = 'Failed to generate image';

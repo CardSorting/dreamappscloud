@@ -1,10 +1,10 @@
 'use client';
 
-import { Session } from './auth';
-import { useDjangoSession } from './djangoSession';
+import { useDjangoSessionContext } from '@/components/SessionProvider';
+import type { Session } from './auth';
 
 export function useSession() {
-  const djangoSession = useDjangoSession();
+  const djangoSession = useDjangoSessionContext();
 
   // Transform Django session to match our existing interface
   const transformedSession: Session | null = djangoSession.session
