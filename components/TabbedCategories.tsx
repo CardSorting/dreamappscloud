@@ -1,5 +1,6 @@
 'use client';
 
+import { DjangoAIModel, DjangoCategory } from '@/lib/djangoSchema';
 import Link from 'next/link';
 import { useState } from 'react';
 import FeaturedAppsCarousel from './FeaturedAppsCarousel';
@@ -45,7 +46,7 @@ export default function TabbedCategories({
                 <div className='text-left'>
                   <div className='font-semibold'>{category.name}</div>
                   <div className='text-xs text-gray-400'>
-                    {category.appCount.toLocaleString()} apps
+                    {category.app_count.toLocaleString()} apps
                   </div>
                 </div>
                 {activeTab === index && (
@@ -71,7 +72,7 @@ export default function TabbedCategories({
                       {activeCategory.name}
                     </h2>
                     <p className='text-gray-600 mt-1'>
-                      {activeCategory.appCount.toLocaleString()} apps available
+                      {activeCategory.app_count.toLocaleString()} apps available
                     </p>
                   </div>
                 </div>
@@ -89,10 +90,10 @@ export default function TabbedCategories({
             </div>
 
             {/* Featured Apps Carousel */}
-            {activeCategory.featuredApps &&
-            activeCategory.featuredApps.length > 0 ? (
+            {activeCategory.featured_apps &&
+            activeCategory.featured_apps.length > 0 ? (
               <FeaturedAppsCarousel
-                apps={activeCategory.featuredApps}
+                apps={activeCategory.featured_apps}
                 categoryName={activeCategory.name}
                 categoryId={activeCategory.id}
               />
@@ -154,7 +155,7 @@ export default function TabbedCategories({
                       Total Apps
                     </p>
                     <p className='text-2xl font-bold text-gray-900'>
-                      {activeCategory.appCount.toLocaleString()}
+                      {activeCategory.app_count.toLocaleString()}
                     </p>
                   </div>
                 </div>
@@ -184,7 +185,7 @@ export default function TabbedCategories({
                       Featured Apps
                     </p>
                     <p className='text-2xl font-bold text-gray-900'>
-                      {activeCategory.featuredApps?.length || 0}
+                      {activeCategory.featured_apps?.length || 0}
                     </p>
                   </div>
                 </div>

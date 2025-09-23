@@ -1,238 +1,190 @@
-import NextAuth from 'next-auth';
-import CredentialsProvider from 'next-auth/providers/credentials';
-import GitHubProvider from 'next-auth/providers/github';
-import GoogleProvider from 'next-auth/providers/google';
-import { djangoApiClient } from './djangoApiClient';
+/**
+ * Authentication utilities for Django backend integration
+ *
+ * This module provides a simplified auth interface that works with Django's
+ * authentication system. The actual authentication is handled by Django.
+ */
 
-// Extend NextAuth types
-declare module 'next-auth' {
-  interface Session {
-    user: {
-      id: string;
-      name?: string | null;
-      email?: string | null;
-      image?: string | null;
-      roles?: string[];
-      permissions?: string[];
-    };
-    djangoToken?: string | undefined;
-    djangoUser?: any;
-  }
-
-  interface User {
-    id: string;
-    name?: string | null;
-    email?: string | null;
-    image?: string | null;
-    roles?: string[];
-    permissions?: string[];
-    djangoToken?: string;
-    djangoUser?: any;
-  }
-}
-
-declare module '@auth/core/jwt' {
-  interface JWT {
-    id?: string;
-    roles?: string[];
-    permissions?: string[];
-    djangoToken?: string | undefined;
-    djangoUser?: any;
-  }
-}
-
-export const { handlers, auth, signIn, signOut } = NextAuth({
-  providers: [
-    CredentialsProvider({
-      id: 'credentials',
-      name: 'Email & Password',
-      credentials: {
-        email: {
-          label: 'Email',
-          type: 'email',
-          placeholder: 'you@example.com',
-        },
-        password: { label: 'Password', type: 'password' },
-      },
-      async authorize(credentials) {
-        if (!credentials?.email || !credentials?.password) {
-          console.warn('Authentication attempt with missing credentials');
-          return null;
-        }
-
-        try {
-          console.log(
-            `🔐 Attempting Django authentication for user: ${credentials.email}`
-          );
-
-          // Authenticate with Django backend
-          const authResponse = await djangoApiClient.authenticate(
-            credentials.email as string,
-            credentials.password as string
-          );
-
-          if (!authResponse.success || !authResponse.data?.token) {
-            console.warn(
-              `❌ Django authentication failed for user: ${credentials.email}`
-            );
-            return null;
-          }
-
-          // Get user details from Django
-          const userResponse = await djangoApiClient.getCurrentUser();
-
-          if (!userResponse.success || !userResponse.data) {
-            console.warn(
-              `❌ Failed to get user details for: ${credentials.email}`
-            );
-            return null;
-          }
-
-          const djangoUser = userResponse.data;
-          console.log(
-            `✅ Django authentication successful for user: ${djangoUser.username}`
-          );
-
-          // Store Django token for future use
-          djangoApiClient.setAuthToken(authResponse.data.token);
-
-          return {
-            id: djangoUser.id.toString(),
-            email: djangoUser.email,
-            name:
-              `${djangoUser.first_name} ${djangoUser.last_name}`.trim() ||
-              djangoUser.username,
-            image: null, // Django doesn't provide profile images by default
-            djangoToken: authResponse.data.token,
-            djangoUser: djangoUser,
-          };
-        } catch (error) {
-          console.error('Django authentication error:', error);
-          return null;
-        }
-      },
-    }),
-    ...(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
-      ? [
-          GoogleProvider({
-            clientId: process.env.GOOGLE_CLIENT_ID,
-            clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-          }),
-        ]
-      : []),
-    ...(process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET
-      ? [
-          GitHubProvider({
-            clientId: process.env.GITHUB_CLIENT_ID,
-            clientSecret: process.env.GITHUB_CLIENT_SECRET,
-          }),
-        ]
-      : []),
-  ],
-  session: {
-    strategy: 'jwt',
-  },
-  pages: {
-    signIn: '/auth/signin',
-    error: '/auth/error',
-  },
-  callbacks: {
-    async jwt({ token, user }) {
-      if (user) {
-        token.id = user.id;
-        token.djangoToken = user.djangoToken || undefined;
-        token.djangoUser = user.djangoUser;
-        // For Django authentication, we'll get roles and permissions from Django API
-        // This will be handled in the session callback to ensure fresh data
-        token.roles = [];
-        token.permissions = [];
-      }
-      return token;
-    },
-    async session({ session, token }) {
-      if (session?.user && token?.id) {
-        session.user.id = token.id as string;
-        session.djangoToken = token.djangoToken || undefined;
-        session.djangoUser = token.djangoUser;
-
-        // Get fresh roles and permissions from Django for each session
-        try {
-          // Note: We'll need to implement Django RBAC client methods for roles/permissions
-          // For now, we'll use empty arrays and let the middleware handle Django token auth
-          session.user.roles = [];
-          session.user.permissions = [];
-        } catch (error) {
-          console.error(
-            'Failed to load user roles and permissions from Django:',
-            error
-          );
-          session.user.roles = [];
-          session.user.permissions = [];
-        }
-      }
-      return session;
-    },
-  },
-  events: {
-    async createUser({ user }) {
-      console.log('New user created via OAuth:', user.email);
-      // Note: For Django integration, user creation and role assignment
-      // should be handled by the Django backend, not NextAuth
-    },
-  },
-});
-
-// For compatibility with the existing codebase
 export interface User {
   id: string;
-  name?: string | null;
-  email?: string | null;
+  name?: string;
+  email?: string;
   image?: string | null;
   avatar?: string | null;
-  createdAt?: Date;
-  roles?: string[];
-  permissions?: string[];
 }
 
 export interface Session {
   user: User;
   expires: string;
-  djangoToken?: string | undefined;
-  djangoUser?: any;
 }
 
-// Server-side session helpers
-export async function getCurrentSession(): Promise<Session | null> {
-  const session = await auth();
+/**
+ * Get the current session from Django backend
+ * This function checks Django's server-side session
+ */
+export async function auth(): Promise<Session | null> {
+  try {
+    // Check Django session via API endpoint
+    const response = await fetch('/api/auth/django/session', {
+      method: 'GET',
+      credentials: 'include', // Include Django session cookies
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
 
-  if (!session?.user) {
+    if (response.ok) {
+      const data = await response.json();
+      if (data.success && data.user) {
+        return {
+          user: {
+            id: data.user.id.toString(),
+            name: data.user.username,
+            email: data.user.email,
+            image: null,
+            avatar: null,
+          },
+          expires:
+            data.expires ||
+            new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+        };
+      }
+    }
+
+    return null;
+  } catch (error) {
+    console.error('Auth error:', error);
     return null;
   }
-
-  // For Django integration, roles and permissions are handled by Django backend
-  // and checked via Django token authentication in middleware
-  const roles: string[] = [];
-  const permissions: string[] = [];
-
-  return {
-    user: {
-      id: session.user.id || '',
-      name: session.user.name || null,
-      email: session.user.email || null,
-      image: session.user.image || null,
-      avatar: session.user.image || null, // Map image to avatar for compatibility
-      roles,
-      permissions,
-    },
-    expires:
-      session.expires ||
-      new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-    djangoToken: session.djangoToken || undefined,
-    djangoUser: session.djangoUser,
-  };
 }
 
+/**
+ * Sign in with Django backend using session-based authentication
+ */
+export async function signIn(credentials: {
+  username: string;
+  password: string;
+}): Promise<{ success: boolean; error?: string }> {
+  try {
+    const response = await fetch('/api/auth/django/session', {
+      method: 'POST',
+      credentials: 'include', // Include Django session cookies
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(credentials),
+    });
+
+    const data = await response.json();
+
+    if (response.ok && data.success) {
+      return { success: true };
+    } else {
+      return { success: false, error: data.error || 'Authentication failed' };
+    }
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Authentication failed',
+    };
+  }
+}
+
+/**
+ * Sign out from Django backend
+ */
+export async function signOut(): Promise<void> {
+  try {
+    // Sign out from Django session
+    await fetch('/api/auth/django/session', {
+      method: 'DELETE',
+      credentials: 'include', // Include Django session cookies
+    });
+  } catch (error) {
+    console.error('Sign out error:', error);
+  }
+}
+
+/**
+ * Get current user from Django backend
+ */
 export async function getCurrentUser(): Promise<User | null> {
-  const session = await getCurrentSession();
-  return session?.user || null;
+  try {
+    const response = await fetch('/api/auth/django/session', {
+      method: 'GET',
+      credentials: 'include', // Include Django session cookies
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      if (data.success && data.user) {
+        return {
+          id: data.user.id.toString(),
+          name: data.user.username,
+          email: data.user.email,
+          image: null,
+          avatar: null,
+        };
+      }
+    }
+
+    return null;
+  } catch (error) {
+    console.error('Get current user error:', error);
+    return null;
+  }
 }
+
+/**
+ * Get current session (alias for auth function)
+ */
+export async function getCurrentSession(): Promise<Session | null> {
+  return auth();
+}
+
+/**
+ * Check if user is authenticated
+ */
+export async function isAuthenticated(): Promise<boolean> {
+  const session = await auth();
+  return session !== null;
+}
+
+/**
+ * Get authentication token (deprecated - using Django sessions now)
+ */
+export function getAuthToken(): string | null {
+  // Django sessions are handled server-side, no client-side token needed
+  return null;
+}
+
+/**
+ * Set authentication token (deprecated - using Django sessions now)
+ */
+export function setAuthToken(token: string): void {
+  // Django sessions are handled server-side, no client-side token needed
+  console.warn(
+    'setAuthToken is deprecated. Django sessions are handled server-side.'
+  );
+}
+
+/**
+ * Clear authentication token (deprecated - using Django sessions now)
+ */
+export function clearAuthToken(): void {
+  // Django sessions are handled server-side, no client-side token needed
+  console.warn(
+    'clearAuthToken is deprecated. Django sessions are handled server-side.'
+  );
+}
+
+/**
+ * NextAuth handlers (placeholder for compatibility)
+ */
+export const handlers = {
+  GET: async () => new Response('Not implemented', { status: 501 }),
+  POST: async () => new Response('Not implemented', { status: 501 }),
+};

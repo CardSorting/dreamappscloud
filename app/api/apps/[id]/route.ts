@@ -10,7 +10,7 @@ export async function GET(
 
     // Get models from Django API
     const modelsResponse = await djangoApiClient.getModels();
-    if (!modelsResponse.success) {
+    if (!modelsResponse.success || !modelsResponse.data) {
       return NextResponse.json(
         { error: 'Failed to fetch models' },
         { status: 500 }
@@ -28,7 +28,9 @@ export async function GET(
 
     // Get related apps (same category, different model)
     const relatedApps = modelsResponse.data
-      .filter(model => model.category === app.category && model.id !== id)
+      .filter(
+        model => model.category?.name === app.category?.name && model.id !== id
+      )
       .slice(0, 4);
 
     // For now, return empty reviews array since Django API doesn't have reviews endpoint

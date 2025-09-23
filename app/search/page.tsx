@@ -73,7 +73,7 @@ async function SearchResults({
           <p className='text-gray-600'>{total} apps found</p>
         </div>
         <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6'>
-          {results.map(app => (
+          {results.map((app: any) => (
             <AppCard key={app.id} app={app} />
           ))}
         </div>

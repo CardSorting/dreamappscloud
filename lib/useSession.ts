@@ -1,32 +1,33 @@
-'use client'
+'use client';
 
-import { useSession as useNextAuthSession } from 'next-auth/react'
-import { useMemo } from 'react'
-import { User, Session } from './auth'
+import { Session } from './auth';
+import { useDjangoSession } from './djangoSession';
 
 export function useSession() {
-  const { data: session, status } = useNextAuthSession()
+  const djangoSession = useDjangoSession();
 
-  // Transform NextAuth session to match our existing interface
-  const transformedSession: Session | null = useMemo(() => {
-    if (!session) return null
-    
-    return {
-      user: {
-        id: session.user?.id || '',
-        name: session.user?.name || null,
-        email: session.user?.email || null,
-        image: session.user?.image || null,
-        avatar: session.user?.image || null, // Map image to avatar for compatibility
-      },
-      expires: session.expires,
-    }
-  }, [session?.user?.id, session?.user?.name, session?.user?.email, session?.user?.image, session?.expires])
+  // Transform Django session to match our existing interface
+  const transformedSession: Session | null = djangoSession.session
+    ? {
+        user: {
+          id: djangoSession.session.user.id.toString(),
+          name: djangoSession.session.user.username,
+          email: djangoSession.session.user.email,
+          image: null, // Django doesn't provide profile images by default
+          avatar: null,
+        },
+        expires: djangoSession.session.expires,
+      }
+    : null;
 
   return {
     session: transformedSession,
     user: transformedSession?.user || null,
-    status: status === 'loading' ? 'loading' : 
-            status === 'authenticated' ? 'authenticated' : 'unauthenticated'
-  }
+    status: djangoSession.status,
+    error: djangoSession.error,
+    signIn: djangoSession.signIn,
+    signOut: djangoSession.signOut,
+    refreshSession: djangoSession.refreshSession,
+    isLoading: djangoSession.isLoading,
+  };
 }

@@ -123,7 +123,9 @@ export default function AppCard({
                   </h3>
                   <p className='text-gray-600 truncate'>{app.creator}</p>
                   {showCategory && (
-                    <p className='text-sm text-gray-500 mt-1'>{app.category}</p>
+                    <p className='text-sm text-gray-500 mt-1'>
+                      {app.category?.name || 'Uncategorized'}
+                    </p>
                   )}
                 </Link>
                 <div className='flex items-center space-x-2 ml-4'>
@@ -173,7 +175,7 @@ export default function AppCard({
                   <span>Use Model</span>
                 </Link>
                 <div className='flex items-center space-x-1 text-sm text-gray-500'>
-                  <span>{app.modelType}</span>
+                  <span>{app.model_type}</span>
                   {app.nsfw && (
                     <>
                       <span>•</span>
@@ -218,7 +220,9 @@ export default function AppCard({
                 </h3>
                 <p className='text-sm text-gray-600 truncate'>{app.creator}</p>
                 {showCategory && (
-                  <p className='text-xs text-gray-500 mt-1'>{app.category}</p>
+                  <p className='text-xs text-gray-500 mt-1'>
+                    {app.category?.name || 'Uncategorized'}
+                  </p>
                 )}
               </Link>
 
@@ -267,7 +271,7 @@ export default function AppCard({
             {/* Use Model Button */}
             <div className='flex items-center justify-between mt-3'>
               <div className='flex items-center space-x-1 text-xs text-gray-500'>
-                <span>{app.modelType}</span>
+                <span>{app.model_type}</span>
                 {app.nsfw && (
                   <>
                     <span>•</span>

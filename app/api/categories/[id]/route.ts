@@ -22,7 +22,12 @@ export async function GET(
       djangoApiClient.getModels(),
     ]);
 
-    if (!categoriesResponse.success || !modelsResponse.success) {
+    if (
+      !categoriesResponse.success ||
+      !categoriesResponse.data ||
+      !modelsResponse.success ||
+      !modelsResponse.data
+    ) {
       return NextResponse.json(
         { error: 'Failed to fetch data' },
         { status: 500 }
@@ -40,7 +45,7 @@ export async function GET(
 
     // Filter models by category
     let categoryModels = modelsResponse.data.filter(
-      model => model.category === category.name
+      model => model.category?.name === category.name
     );
 
     // Rating filter

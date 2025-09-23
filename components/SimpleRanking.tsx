@@ -1,5 +1,6 @@
 'use client';
 
+import { DjangoAIModel } from '@/lib/djangoSchema';
 import { Heart, Star, TrendingUp } from 'lucide-react';
 import Link from 'next/link';
 
@@ -116,7 +117,7 @@ export default function SimpleRanking({
                 {/* Category */}
                 <div className='flex-shrink-0'>
                   <span className='text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded-full'>
-                    {app.category || 'App'}
+                    {app.category?.name || 'App'}
                   </span>
                 </div>
               </Link>

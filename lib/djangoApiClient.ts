@@ -418,6 +418,289 @@ export class DjangoApiClient {
   > {
     return this.makeRequest('info/');
   }
+
+  // ==================== ADMIN API METHODS ====================
+
+  /**
+   * Check if current user has admin access
+   */
+  async checkAdminAccess(): Promise<{
+    success: boolean;
+    hasAdminAccess?: boolean;
+    isSuperUser?: boolean;
+    user?: any;
+    error?: string;
+  }> {
+    try {
+      const response = await this.makeRequest('admin/check-access/', {
+        method: 'GET',
+      });
+      return {
+        success: true,
+        hasAdminAccess: (response.data as any)?.hasAdminAccess,
+        isSuperUser: (response.data as any)?.isSuperUser,
+        user: (response.data as any)?.user,
+      };
+    } catch (error) {
+      console.error('Error checking admin access:', error);
+      return {
+        success: false,
+        error:
+          error instanceof Error
+            ? error.message
+            : 'Failed to check admin access',
+      };
+    }
+  }
+
+  /**
+   * Get admin dashboard statistics
+   */
+  async getAdminStats(): Promise<{
+    success: boolean;
+    stats?: any;
+    error?: string;
+  }> {
+    try {
+      const response = await this.makeRequest('admin/stats/', {
+        method: 'GET',
+      });
+      return {
+        success: true,
+        stats: (response.data as any)?.stats,
+      };
+    } catch (error) {
+      console.error('Error getting admin stats:', error);
+      return {
+        success: false,
+        error:
+          error instanceof Error ? error.message : 'Failed to get admin stats',
+      };
+    }
+  }
+
+  /**
+   * Get recent admin activity
+   */
+  async getAdminActivity(): Promise<{
+    success: boolean;
+    activities?: any[];
+    error?: string;
+  }> {
+    try {
+      const response = await this.makeRequest('admin/activity/', {
+        method: 'GET',
+      });
+      return {
+        success: true,
+        activities: (response.data as any)?.activities,
+      };
+    } catch (error) {
+      console.error('Error getting admin activity:', error);
+      return {
+        success: false,
+        error:
+          error instanceof Error
+            ? error.message
+            : 'Failed to get admin activity',
+      };
+    }
+  }
+
+  /**
+   * Get users with pagination and search
+   */
+  async getAdminUsers(params: {
+    page: number;
+    limit: number;
+    search?: string;
+  }): Promise<{
+    success: boolean;
+    data?: {
+      users: any[];
+      pagination: {
+        page: number;
+        limit: number;
+        total: number;
+        pages: number;
+      };
+    };
+    error?: string;
+  }> {
+    try {
+      const queryParams = new URLSearchParams({
+        page: params.page.toString(),
+        limit: params.limit.toString(),
+        ...(params.search && { search: params.search }),
+      });
+
+      const response = await this.makeRequest(`admin/users/?${queryParams}`, {
+        method: 'GET',
+      });
+      return {
+        success: true,
+        data: (response.data as any)?.data,
+      };
+    } catch (error) {
+      console.error('Error getting admin users:', error);
+      return {
+        success: false,
+        error:
+          error instanceof Error ? error.message : 'Failed to get admin users',
+      };
+    }
+  }
+
+  /**
+   * Create a new user
+   */
+  async createAdminUser(userData: {
+    username: string;
+    email: string;
+    first_name: string;
+    last_name: string;
+    password: string;
+    is_staff?: boolean;
+    is_active?: boolean;
+  }): Promise<{
+    success: boolean;
+    user?: any;
+    error?: string;
+  }> {
+    try {
+      const response = await this.makeRequest('admin/users/create/', {
+        method: 'POST',
+        body: JSON.stringify(userData),
+      });
+      return {
+        success: true,
+        user: (response.data as any)?.user,
+      };
+    } catch (error) {
+      console.error('Error creating admin user:', error);
+      return {
+        success: false,
+        error:
+          error instanceof Error
+            ? error.message
+            : 'Failed to create admin user',
+      };
+    }
+  }
+
+  /**
+   * Update user information
+   */
+  async updateAdminUser(
+    userId: number,
+    userData: any
+  ): Promise<{
+    success: boolean;
+    user?: any;
+    error?: string;
+  }> {
+    try {
+      const response = await this.makeRequest(`admin/users/${userId}/`, {
+        method: 'PATCH',
+        body: JSON.stringify(userData),
+      });
+      return {
+        success: true,
+        user: (response.data as any)?.user,
+      };
+    } catch (error) {
+      console.error('Error updating admin user:', error);
+      return {
+        success: false,
+        error:
+          error instanceof Error
+            ? error.message
+            : 'Failed to update admin user',
+      };
+    }
+  }
+
+  /**
+   * Delete a user
+   */
+  async deleteAdminUser(userId: number): Promise<{
+    success: boolean;
+    message?: string;
+    error?: string;
+  }> {
+    try {
+      const response = await this.makeRequest(`admin/users/${userId}/delete/`, {
+        method: 'DELETE',
+      });
+      return {
+        success: true,
+        message: (response.data as any)?.message,
+      };
+    } catch (error) {
+      console.error('Error deleting admin user:', error);
+      return {
+        success: false,
+        error:
+          error instanceof Error
+            ? error.message
+            : 'Failed to delete admin user',
+      };
+    }
+  }
+
+  /**
+   * Get all roles
+   */
+  async getAdminRoles(): Promise<{
+    success: boolean;
+    roles?: any[];
+    error?: string;
+  }> {
+    try {
+      const response = await this.makeRequest('admin/roles/', {
+        method: 'GET',
+      });
+      return {
+        success: true,
+        roles: (response.data as any)?.roles,
+      };
+    } catch (error) {
+      console.error('Error getting admin roles:', error);
+      return {
+        success: false,
+        error:
+          error instanceof Error ? error.message : 'Failed to get admin roles',
+      };
+    }
+  }
+
+  /**
+   * Get all permissions
+   */
+  async getAdminPermissions(): Promise<{
+    success: boolean;
+    permissions?: any[];
+    error?: string;
+  }> {
+    try {
+      const response = await this.makeRequest('admin/permissions/', {
+        method: 'GET',
+      });
+      return {
+        success: true,
+        permissions: (response.data as any)?.permissions,
+      };
+    } catch (error) {
+      console.error('Error getting admin permissions:', error);
+      return {
+        success: false,
+        error:
+          error instanceof Error
+            ? error.message
+            : 'Failed to get admin permissions',
+      };
+    }
+  }
 }
 
 // Export singleton instance

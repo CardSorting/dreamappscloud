@@ -1,5 +1,6 @@
 'use client';
 
+import { DjangoCategory } from '@/lib/djangoSchema';
 import { useMemo, useState } from 'react';
 
 interface CategorySearchBarProps {
@@ -12,7 +13,7 @@ export default function CategorySearchBar({
   onFilteredCategories,
 }: CategorySearchBarProps) {
   const [searchTerm, setSearchTerm] = useState('');
-  const [sortBy, setSortBy] = useState<'name' | 'appCount'>('appCount');
+  const [sortBy, setSortBy] = useState<'name' | 'app_count'>('app_count');
 
   const filteredAndSortedCategories = useMemo(() => {
     let filtered = categories;
@@ -29,7 +30,7 @@ export default function CategorySearchBar({
       if (sortBy === 'name') {
         return a.name.localeCompare(b.name);
       } else {
-        return b.appCount - a.appCount;
+        return b.app_count - a.app_count;
       }
     });
 
@@ -76,10 +77,10 @@ export default function CategorySearchBar({
         <div className='md:w-48'>
           <select
             value={sortBy}
-            onChange={e => setSortBy(e.target.value as 'name' | 'appCount')}
+            onChange={e => setSortBy(e.target.value as 'name' | 'app_count')}
             className='block w-full px-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-gray-900 bg-white'
           >
-            <option value='appCount'>Sort by Popularity</option>
+            <option value='app_count'>Sort by Popularity</option>
             <option value='name'>Sort by Name</option>
           </select>
         </div>

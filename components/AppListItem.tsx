@@ -1,3 +1,4 @@
+import { DjangoAIModel } from '@/lib/djangoSchema';
 import { AppIcon } from '@/lib/iconUtils';
 import { ensureArray, getSafeImageUrl } from '@/lib/jsonUtils';
 import { Download, Star } from 'lucide-react';
@@ -48,7 +49,7 @@ export default function AppListItem({ app }: AppListItemProps) {
             {/* Model Type */}
             <div className='flex-shrink-0 ml-4'>
               <span className='inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800'>
-                {app.modelType}
+                {app.model_type}
               </span>
             </div>
           </div>
@@ -67,10 +68,12 @@ export default function AppListItem({ app }: AppListItemProps) {
 
             <div className='flex items-center space-x-1 text-sm text-gray-500'>
               <Download className='w-4 h-4' />
-              <span>{app.size}</span>
+              <span>{app.file_size_gb}GB</span>
             </div>
 
-            <div className='text-sm text-gray-500'>{app.category}</div>
+            <div className='text-sm text-gray-500'>
+              {app.category?.name || 'Uncategorized'}
+            </div>
           </div>
 
           {/* Tags */}

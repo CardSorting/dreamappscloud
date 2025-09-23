@@ -41,8 +41,8 @@ export default function CategoriesClient({
       <CategorySearchBar
         categories={[...popularCategories, ...otherCategories]}
         onFilteredCategories={filtered => {
-          const popular = filtered.filter(cat => cat.appCount > 500);
-          const other = filtered.filter(cat => cat.appCount <= 500);
+          const popular = filtered.filter(cat => cat.app_count > 500);
+          const other = filtered.filter(cat => cat.app_count <= 500);
           setFilteredPopular(popular);
           setFilteredOther(other);
           setShowSearchResults(true);
@@ -76,13 +76,13 @@ export default function CategoriesClient({
                 {filteredPopular.map(category => (
                   <div key={category.id} className='group'>
                     <CategoryCard category={category} />
-                    {ensureArray(category.featuredApps).length > 0 && (
+                    {ensureArray(category.featured_apps).length > 0 && (
                       <div className='mt-4 p-4 bg-white rounded-lg shadow-sm border border-gray-200 group-hover:shadow-md transition-shadow'>
                         <h4 className='text-sm font-medium text-gray-700 mb-3'>
                           Featured Apps
                         </h4>
                         <div className='flex space-x-3'>
-                          {ensureArray(category.featuredApps)
+                          {ensureArray(category.featured_apps)
                             .slice(0, 3)
                             .map((appId, index) => (
                               <div key={appId} className='flex-shrink-0'>
@@ -93,10 +93,10 @@ export default function CategoriesClient({
                                 </div>
                               </div>
                             ))}
-                          {category.featuredApps.length === 3 && (
+                          {category.featured_apps.length === 3 && (
                             <div className='flex-shrink-0 w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center'>
                               <span className='text-xs text-gray-500'>
-                                +{category.appCount - 3}
+                                +{category.app_count - 3}
                               </span>
                             </div>
                           )}
@@ -178,13 +178,13 @@ export default function CategoriesClient({
                   <div key={category.id} className='group'>
                     <CategoryCard category={category} />
                     {/* Featured Apps Preview */}
-                    {ensureArray(category.featuredApps).length > 0 && (
+                    {ensureArray(category.featured_apps).length > 0 && (
                       <div className='mt-4 p-4 bg-white rounded-lg shadow-sm border border-gray-200 group-hover:shadow-md transition-shadow'>
                         <h4 className='text-sm font-medium text-gray-700 mb-3'>
                           Featured Apps
                         </h4>
                         <div className='flex space-x-3'>
-                          {ensureArray(category.featuredApps)
+                          {ensureArray(category.featured_apps)
                             .slice(0, 3)
                             .map((appId, index) => (
                               <div key={appId} className='flex-shrink-0'>
@@ -195,10 +195,10 @@ export default function CategoriesClient({
                                 </div>
                               </div>
                             ))}
-                          {category.featuredApps.length === 3 && (
+                          {category.featured_apps.length === 3 && (
                             <div className='flex-shrink-0 w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center'>
                               <span className='text-xs text-gray-500'>
-                                +{category.appCount - 3}
+                                +{category.app_count - 3}
                               </span>
                             </div>
                           )}

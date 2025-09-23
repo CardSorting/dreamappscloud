@@ -1,6 +1,7 @@
 'use client';
 
 import { SimpleCachedImage } from '@/components/CachedImage';
+import { DjangoAIModel } from '@/lib/djangoSchema';
 import { ensureArray, getSafeImageUrl } from '@/lib/jsonUtils';
 import { Star } from 'lucide-react';
 import Link from 'next/link';
@@ -97,7 +98,7 @@ export default function SimpleAppCard({ app }: SimpleAppCardProps) {
 
                   {/* Category Badge */}
                   <span className='text-xs bg-gradient-to-r from-primary-50 to-primary-100 text-primary-700 px-3 py-1 rounded-full font-medium border border-primary-200'>
-                    {app.category || 'App'}
+                    {app.category?.name || 'App'}
                   </span>
                 </div>
 

@@ -1,3 +1,4 @@
+import { DjangoCategory } from '@/lib/djangoSchema';
 import Link from 'next/link';
 
 interface CategoryCardProps {
@@ -45,17 +46,17 @@ export default function CategoryCard({ category }: CategoryCardProps) {
           {/* App count with styling */}
           <div className='flex items-center justify-center space-x-2 mb-3'>
             <span className='text-2xl font-bold text-gray-800'>
-              {category.appCount.toLocaleString()}
+              {category.app_count.toLocaleString()}
             </span>
             <span className='text-sm text-gray-500'>apps</span>
           </div>
 
           {/* Status badge */}
           <div
-            className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${getAppCountColor(category.appCount)}`}
+            className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${getAppCountColor(category.app_count)}`}
           >
             <span className='w-1.5 h-1.5 rounded-full bg-current mr-2'></span>
-            {getAppCountLabel(category.appCount)}
+            {getAppCountLabel(category.app_count)}
           </div>
         </div>
 

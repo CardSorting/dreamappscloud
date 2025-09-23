@@ -1,5 +1,6 @@
 'use client';
 
+import { DjangoAIModel } from '@/lib/djangoSchema';
 import { AlertCircle, Check, Download } from 'lucide-react';
 import { useState } from 'react';
 import AppInstallation from './AppInstallation';

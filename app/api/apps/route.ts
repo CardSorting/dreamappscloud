@@ -15,7 +15,7 @@ export async function GET(request: Request) {
     switch (type) {
       case 'featured':
         const featuredResponse = await djangoApiClient.getModels();
-        if (featuredResponse.success) {
+        if (featuredResponse.success && featuredResponse.data) {
           const featuredApps = featuredResponse.data
             .filter(model => model.is_featured)
             .sort((a, b) => b.favorite_count - a.favorite_count)
@@ -26,7 +26,7 @@ export async function GET(request: Request) {
 
       case 'top-charts':
         const topChartsResponse = await djangoApiClient.getModels();
-        if (topChartsResponse.success) {
+        if (topChartsResponse.success && topChartsResponse.data) {
           const topCharts = topChartsResponse.data
             .sort((a, b) => b.favorite_count - a.favorite_count)
             .slice(0, 10);
@@ -36,7 +36,7 @@ export async function GET(request: Request) {
 
       case 'new-releases':
         const newReleasesResponse = await djangoApiClient.getModels();
-        if (newReleasesResponse.success) {
+        if (newReleasesResponse.success && newReleasesResponse.data) {
           const newReleases = newReleasesResponse.data
             .filter(model => model.is_new_release)
             .sort(
@@ -51,14 +51,14 @@ export async function GET(request: Request) {
 
       case 'categories':
         const categoriesResponse = await djangoApiClient.getCategories();
-        if (categoriesResponse.success) {
+        if (categoriesResponse.success && categoriesResponse.data) {
           return NextResponse.json(categoriesResponse.data);
         }
         return NextResponse.json([]);
 
       default:
         const modelsResponse = await djangoApiClient.getModels();
-        if (!modelsResponse.success) {
+        if (!modelsResponse.success || !modelsResponse.data) {
           return NextResponse.json([]);
         }
 
@@ -66,7 +66,7 @@ export async function GET(request: Request) {
 
         // Filter by category
         if (category) {
-          models = models.filter(model => model.category === category);
+          models = models.filter(model => model.category?.name === category);
         }
 
         // Search functionality
@@ -76,7 +76,7 @@ export async function GET(request: Request) {
             model =>
               model.name.toLowerCase().includes(searchLower) ||
               model.creator.toLowerCase().includes(searchLower) ||
-              model.category.toLowerCase().includes(searchLower)
+              model.category?.name.toLowerCase().includes(searchLower)
           );
         }
 

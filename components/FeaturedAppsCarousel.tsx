@@ -1,5 +1,6 @@
 'use client';
 
+import { DjangoAIModel } from '@/lib/djangoSchema';
 import { getSafeImageUrl } from '@/lib/jsonUtils';
 import Link from 'next/link';
 import { useRef, useState } from 'react';
