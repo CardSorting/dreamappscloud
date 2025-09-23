@@ -40,15 +40,36 @@ export async function GET(
         throw new Error('Invalid response format from Django backend');
       }
 
-      // Find the specific model
-      const model = models.find(m => m.id === id);
+      // Find the specific model by slug
+      const model = models.find(m => m.slug === id);
 
       if (!model) {
         return NextResponse.json({ error: 'Model not found' }, { status: 404 });
       }
 
+      // Map Django field names to frontend field names
+      const mappedModel = {
+        ...model,
+        trainedWords: model.trained_words, // Map snake_case to camelCase
+        ratingCount: model.rating_count,
+        favoriteCount: model.favorite_count,
+        commentCount: model.comment_count,
+        isFeatured: model.is_featured,
+        isEditorChoice: model.is_editor_choice,
+        isTrending: model.is_trending,
+        isNewRelease: model.is_new_release,
+        releaseDate: model.release_date,
+        lastUpdated: model.last_updated,
+        createdAt: model.created_at,
+        updatedAt: model.updated_at,
+        modelType: model.model_type,
+        baseModel: model.base_model,
+        longDescription: model.long_description,
+        modelPath: model.file_path,
+      };
+
       return NextResponse.json({
-        model,
+        model: mappedModel,
         backend: 'django',
         source: 'django-backend',
         user: auth?.djangoUser.username ?? 'anonymous',

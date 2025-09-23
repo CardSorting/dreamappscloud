@@ -61,9 +61,30 @@ export async function GET(request: NextRequest) {
       // Apply pagination
       const paginatedModels = models.slice(offset, offset + limit);
 
+      // Map Django field names to frontend field names
+      const mappedModels = paginatedModels.map(model => ({
+        ...model,
+        trainedWords: model.trained_words, // Map snake_case to camelCase
+        ratingCount: model.rating_count,
+        favoriteCount: model.favorite_count,
+        commentCount: model.comment_count,
+        isFeatured: model.is_featured,
+        isEditorChoice: model.is_editor_choice,
+        isTrending: model.is_trending,
+        isNewRelease: model.is_new_release,
+        releaseDate: model.release_date,
+        lastUpdated: model.last_updated,
+        createdAt: model.created_at,
+        updatedAt: model.updated_at,
+        modelType: model.model_type,
+        baseModel: model.base_model,
+        longDescription: model.long_description,
+        modelPath: model.file_path,
+      }));
+
       return NextResponse.json({
-        models: paginatedModels,
-        count: paginatedModels.length,
+        models: mappedModels,
+        count: mappedModels.length,
         total: models.length,
         backend: 'django',
         source: 'django-backend',

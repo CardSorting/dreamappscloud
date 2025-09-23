@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 interface Model {
   id: string;
   name: string;
+  slug: string;
   creator: string;
   category: string | null;
   modelType: string;
@@ -31,9 +32,9 @@ interface Model {
 }
 
 // Fetch model data directly from Django backend (server-side)
-async function getModel(id: string) {
+async function getModel(slug: string) {
   try {
-    console.log('🔍 Fetching model with ID:', id);
+    console.log('🔍 Fetching model with slug:', slug);
 
     // Direct fetch from Django API
     const response = await fetch(
@@ -76,12 +77,12 @@ async function getModel(id: string) {
       return null;
     }
 
-    // Find the specific model
-    const model = models.find((m: Model) => m.id === id);
+    // Find the specific model by slug
+    const model = models.find((m: Model) => m.slug === slug);
     console.log('🎯 Model search result:', {
       found: !!model,
-      modelId: id,
-      availableIds: models.map(m => m.id).slice(0, 3),
+      modelSlug: slug,
+      availableSlugs: models.map(m => m.slug).slice(0, 3),
     });
 
     if (model) {
@@ -112,9 +113,9 @@ export default async function ModelDetailPage({
   params,
 }: ModelDetailPageProps) {
   try {
-    const { id } = await params;
-    console.log('🎬 ModelDetailPage rendering for ID:', id);
-    const model = await getModel(id);
+    const { id: slug } = await params;
+    console.log('🎬 ModelDetailPage rendering for slug:', slug);
+    const model = await getModel(slug);
 
     if (!model) {
       console.log('❌ Model not found, calling notFound()');
@@ -176,7 +177,7 @@ export default async function ModelDetailPage({
                 {/* Action Buttons */}
                 <div className='flex items-center space-x-3'>
                   <Link
-                    href={`/?model=${model.id}`}
+                    href={`/?model=${model.slug}`}
                     className='px-6 py-2 bg-gradient-to-r from-purple-500 to-blue-500 text-white font-semibold rounded-lg hover:from-purple-600 hover:to-blue-600 transition-all duration-200 hover:shadow-lg'
                   >
                     Use This Model
@@ -263,32 +264,42 @@ export default async function ModelDetailPage({
                 </div>
               )}
 
-              {/* Trigger Words */}
+              {/* Trained Words */}
               {model.trainedWords && model.trainedWords.length > 0 && (
                 <div className='bg-white rounded-xl shadow-sm border border-gray-200 p-6'>
                   <h2 className='text-xl font-bold text-gray-900 mb-4'>
                     Trigger Words
                   </h2>
-                  <p className='text-gray-600 text-sm mb-4'>
-                    Keywords to use in your prompts for better results
+                  <p className='text-gray-600 mb-4 text-sm'>
+                    Use these trigger words in your prompts to get the best
+                    results from this model.
                   </p>
-                  <div className='grid grid-cols-1 md:grid-cols-2 gap-3'>
-                    {model.trainedWords.slice(0, 8).map((word, index) => (
-                      <div
+                  <div className='flex flex-wrap gap-2'>
+                    {model.trainedWords.map((word, index) => (
+                      <span
                         key={index}
-                        className='flex items-center space-x-3 p-3 bg-green-50 rounded-lg border border-green-200'
+                        className='px-3 py-2 bg-gradient-to-r from-purple-50 to-blue-50 text-purple-700 border border-purple-200 rounded-lg text-sm font-medium cursor-pointer hover:from-purple-100 hover:to-blue-100 transition-all duration-200'
+                        title={`Click to copy: ${word}`}
+                        role='button'
+                        tabIndex={0}
+                        onClick={() => {
+                          navigator.clipboard.writeText(word);
+                          // You could add a toast notification here
+                        }}
+                        onKeyDown={e => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            navigator.clipboard.writeText(word);
+                          }
+                        }}
                       >
-                        <div className='w-6 h-6 bg-green-500 rounded-full flex items-center justify-center'>
-                          <span className='text-white text-xs font-bold'>
-                            {index + 1}
-                          </span>
-                        </div>
-                        <span className='text-gray-800 font-medium'>
-                          {word}
-                        </span>
-                      </div>
+                        {word}
+                      </span>
                     ))}
                   </div>
+                  <p className='text-xs text-gray-500 mt-3'>
+                    💡 Click on any trigger word to copy it to your clipboard
+                  </p>
                 </div>
               )}
 

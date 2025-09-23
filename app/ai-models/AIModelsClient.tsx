@@ -2,11 +2,12 @@
 
 import LazyAIModelCard from '@/components/LazyAIModelCard';
 import { ChevronDown, Grid3X3, List, Loader2, Search } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 interface AIModel {
   id: string;
   name: string;
+  slug: string;
   creator: string;
   category: string;
   rating: number;
@@ -94,16 +95,28 @@ export default function AIModelsClient() {
   const [hasMore, setHasMore] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [totalCount, setTotalCount] = useState(0);
+  const debounceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const lastFetchTimeRef = useRef<number>(0);
 
   const fetchModels = useCallback(
     async (reset = false, _forceRefresh = false) => {
       try {
+        // Prevent rapid successive calls (minimum 1 second between requests)
+        const now = Date.now();
+        const timeSinceLastFetch = now - lastFetchTimeRef.current;
+        if (timeSinceLastFetch < 1000 && !_forceRefresh) {
+          // Debouncing API request to prevent rate limiting
+          return;
+        }
+
         if (reset) {
           setLoading(true);
           setPage(1);
         } else {
           setLoadingMore(true);
         }
+
+        lastFetchTimeRef.current = now;
 
         const params = new URLSearchParams({
           limit: '20',
@@ -132,6 +145,11 @@ export default function AIModelsClient() {
         if (!response.ok) {
           if (response.status === 401) {
             throw new Error('Authentication required. Please sign in.');
+          }
+          if (response.status === 429) {
+            throw new Error(
+              'Too many requests. Please wait a moment and try again.'
+            );
           }
           throw new Error(`Failed to fetch models: ${response.status}`);
         }
@@ -194,12 +212,44 @@ export default function AIModelsClient() {
     [page, searchQuery, selectedType, selectedArchitecture]
   );
 
+  // Debounced effect for search and filters
   useEffect(() => {
-    fetchModels(true);
+    // Clear any existing timeout
+    if (debounceTimeoutRef.current) {
+      clearTimeout(debounceTimeoutRef.current);
+    }
+
+    // Set a new timeout for debounced search
+    debounceTimeoutRef.current = setTimeout(
+      () => {
+        fetchModels(true);
+      },
+      searchQuery ? 500 : 100
+    ); // Longer delay for search, shorter for filters
+
+    // Cleanup function
+    return () => {
+      if (debounceTimeoutRef.current) {
+        clearTimeout(debounceTimeoutRef.current);
+      }
+    };
   }, [selectedType, selectedArchitecture, sortBy, searchQuery, fetchModels]);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (debounceTimeoutRef.current) {
+        clearTimeout(debounceTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
+    // Clear debounce timeout and fetch immediately
+    if (debounceTimeoutRef.current) {
+      clearTimeout(debounceTimeoutRef.current);
+    }
     fetchModels(true);
   };
 

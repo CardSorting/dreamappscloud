@@ -1,23 +1,21 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useSearchParams } from 'next/navigation';
+import CachedImage from '@/components/CachedImage';
+import { getAllImages, parseModelImages } from '@/lib/types';
 import {
-  Wand2,
+  ChevronDown,
   Download,
   Heart,
-  Share2,
-  Sparkles,
   Image as ImageIcon,
   Loader2,
-  Plus,
   Settings,
-  ChevronDown,
+  Share2,
+  Wand2,
   X,
 } from 'lucide-react';
 import Image from 'next/image';
-import CachedImage from '@/components/CachedImage';
-import { getAllImages, parseModelImages } from '@/lib/types';
+import { useSearchParams } from 'next/navigation';
+import { useEffect, useState } from 'react';
 
 interface Model {
   id: string;
@@ -104,7 +102,7 @@ export default function TextToImageGenerator() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedImages, setGeneratedImages] = useState<GeneratedImage[]>([]);
   const [selectedAspectRatio, setSelectedAspectRatio] = useState(
-    aspectRatios[0]!
+    aspectRatios[0]
   );
   const [width, setWidth] = useState(512);
   const [height, setHeight] = useState(512);
@@ -136,10 +134,8 @@ export default function TextToImageGenerator() {
   useEffect(() => {
     const fetchModels = async () => {
       try {
-        // First try to get models from Django backend
-        const modelsResponse = await fetch(
-          `${process.env.NEXT_PUBLIC_DJANGO_API_URL ?? 'http://localhost:8000'}/api/v1/models/`
-        );
+        // Use Next.js API route to get models from Django backend
+        const modelsResponse = await fetch('/api/models');
         if (modelsResponse.ok) {
           const modelsData = await modelsResponse.json();
           if (modelsData.models && modelsData.models.length > 0) {
@@ -147,19 +143,29 @@ export default function TextToImageGenerator() {
               id: model.id,
               name: model.name,
               description: `${model.baseModel ?? 'SD'} - ${model.modelType ?? 'Model'}`,
-              architecture: model.baseModel?.toLowerCase().includes('sdxl')
-                ? 'sdxl'
-                : 'sd15',
+              architecture:
+                model.architecture?.name ||
+                (model.baseModel?.toLowerCase().includes('sdxl')
+                  ? 'sdxl'
+                  : 'sd15'),
               images: model.images, // This will be the parsed ModelImages object
-              // Keep some default values for compatibility
-              recommended_resolutions: [
+              // Use Django model data if available, otherwise fallback to defaults
+              recommended_resolutions: model.recommended_resolutions || [
                 { label: '1:1 Square', width: 512, height: 512 },
                 { label: '4:3 Landscape', width: 683, height: 512 },
                 { label: '3:4 Portrait', width: 512, height: 683 },
               ],
-              recommended_cfg: { min: 1, max: 20, default: 7 },
-              recommended_steps: { min: 1, max: 50, default: 20 },
-              recommended_samplers: [
+              recommended_cfg: model.recommended_cfg || {
+                min: 1,
+                max: 20,
+                default: 7,
+              },
+              recommended_steps: model.recommended_steps || {
+                min: 1,
+                max: 50,
+                default: 20,
+              },
+              recommended_samplers: model.recommended_samplers || [
                 'Euler a',
                 'Euler',
                 'DPM++ 2M',
@@ -182,45 +188,13 @@ export default function TextToImageGenerator() {
           }
         }
 
-        // Fallback to Django generate API if models API fails
-        const response = await fetch(
-          `${process.env.NEXT_PUBLIC_DJANGO_API_URL ?? 'http://localhost:8000'}/api/generate/`
-        );
-        if (response.ok) {
-          const data = await response.json();
-          if (
-            data.availableModels &&
-            Object.keys(data.availableModels).length > 0
-          ) {
-            const models: Model[] = Object.entries(data.availableModels).map(
-              ([key, model]: [string, any]) => ({
-                id: key,
-                name: model.name,
-                description: `${model.architecture?.toUpperCase() || 'SD'} - Size: ${model.size_gb?.toFixed(2) || 'Unknown'}GB`,
-                size_gb: model.size_gb,
-                architecture: model.architecture,
-                images: model.images, // Include images from the model data
-                recommended_resolutions: model.recommended_resolutions,
-                recommended_cfg: model.recommended_cfg,
-                recommended_steps: model.recommended_steps,
-                recommended_samplers: model.recommended_samplers,
-              })
-            );
-            setAvailableModels(models);
-            // Set first model as selected if current selection doesn&apos;t exist
-            if (!models.find(m => m.id === selectedModel)) {
-              const modelParam = searchParams.get('model');
-              const initialModel =
-                modelParam && models.find(m => m.id === modelParam)
-                  ? modelParam
-                  : (models[0]?.id ?? 'galmix');
-              setSelectedModel(initialModel);
-            }
-          }
-        }
+        // Fallback to default models if API fails
+        console.warn('Failed to fetch models from API, using default models');
+        setAvailableModels(defaultModels);
       } catch (error) {
         console.error('Failed to fetch available models:', error);
         // Keep default models on error
+        setAvailableModels(defaultModels);
       } finally {
         setIsLoadingModels(false);
       }
@@ -300,7 +274,9 @@ export default function TextToImageGenerator() {
   };
 
   const handleGenerate = async () => {
-    if (!prompt.trim()) return;
+    if (!prompt.trim()) {
+      return;
+    }
 
     setIsGenerating(true);
 
@@ -313,6 +289,7 @@ export default function TextToImageGenerator() {
           headers: {
             'Content-Type': 'application/json',
           },
+          credentials: 'include', // Include Django session cookies for authentication
           body: JSON.stringify({
             prompt,
             negativePrompt,
@@ -331,7 +308,15 @@ export default function TextToImageGenerator() {
       );
 
       if (!response.ok) {
-        throw new Error('Failed to generate image');
+        let errorMessage = 'Failed to generate image';
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.error ?? errorData.message ?? errorMessage;
+        } catch {
+          // If we can't parse the error response, use the status text
+          errorMessage = `HTTP ${response.status}: ${response.statusText}`;
+        }
+        throw new Error(errorMessage);
       }
 
       const data = await response.json();
@@ -360,8 +345,8 @@ export default function TextToImageGenerator() {
       // Fallback to mock image if API fails
       const newImage = {
         id: Date.now().toString(),
-        prompt: prompt,
-        negativePrompt: negativePrompt,
+        prompt,
+        negativePrompt,
         imageUrl: `https://images.unsplash.com/photo-${Math.floor(Math.random() * 1000000)}?w=${width}&h=${height}&fit=crop&crop=center`,
         createdAt: 'Just now',
         likes: 0,
@@ -609,7 +594,9 @@ export default function TextToImageGenerator() {
                     const ratio = availableResolutions.find(
                       r => r.label === e.target.value
                     );
-                    if (ratio) handleAspectRatioChange(ratio);
+                    if (ratio) {
+                      handleAspectRatioChange(ratio);
+                    }
                   }}
                   className='w-full p-3 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all duration-200 bg-gray-50 hover:bg-white'
                 >

@@ -1,14 +1,15 @@
 'use client';
 
-import Link from 'next/link';
-import { Download, Tag, Eye, Play } from 'lucide-react';
-import { ensureArray, getSafeImageUrl } from '@/lib/jsonUtils';
 import CachedImage from '@/components/CachedImage';
+import { ensureArray, getSafeImageUrl } from '@/lib/jsonUtils';
+import { Eye, Tag } from 'lucide-react';
+import Link from 'next/link';
 import VideoPlayer from './VideoPlayer';
 
 interface AIModelCardProps {
   model: {
     id: string;
+    slug: string;
     name: string;
     creator: string;
     category: string;
@@ -35,8 +36,7 @@ export default function AIModelCard({
   const isFeatured = variant === 'featured';
 
   // Use model data directly
-  const modelType = model.modelType;
-  const trainedWords = model.trainedWords ?? [];
+  const { modelType, trainedWords } = model;
 
   const getModelTypeColor = (type?: string) => {
     const colors: Record<string, string> = {
@@ -47,7 +47,7 @@ export default function AIModelCard({
   };
 
   const isVideoUrl = (url?: string) => {
-    if (!url ?? !url.trim()) {
+    if (!url?.trim()) {
       return false;
     }
 
@@ -60,7 +60,7 @@ export default function AIModelCard({
 
   if (isCompact) {
     return (
-      <Link href={`/ai-models/${model.id}`} className='block group'>
+      <Link href={`/ai-models/${model.slug}`} className='block group'>
         <div className='bg-white rounded-lg shadow-sm border border-gray-200 p-4 hover:shadow-md transition-shadow'>
           <div className='flex items-center space-x-3'>
             <div className='relative w-12 h-12 flex-shrink-0'>
@@ -107,7 +107,7 @@ export default function AIModelCard({
   }
 
   return (
-    <Link href={`/ai-models/${model.id}`} className='block group h-full'>
+    <Link href={`/ai-models/${model.slug}`} className='block group h-full'>
       <div
         className={`bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition-all duration-200 h-full flex flex-col ${isFeatured ? 'ring-2 ring-blue-500 ring-opacity-50' : ''}`}
       >
@@ -186,6 +186,33 @@ export default function AIModelCard({
                   {model.tags.length > 3 && (
                     <span className='px-2 py-0.5 bg-gray-50 text-gray-500 text-xs rounded border border-gray-200'>
                       +{model.tags.length - 3}
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Trained Words */}
+            {trainedWords && ensureArray(trainedWords).length > 0 && (
+              <div className='mb-3'>
+                <div className='text-xs text-gray-500 mb-1 font-medium'>
+                  Trigger Words:
+                </div>
+                <div className='flex flex-wrap gap-1'>
+                  {ensureArray(trainedWords)
+                    .slice(0, 4)
+                    .map((word, index) => (
+                      <span
+                        key={index}
+                        className='px-2 py-0.5 bg-blue-50 text-blue-700 text-xs rounded border border-blue-200 font-medium'
+                        title={`Trigger word: ${word}`}
+                      >
+                        {word}
+                      </span>
+                    ))}
+                  {trainedWords.length > 4 && (
+                    <span className='px-2 py-0.5 bg-blue-50 text-blue-500 text-xs rounded border border-blue-200'>
+                      +{trainedWords.length - 4}
                     </span>
                   )}
                 </div>
